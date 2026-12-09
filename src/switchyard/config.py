@@ -1,0 +1,126 @@
+"""Gateway configuration, loaded from YAML and validated up front.
+
+Everything that changes routing or cost behavior lives here so a reviewer can read one file and
+know what the gateway will do. Validation fails at startup, never mid-request.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Literal, Self
+
+import yaml
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+
+class _Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class ProviderConfig(_Strict):
+    """An upstream that serves chat completions."""
+
+    kind: Literal["openai", "mock"]
+    base_url: str | None = None
+    api_key_env: str | None = None
+    timeout_s: float = Field(default=30.0, gt=0)
+    # Mock-only knobs, used by tests and local demos.
+    latency_ms: float = Field(default=0.0, ge=0)
+    failure_rate: float = Field(default=0.0, ge=0, le=1)
+    failure_status: int = 503
+
+    @model_validator(mode="after")
+    def _openai_needs_url(self) -> Self:
+        if self.kind == "openai" and not self.base_url:
+            raise ValueError("openai providers need base_url")
+        return self
+
+
+class Target(_Strict):
+    """One concrete model on one provider, with its price in USD per million tokens."""
+
+    provider: str
+    model: str
+    input_per_mtok: float = Field(ge=0)
+    output_per_mtok: float = Field(ge=0)
+
+    @property
+    def key(self) -> str:
+        return f"{self.provider}/{self.model}"
+
+
+class Route(_Strict):
+    """A public model name. Targets are tried in order: the first is preferred, the rest are
+    fallbacks."""
+
+    targets: tuple[Target, ...] = Field(min_length=1)
+
+
+class AutoRouting(_Strict):
+    """Requests for model "auto" go to `simple` or `complex` based on a difficulty score."""
+
+    simple: str
+    complex: str
+    threshold: float = Field(default=0.5, ge=0, le=1)
+
+
+class CacheConfig(_Strict):
+    enabled: bool = True
+    ttl_s: float = Field(default=3600.0, gt=0)
+    max_entries: int = Field(default=10_000, gt=0)
+
+
+class ResilienceConfig(_Strict):
+    attempts_per_target: int = Field(default=2, ge=1)
+    backoff_base_s: float = Field(default=0.2, ge=0)
+    backoff_max_s: float = Field(default=2.0, ge=0)
+    breaker_failure_threshold: int = Field(default=5, ge=1)
+    breaker_reset_s: float = Field(default=30.0, gt=0)
+    request_deadline_s: float = Field(default=60.0, gt=0)
+
+
+class AuthConfig(_Strict):
+    """Client keys come from an env var as "name:key,name2:key2". The name becomes the user that
+    spend is attributed to, so attribution can't be spoofed with a header."""
+
+    required: bool = True
+    keys_env: str = "SWITCHYARD_API_KEYS"
+
+
+class StateConfig(_Strict):
+    """Where shared state lives. Unset env vars mean in-process memory, which is right for one
+    server and wrong for serverless; require_shared makes that mistake a startup error."""
+
+    require_shared: bool = False
+    redis_url_env: str = "REDIS_URL"
+    database_url_env: str = "DATABASE_URL"
+    key_prefix: str = Field(default="switchyard", pattern=r"^[a-z0-9_-]+$")
+
+
+class GatewayConfig(_Strict):
+    auth: AuthConfig = AuthConfig()
+    state: StateConfig = StateConfig()
+    providers: dict[str, ProviderConfig]
+    routes: dict[str, Route] = Field(min_length=1)
+    auto: AutoRouting | None = None
+    cache: CacheConfig = CacheConfig()
+    resilience: ResilienceConfig = ResilienceConfig()
+
+    @model_validator(mode="after")
+    def _references_resolve(self) -> Self:
+        for name, route in self.routes.items():
+            if name == "auto":
+                raise ValueError('"auto" is reserved for automatic routing')
+            for target in route.targets:
+                if target.provider not in self.providers:
+                    raise ValueError(f"route {name!r} uses unknown provider {target.provider!r}")
+        if self.auto is not None:
+            for tier in (self.auto.simple, self.auto.complex):
+                if tier not in self.routes:
+                    raise ValueError(f"auto routing points at unknown route {tier!r}")
+        return self
+
+
+def load_config(path: str | Path) -> GatewayConfig:
+    data = yaml.safe_load(Path(path).read_text())
+    return GatewayConfig.model_validate(data)

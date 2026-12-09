@@ -1,0 +1,43 @@
+# Production config: real models through OpenRouter. Prices are USD per million tokens, taken
+# from OpenRouter's /models API on 2026-12-09. OpenRouter also reports the billed cost per
+# request, which the gateway prefers over this table.
+auth:
+  required: true
+  keys_env: SWITCHYARD_API_KEYS
+
+providers:
+  openrouter:
+    kind: openai
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+    timeout_s: 45
+
+routes:
+  fast:
+    targets:
+      - {provider: openrouter, model: anthropic/claude-haiku-5.5, input_per_mtok: 0.10, output_per_mtok: 0.50}
+      - {provider: openrouter, model: google/gemini-3.1-flash-lite, input_per_mtok: 0.25, output_per_mtok: 1.50}
+      - {provider: openrouter, model: deepseek/deepseek-v3.2, input_per_mtok: 0.28, output_per_mtok: 0.42}
+  smart:
+    targets:
+      - {provider: openrouter, model: anthropic/claude-sonnet-5.5, input_per_mtok: 2.00, output_per_mtok: 10.00}
+      - {provider: openrouter, model: openai/gpt-4.1, input_per_mtok: 2.00, output_per_mtok: 8.00}
+      - {provider: openrouter, model: google/gemini-3.8-flash, input_per_mtok: 0.825, output_per_mtok: 4.125}
+
+auto:
+  simple: fast
+  complex: smart
+  threshold: 0.5
+
+cache:
+  enabled: true
+  ttl_s: 3600
+  max_entries: 10000
+
+resilience:
+  attempts_per_target: 2
+  backoff_base_s: 0.2
+  backoff_max_s: 2.0
+  breaker_failure_threshold: 5
+  breaker_reset_s: 30
+  request_deadline_s: 60
