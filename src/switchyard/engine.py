@@ -1,0 +1,255 @@
+"""The request path: route, cache, try targets with retry and failover, account, cache again."""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import random
+import time
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+from typing import Any, Literal
+
+from switchyard.accounting import Ledger, UsageRecord, request_cost_usd
+from switchyard.cache import Cache, CacheMode, cache_key, is_cacheable
+from switchyard.config import GatewayConfig, Target
+from switchyard.providers.base import Disposition, Provider, ProviderError
+from switchyard.resilience import BreakerStore, CircuitBreaker, MemoryBreakerStore, backoff_delay
+from switchyard.router import RouteDecision, UnknownModelError, choose_route
+
+CacheStatus = Literal["hit", "miss", "skip"]
+
+log = logging.getLogger("switchyard.engine")
+
+
+@dataclass(frozen=True)
+class RequestContext:
+    user: str = "anonymous"
+    feature: str = "default"
+    cache_mode: CacheMode = CacheMode.AUTO
+
+
+@dataclass(frozen=True)
+class Attempt:
+    target: str
+    outcome: Literal["ok", "error", "circuit_open"]
+    status: int | None = None
+    error: str | None = None
+    latency_ms: float = 0.0
+
+
+@dataclass(frozen=True)
+class Completion:
+    body: dict[str, Any]
+    decision: RouteDecision
+    target: str
+    attempts: tuple[Attempt, ...]
+    cache: CacheStatus
+    cost_usd: float
+    cost_source: str
+
+
+class GatewayError(Exception):
+    def __init__(
+        self, status: int, message: str, *, code: str, attempts: tuple[Attempt, ...] = ()
+    ) -> None:
+        super().__init__(message)
+        self.status = status
+        self.message = message
+        self.code = code
+        self.attempts = attempts
+
+
+class Engine:
+    def __init__(
+        self,
+        config: GatewayConfig,
+        providers: dict[str, Provider],
+        *,
+        cache: Cache,
+        ledger: Ledger,
+        breakers: BreakerStore | None = None,
+        clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+        rng: random.Random | None = None,
+    ) -> None:
+        missing = set(config.providers) - set(providers)
+        if missing:
+            raise ValueError(f"no provider instance for {sorted(missing)}")
+        self.config = config
+        self.providers = providers
+        self.cache = cache
+        self.ledger = ledger
+        self._clock = clock
+        self._sleep = sleep
+        self._rng = rng or random.Random()
+        self.breaker_store = breakers or MemoryBreakerStore(clock)
+
+    def breaker(self, target: Target) -> CircuitBreaker:
+        # Per target, not per provider: through an aggregator like OpenRouter one model can be
+        # down while the rest are fine.
+        resilience = self.config.resilience
+        return CircuitBreaker(
+            self.breaker_store,
+            target.key,
+            failure_threshold=resilience.breaker_failure_threshold,
+            reset_after_s=resilience.breaker_reset_s,
+            probe_timeout_s=resilience.request_deadline_s,
+        )
+
+    async def complete(self, payload: dict[str, Any], ctx: RequestContext) -> Completion:
+        try:
+            decision = choose_route(self.config, payload)
+        except UnknownModelError as exc:
+            raise GatewayError(404, str(exc), code="model_not_found") from None
+        route = self.config.routes[decision.route]
+
+        key: str | None = None
+        if self.config.cache.enabled and is_cacheable(payload, ctx.cache_mode):
+            key = cache_key(decision.route, payload)
+            cached = await self.cache.get(key)
+            if cached is not None:
+                return await self._cached(cached, decision, ctx)
+
+        resilience = self.config.resilience
+        deadline = self._clock() + resilience.request_deadline_s
+        attempts: list[Attempt] = []
+        last_error: ProviderError | None = None
+        rejections = 0
+
+        for target in route.targets:
+            breaker = self.breaker(target)
+            provider = self.providers[target.provider]
+            provider_timeout = self.config.providers[target.provider].timeout_s
+            for attempt_no in range(resilience.attempts_per_target):
+                remaining = deadline - self._clock()
+                if remaining <= 0:
+                    raise GatewayError(
+                        504,
+                        f"request deadline of {resilience.request_deadline_s:g}s exceeded",
+                        code="deadline_exceeded",
+                        attempts=tuple(attempts),
+                    )
+                if not await breaker.allow():
+                    attempts.append(Attempt(target.key, "circuit_open"))
+                    break
+                started = self._clock()
+                try:
+                    result = await provider.chat(
+                        payload, model=target.model, timeout_s=min(provider_timeout, remaining)
+                    )
+                except ProviderError as exc:
+                    attempts.append(
+                        Attempt(target.key, "error", exc.status, str(exc), self._ms(started))
+                    )
+                    last_error = exc
+                    if exc.disposition is Disposition.REJECTED:
+                        await breaker.release_probe()
+                        rejections += 1
+                        break
+                    await breaker.record_failure()
+                    if exc.disposition is Disposition.FAILOVER:
+                        break
+                    if attempt_no + 1 < resilience.attempts_per_target:
+                        delay = backoff_delay(
+                            attempt_no,
+                            base_s=resilience.backoff_base_s,
+                            max_s=resilience.backoff_max_s,
+                            rng=self._rng,
+                        )
+                        await self._sleep(min(delay, max(0.0, deadline - self._clock())))
+                    continue
+
+                await breaker.record_success()
+                attempts.append(Attempt(target.key, "ok", 200, None, self._ms(started)))
+                cost, source = request_cost_usd(target, result.usage, result.body)
+                if key is not None:
+                    await self.cache.set(
+                        key, {"body": result.body, "target": target.key, "cost_usd": cost}
+                    )
+                await self._record(
+                    UsageRecord(
+                        user=ctx.user,
+                        feature=ctx.feature,
+                        route=decision.route,
+                        target=target.key,
+                        prompt_tokens=result.usage.prompt_tokens,
+                        completion_tokens=result.usage.completion_tokens,
+                        cost_usd=cost,
+                        cache_hit=False,
+                    ),
+                    original_cost=cost,
+                )
+                return Completion(
+                    body=result.body,
+                    decision=decision,
+                    target=target.key,
+                    attempts=tuple(attempts),
+                    cache="miss" if key else "skip",
+                    cost_usd=cost,
+                    cost_source=source,
+                )
+
+        tried = [a for a in attempts if a.outcome != "circuit_open"]
+        if last_error is not None and rejections == len(tried):
+            # Every target that was asked rejected the request itself: that's the caller's 4xx.
+            raise GatewayError(
+                last_error.status or 400,
+                str(last_error),
+                code="upstream_rejected_request",
+                attempts=tuple(attempts),
+            )
+        if attempts and not tried:
+            raise GatewayError(
+                503,
+                f"every target for {decision.route!r} is failing; circuits are open",
+                code="all_circuits_open",
+                attempts=tuple(attempts),
+            )
+        raise GatewayError(
+            502,
+            f"every target for {decision.route!r} failed; last error: {last_error}",
+            code="all_targets_failed",
+            attempts=tuple(attempts),
+        )
+
+    async def _cached(
+        self, cached: dict[str, Any], decision: RouteDecision, ctx: RequestContext
+    ) -> Completion:
+        body = cached["body"]
+        usage = body.get("usage") or {}
+        await self._record(
+            UsageRecord(
+                user=ctx.user,
+                feature=ctx.feature,
+                route=decision.route,
+                target=cached["target"],
+                prompt_tokens=int(usage.get("prompt_tokens") or 0),
+                completion_tokens=int(usage.get("completion_tokens") or 0),
+                cost_usd=0.0,
+                cache_hit=True,
+            ),
+            original_cost=float(cached["cost_usd"]),
+        )
+        return Completion(
+            body=body,
+            decision=decision,
+            target=cached["target"],
+            attempts=(),
+            cache="hit",
+            cost_usd=0.0,
+            cost_source="cache",
+        )
+
+    async def _record(self, record: UsageRecord, *, original_cost: float) -> None:
+        # The model's work is done and paid for; a ledger outage must not turn it into an error.
+        try:
+            await self.ledger.record(record, original_cost=original_cost)
+        except Exception:
+            log.exception("ledger write failed for %s/%s", record.user, record.feature)
+
+    def _ms(self, started: float) -> float:
+        return round((self._clock() - started) * 1000, 1)
+
+    async def aclose(self) -> None:
+        await asyncio.gather(*(p.aclose() for p in self.providers.values()))
