@@ -1,5 +1,8 @@
 """Load generator for an OpenAI-compatible endpoint.
 
+Uses aiohttp: httpx's connection pool saturated near 100 req/s at 128 workers on this machine
+while oha (Rust) pushed 2,400 req/s at the same upstream, so httpx measured itself, not us.
+
 Two modes:
   closed loop (--concurrency): N workers send back to back; measures latency and max throughput.
   open loop (--rate): requests start on a fixed schedule whether or not earlier ones finished,
@@ -16,7 +19,7 @@ import time
 from dataclasses import asdict, dataclass
 from typing import Any
 
-import httpx
+import aiohttp
 
 
 @dataclass
@@ -52,15 +55,20 @@ def _weights(n: int) -> list[float]:
 
 
 async def _one(
-    client: httpx.AsyncClient, url: str, headers: dict[str, str], body: dict[str, Any], t0: float
+    client: aiohttp.ClientSession,
+    url: str,
+    headers: dict[str, str],
+    body: dict[str, Any],
+    t0: float,
 ) -> Sample:
     started = time.perf_counter()
     try:
-        r = await client.post(url, json=body, headers=headers)
-        status = r.status_code
-        target = r.headers.get("x-switchyard-target", "")
-        cache = r.headers.get("x-switchyard-cache", "")
-    except httpx.HTTPError:
+        async with client.post(url, json=body, headers=headers) as r:
+            await r.read()
+            status = r.status
+            target = r.headers.get("x-switchyard-target", "")
+            cache = r.headers.get("x-switchyard-cache", "")
+    except (aiohttp.ClientError, TimeoutError):
         status, target, cache = 0, "", ""
     done = time.perf_counter()
     prompt = str(body["messages"][-1]["content"])
@@ -93,8 +101,9 @@ async def run(
             b["temperature"] = temperature
         return b
 
-    limits = httpx.Limits(max_connections=2000, max_keepalive_connections=2000)
-    async with httpx.AsyncClient(timeout=client_timeout_s, limits=limits) as client:
+    connector = aiohttp.TCPConnector(limit=0, force_close=False)
+    timeout = aiohttp.ClientTimeout(total=client_timeout_s)
+    async with aiohttp.ClientSession(connector=connector, timeout=timeout) as client:
         t0 = time.perf_counter()
         if concurrency is not None:
             assert total is not None
