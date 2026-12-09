@@ -97,6 +97,20 @@ class StateConfig(_Strict):
     key_prefix: str = Field(default="switchyard", pattern=r"^[a-z0-9_-]+$")
 
 
+class DemoConfig(_Strict):
+    """A public, keyless endpoint for the website's live demo. Every limit here exists because the
+    gateway spends real money on behalf of anonymous visitors."""
+
+    enabled: bool = False
+    routes: tuple[str, ...] = ("auto", "fast")
+    max_prompt_chars: int = Field(default=500, gt=0, le=4000)
+    max_tokens: int = Field(default=200, gt=0, le=2000)
+    per_ip_per_minute: int = Field(default=10, gt=0)
+    global_per_minute: int = Field(default=120, gt=0)
+    daily_budget_usd: float = Field(default=1.0, gt=0)
+    allowed_origins: tuple[str, ...] = ()
+
+
 class GatewayConfig(_Strict):
     auth: AuthConfig = AuthConfig()
     state: StateConfig = StateConfig()
@@ -105,6 +119,7 @@ class GatewayConfig(_Strict):
     auto: AutoRouting | None = None
     cache: CacheConfig = CacheConfig()
     resilience: ResilienceConfig = ResilienceConfig()
+    demo: DemoConfig = DemoConfig()
 
     @model_validator(mode="after")
     def _references_resolve(self) -> Self:
@@ -114,6 +129,11 @@ class GatewayConfig(_Strict):
             for target in route.targets:
                 if target.provider not in self.providers:
                     raise ValueError(f"route {name!r} uses unknown provider {target.provider!r}")
+        for name in self.demo.routes:
+            if name == "auto" and self.auto is None:
+                raise ValueError('demo allows "auto" but auto routing is not configured')
+            if name != "auto" and name not in self.routes:
+                raise ValueError(f"demo allows unknown route {name!r}")
         if self.auto is not None:
             for tier in (self.auto.simple, self.auto.complex):
                 if tier not in self.routes:

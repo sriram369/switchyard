@@ -2,25 +2,38 @@
 
 from __future__ import annotations
 
+import logging
 import os
+import time
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable
 from contextlib import asynccontextmanager
 from dataclasses import asdict
 from typing import Annotated, Any
 
 from fastapi import FastAPI, Header, Query, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from switchyard import __version__
 from switchyard.auth import AuthError, KeyRing
 from switchyard.cache import CacheMode
 from switchyard.config import GatewayConfig, load_config
+from switchyard.demo import (
+    Demo,
+    DemoRequest,
+    MemoryCounters,
+    RedisCounters,
+    attempts_json,
+    client_ip,
+)
 from switchyard.engine import Completion, Engine, GatewayError, RequestContext
 from switchyard.providers import build_providers
 from switchyard.router import available_models
 from switchyard.state import State, build_state
+from switchyard.telemetry import configure_tracing, log_access
 
 
 class ChatRequest(BaseModel):
@@ -47,6 +60,16 @@ def create_app(config: GatewayConfig, engine: Engine | None = None) -> FastAPI:
             breakers=state.breakers,
         )
     state_description = state.description if state else "injected"
+    tracing = configure_tracing()
+    demo: Demo | None = None
+    if config.demo.enabled:
+        redis_client = state.redis if state else None
+        counters = (
+            RedisCounters(redis_client, prefix=config.state.key_prefix)
+            if redis_client is not None
+            else MemoryCounters()
+        )
+        demo = Demo(config.demo, engine, counters)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -57,6 +80,15 @@ def create_app(config: GatewayConfig, engine: Engine | None = None) -> FastAPI:
 
     app = FastAPI(title="Switchyard", version="0.1.0", lifespan=lifespan)
     app.add_middleware(RequestIdMiddleware)
+    if config.demo.enabled and config.demo.allowed_origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=list(config.demo.allowed_origins),
+            allow_methods=["GET", "POST"],
+            allow_headers=["content-type"],
+            expose_headers=["x-request-id", "x-switchyard-attempts"],
+            max_age=600,
+        )
     app.state.engine = engine
 
     def authenticate(authorization: str | None) -> str | None:
@@ -68,17 +100,21 @@ def create_app(config: GatewayConfig, engine: Engine | None = None) -> FastAPI:
     @app.exception_handler(GatewayError)
     async def _gateway_error(request: Request, exc: GatewayError) -> JSONResponse:
         headers = {}
+        error: dict[str, Any] = {"message": exc.message, "type": "switchyard", "code": exc.code}
         if exc.attempts:
             headers["x-switchyard-attempts"] = _attempts_header(exc.attempts)
-        return JSONResponse(
-            status_code=exc.status,
-            content={"error": {"message": exc.message, "type": "switchyard", "code": exc.code}},
-            headers=headers,
-        )
+            error["attempts"] = attempts_json(exc.attempts)
+        return JSONResponse(status_code=exc.status, content={"error": error}, headers=headers)
 
     @app.get("/healthz")
-    async def healthz() -> dict[str, str]:
-        return {"status": "ok", "state": state_description}
+    async def healthz() -> dict[str, Any]:
+        return {
+            "status": "ok",
+            "version": __version__,
+            "state": state_description,
+            "tracing": tracing,
+            "demo": config.demo.enabled,
+        }
 
     @app.get("/v1/models")
     async def models(authorization: Annotated[str | None, Header()] = None) -> dict[str, Any]:
@@ -120,7 +156,7 @@ def create_app(config: GatewayConfig, engine: Engine | None = None) -> FastAPI:
         ctx = RequestContext(
             user=str(user), feature=x_switchyard_feature or "default", cache_mode=cache_mode
         )
-        completion = await engine.complete(chat.model_dump(exclude={"stream"}), ctx)
+        completion = await observed(engine.complete(chat.model_dump(exclude={"stream"}), ctx), ctx)
         return JSONResponse(content=completion.body, headers=_completion_headers(completion))
 
     @app.get("/v1/usage")
@@ -140,7 +176,87 @@ def create_app(config: GatewayConfig, engine: Engine | None = None) -> FastAPI:
             "data": {name: asdict(t) for name, t in sorted(totals.items())},
         }
 
+    @app.post("/demo/chat")
+    async def demo_chat(
+        request: Request,
+        x_forwarded_for: Annotated[str | None, Header()] = None,
+    ) -> dict[str, Any]:
+        if demo is None:
+            raise GatewayError(404, "the demo is not enabled here", code="demo_disabled")
+        try:
+            body = DemoRequest.model_validate(await request.json())
+        except (ValueError, ValidationError) as exc:
+            message = _first_error(exc) if isinstance(exc, ValidationError) else "body must be JSON"
+            raise GatewayError(400, message, code="invalid_request") from None
+        ip = client_ip(x_forwarded_for, request.client.host if request.client else None)
+        started = time.perf_counter()
+        try:
+            result = await demo.chat(body, ip)
+        except GatewayError as exc:
+            log_access(
+                kind="demo",
+                status=exc.status,
+                code=exc.code,
+                attempts=len(exc.attempts),
+                latency_ms=_since(started),
+            )
+            raise
+        log_access(
+            kind="demo",
+            status=200,
+            route=result["route"],
+            target=result["target"],
+            cache=result["cache"],
+            attempts=len(result["attempts"]),
+            cost_usd=result["cost_usd"],
+            latency_ms=result["latency_ms"],
+            simulated_outage=body.simulate_outage,
+        )
+        return result
+
+    @app.get("/demo/stats")
+    async def demo_stats() -> dict[str, Any]:
+        if demo is None:
+            raise GatewayError(404, "the demo is not enabled here", code="demo_disabled")
+        return await demo.stats()
+
     return app
+
+
+async def observed(work: Awaitable[Completion], ctx: RequestContext) -> Completion:
+    """Run one completion and write its access-log line, success or failure."""
+    started = time.perf_counter()
+    try:
+        completion = await work
+    except GatewayError as exc:
+        log_access(
+            kind="chat",
+            status=exc.status,
+            code=exc.code,
+            client=ctx.user,
+            feature=ctx.feature,
+            attempts=_attempts_header(exc.attempts),
+            latency_ms=_since(started),
+        )
+        raise
+    log_access(
+        kind="chat",
+        status=200,
+        client=ctx.user,
+        feature=ctx.feature,
+        route=completion.decision.route,
+        reason=completion.decision.reason,
+        target=completion.target,
+        cache=completion.cache,
+        attempts=_attempts_header(completion.attempts),
+        cost_usd=completion.cost_usd,
+        latency_ms=_since(started),
+    )
+    return completion
+
+
+def _since(started: float) -> float:
+    return round((time.perf_counter() - started) * 1000, 1)
 
 
 class RequestIdMiddleware:
@@ -193,4 +309,5 @@ def _first_error(exc: ValidationError) -> str:
 
 def app_from_env() -> FastAPI:
     """ASGI entry point: `uvicorn switchyard.app:app_from_env --factory`."""
+    logging.basicConfig(level=os.environ.get("SWITCHYARD_LOG_LEVEL", "INFO"), format="%(message)s")
     return create_app(load_config(os.environ.get("SWITCHYARD_CONFIG", "switchyard.yaml")))
