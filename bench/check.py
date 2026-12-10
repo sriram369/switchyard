@@ -15,17 +15,21 @@ def main(results: Path) -> int:
     failures: list[str] = []
 
     overhead = json.loads((results / "overhead.json").read_text())
-    rows = {(r["variant"].split(" ")[0], r["concurrency"]): r for r in overhead["rows"]}
+    # Keyed by the full variant name: "gateway (memory state)" and "gateway (Redis + Postgres
+    # state)" are separate rows and each is checked against direct.
+    rows = {(r["variant"], r["concurrency"]): r for r in overhead["rows"]}
     for (variant, c), row in rows.items():
         if row["error_rate"] > 0:
             failures.append(f"overhead {variant} c={c}: error rate {row['error_rate']}")
-    for c in sorted({c for _, c in rows}):
-        direct, gateway = rows.get(("direct", c)), rows.get(("gateway", c))
-        if direct and gateway and gateway["throughput_rps"] < 0.7 * direct["throughput_rps"]:
+        direct = rows.get(("direct", c))
+        too_slow = direct and row["throughput_rps"] < 0.7 * direct["throughput_rps"]
+        if variant != "direct" and direct and too_slow:
             failures.append(
-                f"throughput at c={c}: gateway {gateway['throughput_rps']} req/s is under 70% "
+                f"throughput at c={c}: {variant} {row['throughput_rps']} req/s is under 70% "
                 f"of direct {direct['throughput_rps']} req/s"
             )
+    if not any(v != "direct" for v, _ in rows):
+        failures.append("overhead results have no gateway rows")
 
     cache = json.loads((results / "cache.json").read_text())
     if cache["hit_rate"] < 0.3:
