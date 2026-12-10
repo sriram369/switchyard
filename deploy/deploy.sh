@@ -31,6 +31,10 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 git -C "$root" archive HEAD | tar -x -C "$work"
 cd "$work"
+# The root vercel.json configures the gateway (function, rewrites, no static output). The CLI
+# applies the vercel.json it finds in the upload root to whichever project it deploys, so the
+# site (Root Directory site/, framework Next.js) must not see it.
+[ "$target" = site ] && rm vercel.json
 
 environment=preview
 [ "$prod" = "--prod" ] && environment=production
