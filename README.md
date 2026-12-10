@@ -1,8 +1,8 @@
 <p align="center">
   <picture>
-    <source srcset="docs/assets/logo-dark.svg" media="(prefers-color-scheme: dark)">
-    <source srcset="docs/assets/logo-light.svg" media="(prefers-color-scheme: light)">
-    <img src="docs/assets/logo-light.svg" alt="Switchyard" width="360" />
+    <source srcset="https://raw.githubusercontent.com/sriram369/switchyard/main/docs/assets/logo-dark.svg" media="(prefers-color-scheme: dark)">
+    <source srcset="https://raw.githubusercontent.com/sriram369/switchyard/main/docs/assets/logo-light.svg" media="(prefers-color-scheme: light)">
+    <img src="https://raw.githubusercontent.com/sriram369/switchyard/main/docs/assets/logo-light.svg" alt="Switchyard" width="360" />
   </picture>
 </p>
 
@@ -50,7 +50,7 @@ apps and the models they call. Change one `base_url` and every request gets:
 | 🔭 **Tracing** | OpenTelemetry spans per request and per upstream attempt, a JSON access log, and headers that explain every response. |
 
 <p align="center">
-  <a href="https://switchyard-llm.vercel.app"><img src="docs/assets/site-hero.jpg" alt="The Switchyard site: headline, install command and the request-path diagram" width="760" /></a>
+  <a href="https://switchyard-llm.vercel.app"><img src="https://raw.githubusercontent.com/sriram369/switchyard/main/docs/assets/site-hero.jpg" alt="The Switchyard site: headline, install command and the request-path diagram" width="760" /></a>
 </p>
 
 ---
@@ -96,11 +96,17 @@ client at it and verifies with a real request.
 
 ## Quickstart
 
-Requires Python 3.12+.
+Requires Python 3.12+. Try it without installing anything or holding any key:
+
+```shell
+uvx --from llm-switchyard switchyard serve --mock    # mock upstreams: no keys, no spend
+```
+
+Or install it and write a config you can edit:
 
 ```shell
 pip install llm-switchyard
-switchyard init --mock          # mock upstreams: no keys, no spend
+switchyard init --mock          # writes switchyard.yaml
 switchyard serve --port 8080
 ```
 
