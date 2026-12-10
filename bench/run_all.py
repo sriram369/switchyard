@@ -247,7 +247,7 @@ def example_traces(gw: Gateway, samples: list[Sample]) -> list[dict[str, Any]]:
         ),
         (
             "Outage, circuit open: primary skipped without waiting",
-            lambda s, line: "circuit_open" in attempts(line),
+            lambda s, line: attempts(line).startswith("primary/small-a=circuit_open"),
         ),
         (
             "Recovered: primary serving again",
