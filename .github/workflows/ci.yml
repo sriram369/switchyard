@@ -95,7 +95,7 @@ jobs:
       - run: uv venv -p 3.12 .venv && uv pip install -p .venv -e '.[dev]'
       - run: .venv/bin/python -m bench.run_all --quick --out .bench-quick
       - run: .venv/bin/python -m bench.check .bench-quick
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: bench-quick
