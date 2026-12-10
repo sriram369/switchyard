@@ -13,9 +13,10 @@ from typing import Any, Literal
 from switchyard.accounting import Ledger, UsageRecord, request_cost_usd
 from switchyard.cache import Cache, CacheMode, cache_key, is_cacheable
 from switchyard.config import GatewayConfig, Target
-from switchyard.providers.base import Disposition, Provider, ProviderError
+from switchyard.providers.base import ChatResult, Disposition, Provider, ProviderError
 from switchyard.resilience import BreakerStore, CircuitBreaker, MemoryBreakerStore, backoff_delay
 from switchyard.router import RouteDecision, UnknownModelError, choose_route
+from switchyard.telemetry import request_id, tracer
 
 CacheStatus = Literal["hit", "miss", "skip"]
 
@@ -27,6 +28,10 @@ class RequestContext:
     user: str = "anonymous"
     feature: str = "default"
     cache_mode: CacheMode = CacheMode.AUTO
+    # Fault injection: the first target fails with a 503 on every attempt, so the real retry,
+    # backoff and failover path runs. Injected failures never touch the shared breaker state:
+    # one demo visitor must not open a circuit for everyone else.
+    inject_primary_failure: bool = False
 
 
 @dataclass(frozen=True)
@@ -98,6 +103,26 @@ class Engine:
         )
 
     async def complete(self, payload: dict[str, Any], ctx: RequestContext) -> Completion:
+        with tracer.start_as_current_span("switchyard.chat_completion") as span:
+            span.set_attribute("switchyard.request_id", request_id.get())
+            span.set_attribute("switchyard.client", ctx.user)
+            span.set_attribute("switchyard.feature", ctx.feature)
+            try:
+                completion = await self._complete(payload, ctx)
+            except GatewayError as exc:
+                span.set_attribute("switchyard.error_code", exc.code)
+                span.set_attribute("http.response.status_code", exc.status)
+                span.set_attribute("switchyard.attempts", len(exc.attempts))
+                raise
+            span.set_attribute("switchyard.route", completion.decision.route)
+            span.set_attribute("switchyard.route_reason", completion.decision.reason)
+            span.set_attribute("switchyard.target", completion.target)
+            span.set_attribute("switchyard.cache", completion.cache)
+            span.set_attribute("switchyard.cost_usd", completion.cost_usd)
+            span.set_attribute("switchyard.attempts", len(completion.attempts))
+            return completion
+
+    async def _complete(self, payload: dict[str, Any], ctx: RequestContext) -> Completion:
         try:
             decision = choose_route(self.config, payload)
         except UnknownModelError as exc:
@@ -117,7 +142,8 @@ class Engine:
         last_error: ProviderError | None = None
         rejections = 0
 
-        for target in route.targets:
+        for index, target in enumerate(route.targets):
+            injected = ctx.inject_primary_failure and index == 0
             breaker = self.breaker(target)
             provider = self.providers[target.provider]
             provider_timeout = self.config.providers[target.provider].timeout_s
@@ -130,13 +156,18 @@ class Engine:
                         code="deadline_exceeded",
                         attempts=tuple(attempts),
                     )
-                if not await breaker.allow():
+                if not injected and not await breaker.allow():
                     attempts.append(Attempt(target.key, "circuit_open"))
                     break
                 started = self._clock()
                 try:
-                    result = await provider.chat(
-                        payload, model=target.model, timeout_s=min(provider_timeout, remaining)
+                    result = await self._call(
+                        provider,
+                        payload,
+                        target,
+                        attempt_no=attempt_no,
+                        timeout_s=min(provider_timeout, remaining),
+                        injected=injected,
                     )
                 except ProviderError as exc:
                     attempts.append(
@@ -147,7 +178,8 @@ class Engine:
                         await breaker.release_probe()
                         rejections += 1
                         break
-                    await breaker.record_failure()
+                    if not injected:  # Injected faults never reach the shared breaker.
+                        await breaker.record_failure()
                     if exc.disposition is Disposition.FAILOVER:
                         break
                     if attempt_no + 1 < resilience.attempts_per_target:
@@ -240,6 +272,39 @@ class Engine:
             cost_usd=0.0,
             cost_source="cache",
         )
+
+    async def _call(
+        self,
+        provider: Provider,
+        payload: dict[str, Any],
+        target: Target,
+        *,
+        attempt_no: int,
+        timeout_s: float,
+        injected: bool,
+    ) -> ChatResult:
+        with tracer.start_as_current_span("switchyard.upstream_attempt") as span:
+            span.set_attribute("switchyard.target", target.key)
+            span.set_attribute("switchyard.attempt", attempt_no)
+            span.set_attribute("switchyard.fault_injected", injected)
+            try:
+                if injected:
+                    raise ProviderError(
+                        f"{target.provider}: injected fault, HTTP 503 (simulated outage)",
+                        status=503,
+                        disposition=Disposition.RETRY,
+                    )
+                result = await provider.chat(payload, model=target.model, timeout_s=timeout_s)
+            except ProviderError as exc:
+                span.set_attribute("switchyard.outcome", "error")
+                span.set_attribute("switchyard.disposition", exc.disposition.value)
+                if exc.status is not None:
+                    span.set_attribute("http.response.status_code", exc.status)
+                raise
+            span.set_attribute("switchyard.outcome", "ok")
+            span.set_attribute("gen_ai.usage.input_tokens", result.usage.prompt_tokens)
+            span.set_attribute("gen_ai.usage.output_tokens", result.usage.completion_tokens)
+            return result
 
     async def _record(self, record: UsageRecord, *, original_cost: float) -> None:
         # The model's work is done and paid for; a ledger outage must not turn it into an error.

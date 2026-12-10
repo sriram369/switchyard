@@ -1,0 +1,60 @@
+{"id": "p01", "category": "factual", "prompt": "What is the capital of Australia?"}
+{"id": "p02", "category": "factual", "prompt": "How many bones are in the adult human body?"}
+{"id": "p03", "category": "factual", "prompt": "Who wrote the novel Beloved?"}
+{"id": "p04", "category": "factual", "prompt": "What does HTTP status code 418 mean?"}
+{"id": "p05", "category": "factual", "prompt": "What is the boiling point of water in Fahrenheit at sea level?"}
+{"id": "p06", "category": "factual", "prompt": "Which planet has the most known moons as of 2024?"}
+{"id": "p07", "category": "rewrite", "prompt": "Rewrite this to sound more polite: 'Send me the report now.'"}
+{"id": "p08", "category": "rewrite", "prompt": "Make this sentence shorter: 'Due to the fact that we were running late, we decided that it would be best to take a taxi.'"}
+{"id": "p09", "category": "rewrite", "prompt": "Turn this into a friendly tweet under 200 characters: our API now supports batch requests."}
+{"id": "p10", "category": "rewrite", "prompt": "Fix the grammar: 'Me and him goes to the store yesterday.'"}
+{"id": "p11", "category": "rewrite", "prompt": "Translate to Spanish: 'The meeting is moved to Thursday at 3pm.'"}
+{"id": "p12", "category": "rewrite", "prompt": "Write a subject line for an email announcing a 2-hour maintenance window on Saturday."}
+{"id": "p13", "category": "classify", "prompt": "Classify this support ticket as billing, bug, or feature request: 'I was charged twice this month.'"}
+{"id": "p14", "category": "classify", "prompt": "Is this review positive, negative or mixed? 'Fast shipping, but the case cracked after a week.'"}
+{"id": "p15", "category": "classify", "prompt": "Extract the date and amount as JSON: 'Invoice 4417 for $1,250.00 is due on March 3, 2026.'"}
+{"id": "p16", "category": "classify", "prompt": "Which of these is a prime number: 21, 27, 29, 33?"}
+{"id": "p17", "category": "classify", "prompt": "Label the language of this text: 'Ich habe keine Zeit heute.'"}
+{"id": "p18", "category": "classify", "prompt": "Extract all email addresses: 'Contact ana@ex.com or support@help.io, not bob at mail dot com.'"}
+{"id": "p19", "category": "math", "prompt": "What is 15% of 240?"}
+{"id": "p20", "category": "math", "prompt": "If a train travels 180 km in 2.5 hours, what is its average speed?"}
+{"id": "p21", "category": "math", "prompt": "Convert 72 degrees Fahrenheit to Celsius."}
+{"id": "p22", "category": "math", "prompt": "A shirt costs $40 after a 20% discount. What was the original price?"}
+{"id": "p23", "category": "reasoning", "prompt": "A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much does the ball cost? Explain step by step."}
+{"id": "p24", "category": "reasoning", "prompt": "Three boxes are labeled apples, oranges, and mixed, and every label is wrong. You may take one fruit from one box. How do you relabel all boxes correctly? Explain why it works."}
+{"id": "p25", "category": "reasoning", "prompt": "Prove that the square root of 2 is irrational."}
+{"id": "p26", "category": "reasoning", "prompt": "You have 8 balls, one slightly heavier. With a balance scale, what is the minimum number of weighings to find it, and how?"}
+{"id": "p27", "category": "reasoning", "prompt": "If it takes 5 machines 5 minutes to make 5 widgets, how long would 100 machines take to make 100 widgets? Explain."}
+{"id": "p28", "category": "reasoning", "prompt": "Compare the trade-offs of optimistic vs pessimistic locking for a ticket booking system with heavy contention."}
+{"id": "p29", "category": "reasoning", "prompt": "Why does adding more threads sometimes make a program slower? Give three concrete causes."}
+{"id": "p30", "category": "reasoning", "prompt": "A company's revenue grew 20% in year one and fell 20% in year two. Is it back where it started? Analyze precisely."}
+{"id": "p31", "category": "code", "prompt": "Write a Python function that reverses a string."}
+{"id": "p32", "category": "code", "prompt": "What does `git stash` do, in one sentence?"}
+{"id": "p33", "category": "code", "prompt": "Write a SQL query to count rows in a table named orders."}
+{"id": "p34", "category": "code", "prompt": "In JavaScript, what is the difference between == and ===? One paragraph."}
+{"id": "p35", "category": "code_hard", "prompt": "Debug this Python and explain the bug:\n```python\ndef add_item(item, items=[]):\n    items.append(item)\n    return items\n```"}
+{"id": "p36", "category": "code_hard", "prompt": "Why does this JavaScript print 3,3,3 and how do you fix it?\n```js\nfor (var i = 0; i < 3; i++) { setTimeout(() => console.log(i), 0); }\n```"}
+{"id": "p37", "category": "code_hard", "prompt": "This query is slow on a 50M-row table: `SELECT * FROM events WHERE DATE(created_at) = '2026-01-01'`. Explain why and rewrite it."}
+{"id": "p38", "category": "code_hard", "prompt": "Find the race condition:\n```python\nbalance = 0\ndef deposit(n):\n    global balance\n    tmp = balance\n    tmp += n\n    balance = tmp\n```\nThis runs in many threads. Explain and fix."}
+{"id": "p39", "category": "code_hard", "prompt": "Write a Python LRU cache class with O(1) get and put, without using functools."}
+{"id": "p40", "category": "code_hard", "prompt": "Refactor this to be idiomatic and explain each change:\n```python\nresult = []\nfor i in range(len(names)):\n    if names[i] != None:\n        result.append(names[i].upper())\n```"}
+{"id": "p41", "category": "code_hard", "prompt": "Design a rate limiter for an API gateway that allows 100 requests per minute per user across 10 servers. Compare two algorithms and pick one."}
+{"id": "p42", "category": "code_hard", "prompt": "Explain why this Go code can deadlock:\n```go\nch := make(chan int)\nch <- 1\nfmt.Println(<-ch)\n```"}
+{"id": "p43", "category": "writing", "prompt": "Write a two-sentence product description for a reusable water bottle."}
+{"id": "p44", "category": "writing", "prompt": "Give me three name ideas for a coffee shop near a university."}
+{"id": "p45", "category": "writing", "prompt": "Summarize in one sentence: The city council voted 7-2 to extend library hours on weekends starting in June, citing a 30% rise in weekend visits."}
+{"id": "p46", "category": "writing_hard", "prompt": "Write a concise, persuasive 150-word memo arguing for moving our team's on-call rotation from weekly to daily shifts, addressing the strongest objection."}
+{"id": "p47", "category": "writing_hard", "prompt": "Explain the CAP theorem to a new engineer in under 150 words, with one concrete example, and correct the most common misconception about it."}
+{"id": "p48", "category": "writing_hard", "prompt": "Write a postmortem summary (impact, root cause, fixes) for: a cache stampede took down the product page for 14 minutes after a deploy flushed Redis."}
+{"id": "p49", "category": "analysis", "prompt": "Our signup conversion dropped from 4.1% to 3.2% after a redesign, but traffic doubled from a new ad channel. Analyze what might be going on and what you would check first."}
+{"id": "p50", "category": "analysis", "prompt": "Should a 5-person startup use microservices or a monolith? Analyze the trade-offs and recommend one."}
+{"id": "p51", "category": "analysis", "prompt": "Given p50 latency of 80 ms and p99 of 2.4 s for an API, what are likely causes and how would you debug it?"}
+{"id": "p52", "category": "analysis", "prompt": "Compare PostgreSQL and DynamoDB for storing per-request cost records that are queried by user and by day."}
+{"id": "p53", "category": "factual", "prompt": "What does the acronym SLA stand for?"}
+{"id": "p54", "category": "factual", "prompt": "What year did the first iPhone come out?"}
+{"id": "p55", "category": "classify", "prompt": "Is 'irregardless' a standard English word? Answer yes or no and one sentence."}
+{"id": "p56", "category": "math", "prompt": "What is 2 to the power of 10?"}
+{"id": "p57", "category": "rewrite", "prompt": "Convert to title case: 'the quick brown fox jumps over the lazy dog'"}
+{"id": "p58", "category": "reasoning", "prompt": "Root cause this: a nightly job that ran in 10 minutes for a year now takes 3 hours, and nothing in its code changed. List the most likely causes in order."}
+{"id": "p59", "category": "code", "prompt": "Write a regex that matches a 5-digit US ZIP code."}
+{"id": "p60", "category": "code_hard", "prompt": "Optimize this function and state the new complexity:\n```python\ndef has_dupes(xs):\n    for i in range(len(xs)):\n        for j in range(i+1, len(xs)):\n            if xs[i] == xs[j]: return True\n    return False\n```"}

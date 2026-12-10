@@ -197,3 +197,17 @@ async def test_postgres_ledger_survives_a_new_instance(ledger: PostgresLedger) -
     fresh = PostgresLedger(DATABASE_URL or "")  # A cold serverless instance.
     assert (await fresh.totals("user"))["alice"].requests == 1
     await fresh.aclose()
+
+
+@needs_redis
+async def test_redis_demo_counters_are_shared_and_expire(redis_client: Any, prefix: str) -> None:
+    from switchyard.demo import RedisCounters
+
+    one = RedisCounters(redis_client, prefix=prefix)
+    two = RedisCounters(redis_client, prefix=prefix)  # A second serverless instance.
+    assert await one.incr("ip:1.1.1.1:1", 1) == 1
+    assert await two.incr("ip:1.1.1.1:1", 1) == 2
+    assert await one.add("spend:20261209", 0.25, 60) == pytest.approx(0.25)
+    assert await two.add("spend:20261209", 0.5, 60) == pytest.approx(0.75)
+    await asyncio.sleep(1.1)
+    assert await one.get("ip:1.1.1.1:1") == 0

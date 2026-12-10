@@ -1,0 +1,57 @@
+{
+  "environment": {
+    "date": "2026-12-10T00:00:23+00:00",
+    "commit": "d763529",
+    "machine": "Apple M4",
+    "cpus": 10,
+    "memory_gb": 16,
+    "os": "Darwin 27.0.0",
+    "python": "3.12.12",
+    "note": "gateway, mock upstream and load generator on the same machine"
+  },
+  "id": "cache-zipf",
+  "workload": "5,000 requests at temperature 0, prompts drawn Zipf(s=1) from 2,000 templates",
+  "command": "make bench-cache",
+  "requests": 5000,
+  "distinct_prompts": 1082,
+  "hit_rate": 0.7712,
+  "upstream_calls": 1144,
+  "cost_without_cache_usd": 0.328,
+  "cost_with_cache_usd": 0.075046,
+  "saved_fraction": 0.7712,
+  "hit": {
+    "requests": 3856,
+    "ok": 3856,
+    "error_rate": 0.0,
+    "throughput_rps": 2011.0,
+    "p50_ms": 0.46,
+    "p95_ms": 1.37,
+    "p99_ms": 2.15,
+    "max_ms": 3.99
+  },
+  "miss": {
+    "requests": 1144,
+    "ok": 1144,
+    "error_rate": 0.0,
+    "throughput_rps": 581.3,
+    "p50_ms": 51.28,
+    "p95_ms": 54.48,
+    "p99_ms": 73.25,
+    "max_ms": 74.86
+  },
+  "overall": {
+    "requests": 5000,
+    "ok": 5000,
+    "error_rate": 0.0,
+    "throughput_rps": 2540.6,
+    "p50_ms": 0.61,
+    "p95_ms": 52.01,
+    "p99_ms": 54.74,
+    "max_ms": 74.86
+  },
+  "files": {
+    "samples": "bench/results/raw/cache-zipf/samples.jsonl.gz",
+    "access": "bench/results/raw/cache-zipf/access.log.gz",
+    "config": "bench/results/raw/cache-zipf/gateway.yaml"
+  }
+}

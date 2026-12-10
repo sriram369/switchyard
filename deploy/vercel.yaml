@@ -1,0 +1,52 @@
+# The public deployment on Vercel. Differences from switchyard.yaml:
+#   - shared state is required: serverless instances share nothing in memory (DESIGN.md section 5)
+#   - the live demo is on, with per-IP and global rate limits and a $1/day spend cap
+#   - "simulate outage" in the demo is fault injection in the engine, not a fake provider
+auth:
+  required: true
+
+state:
+  require_shared: true
+  redis_url_env: REDIS_URL
+  database_url_env: DATABASE_URL
+
+providers:
+  openrouter:
+    kind: openai
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+    timeout_s: 20
+
+routes:
+  fast:
+    targets:
+      - {provider: openrouter, model: anthropic/claude-haiku-5.5, input_per_mtok: 0.10, output_per_mtok: 0.50}
+      - {provider: openrouter, model: google/gemini-3.1-flash-lite, input_per_mtok: 0.25, output_per_mtok: 1.50}
+      - {provider: openrouter, model: deepseek/deepseek-v3.2, input_per_mtok: 0.28, output_per_mtok: 0.42}
+  smart:
+    targets:
+      - {provider: openrouter, model: anthropic/claude-sonnet-5.5, input_per_mtok: 2.00, output_per_mtok: 10.00}
+      - {provider: openrouter, model: openai/gpt-4.1, input_per_mtok: 2.00, output_per_mtok: 8.00}
+
+auto: {simple: fast, complex: smart, threshold: 0.5}
+
+cache: {enabled: true, ttl_s: 86400}
+
+resilience:
+  attempts_per_target: 2
+  backoff_base_s: 0.2
+  backoff_max_s: 1.0
+  breaker_failure_threshold: 5
+  breaker_reset_s: 30
+  request_deadline_s: 25
+
+demo:
+  enabled: true
+  routes: [auto, fast, smart]
+  max_prompt_chars: 500
+  max_tokens: 300
+  per_ip_per_minute: 6
+  global_per_minute: 60
+  daily_budget_usd: 1.00
+  extra_params: {reasoning: {effort: low}}
+  allowed_origins: []  # Filled in once the site URL exists.

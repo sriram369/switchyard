@@ -1,0 +1,23 @@
+# Gateway config for the router eval. Same fast/smart routes as switchyard.yaml, plus a judge
+# route on a different vendor than either contestant, to limit self-preference bias.
+auth:
+  required: true
+providers:
+  openrouter:
+    kind: openai
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+    timeout_s: 60
+routes:
+  fast:
+    targets:
+      - {provider: openrouter, model: anthropic/claude-haiku-5.5, input_per_mtok: 0.10, output_per_mtok: 0.50}
+  smart:
+    targets:
+      - {provider: openrouter, model: anthropic/claude-sonnet-5.5, input_per_mtok: 2.00, output_per_mtok: 10.00}
+  judge:
+    targets:
+      - {provider: openrouter, model: openai/gpt-4.1, input_per_mtok: 2.00, output_per_mtok: 8.00}
+auto: {simple: fast, complex: smart, threshold: 0.5}
+cache: {enabled: false}
+resilience: {attempts_per_target: 3, request_deadline_s: 120}
