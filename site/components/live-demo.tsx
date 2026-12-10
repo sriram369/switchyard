@@ -57,7 +57,6 @@ type Stats = {
   instance?: string;
   state?: "memory" | "shared";
 };
-const ALL_ROUTES: Route[] = ["auto", "fast", "smart"];
 
 const EXAMPLES: { label: string; prompt: string }[] = [
   { label: "Classify a ticket", prompt: "Classify this support ticket as billing, bug or feature request: \"I was charged twice this month.\"" },
@@ -101,6 +100,12 @@ export function LiveDemo() {
   const [runs, setRuns] = useState<Run[]>([]);
   const [failure, setFailure] = useState<Failure | null>(GATEWAY ? null : { kind: "offline" });
   const [stats, setStats] = useState<Stats | null>(null);
+  // Routes the gateway actually allows; until /demo/stats answers, offer only "auto", which every
+  // deployment allows, so a visitor can't pick a route that is then rejected.
+  const allowedRoutes: Route[] = stats?.routes ?? ["auto"];
+  useEffect(() => {
+    if (stats?.routes && !stats.routes.includes(route)) setRoute(stats.routes[0] ?? "auto");
+  }, [stats, route]);
   const seq = useRef(0);
   const reduce = useReducedMotion();
   const resultsId = useId();
@@ -227,7 +232,7 @@ export function LiveDemo() {
               aria-labelledby="route-label"
               value={route}
               onChange={setRoute}
-              options={(stats?.routes ?? ALL_ROUTES).map((v) => ({ value: v, label: v }))}
+              options={allowedRoutes.map((v) => ({ value: v, label: v }))}
             />
           </div>
           <div className="space-y-3">

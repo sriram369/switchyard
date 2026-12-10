@@ -31,7 +31,7 @@ client key, for when another site's demo calls the gateway with its own key (Cla
 - The demo shows real routing, caching, failover and cost, not a recording.
 - With shared state, the worst case is about $1 a day plus a small overshoot. The hosted demo
   runs without shared state, where every limit is per instance: see DESIGN.md section 5.2 for
-  the guarantee that holds there ($0.25 per instance per day, with the OpenRouter key's limit as
-  the global stop).
+  the guarantee that holds there (a $0.25 admission threshold per instance per day, at most about
+  $0.33 with requests in flight, and the OpenRouter key's limit as the global stop).
 - IP limits trust the first `X-Forwarded-For` entry, which Vercel sets and overwrites. Behind a
   proxy that passes client values through, this would need changing.
