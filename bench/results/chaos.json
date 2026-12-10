@@ -1,7 +1,7 @@
 {
   "environment": {
-    "date": "2026-12-10T00:26:17+00:00",
-    "commit": "d36ed4b-dirty",
+    "date": "2026-12-10T00:31:52+00:00",
+    "commit": "0ab4e00",
     "machine": "Apple M4",
     "cpus": 10,
     "memory_gb": 16,
@@ -81,30 +81,30 @@
           "ok": 1000,
           "error_rate": 0.0,
           "throughput_rps": 100.0,
-          "p50_ms": 51.46,
-          "p95_ms": 53.19,
-          "p99_ms": 54.83,
-          "max_ms": 76.46
+          "p50_ms": 51.52,
+          "p95_ms": 53.26,
+          "p99_ms": 55.98,
+          "max_ms": 76.2
         },
         "outage": {
           "requests": 1500,
           "ok": 1500,
           "error_rate": 0.0,
           "throughput_rps": 100.0,
-          "p50_ms": 51.35,
-          "p95_ms": 1069.99,
-          "p99_ms": 1097.48,
-          "max_ms": 2064.51
+          "p50_ms": 51.94,
+          "p95_ms": 1069.54,
+          "p99_ms": 1100.78,
+          "max_ms": 2056.29
         },
         "after": {
           "requests": 1500,
           "ok": 1500,
           "error_rate": 0.0,
           "throughput_rps": 100.0,
-          "p50_ms": 51.35,
-          "p95_ms": 53.24,
-          "p99_ms": 55.29,
-          "max_ms": 72.8
+          "p50_ms": 51.98,
+          "p95_ms": 53.46,
+          "p99_ms": 55.53,
+          "max_ms": 71.21
         }
       },
       "overall": {
@@ -112,18 +112,18 @@
         "ok": 4000,
         "error_rate": 0.0,
         "throughput_rps": 99.9,
-        "p50_ms": 51.38,
-        "p95_ms": 54.14,
-        "p99_ms": 1081.05,
-        "max_ms": 2064.51
+        "p50_ms": 51.87,
+        "p95_ms": 54.07,
+        "p99_ms": 1090.28,
+        "max_ms": 2056.29
       },
       "timeline": [
         {
           "t": 0.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.7,
-          "p99_ms": 53.9,
+          "p50_ms": 51.9,
+          "p99_ms": 54.6,
           "targets": {
             "primary/small-a": 100
           }
@@ -132,8 +132,8 @@
           "t": 1.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.8,
-          "p99_ms": 54.4,
+          "p50_ms": 51.5,
+          "p99_ms": 58.1,
           "targets": {
             "primary/small-a": 100
           }
@@ -142,8 +142,8 @@
           "t": 2.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.0,
-          "p99_ms": 54.6,
+          "p50_ms": 51.4,
+          "p99_ms": 54.4,
           "targets": {
             "primary/small-a": 100
           }
@@ -152,8 +152,8 @@
           "t": 3.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.0,
-          "p99_ms": 53.5,
+          "p50_ms": 51.9,
+          "p99_ms": 54.3,
           "targets": {
             "primary/small-a": 100
           }
@@ -162,8 +162,8 @@
           "t": 4.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.6,
-          "p99_ms": 54.8,
+          "p50_ms": 51.8,
+          "p99_ms": 56.0,
           "targets": {
             "primary/small-a": 100
           }
@@ -172,8 +172,8 @@
           "t": 5.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.6,
-          "p99_ms": 57.5,
+          "p50_ms": 51.5,
+          "p99_ms": 54.3,
           "targets": {
             "primary/small-a": 100
           }
@@ -182,8 +182,8 @@
           "t": 6.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.6,
-          "p99_ms": 55.4,
+          "p50_ms": 51.4,
+          "p99_ms": 54.7,
           "targets": {
             "primary/small-a": 100
           }
@@ -193,7 +193,7 @@
           "requests": 100,
           "errors": 0,
           "p50_ms": 51.5,
-          "p99_ms": 53.8,
+          "p99_ms": 54.6,
           "targets": {
             "primary/small-a": 100
           }
@@ -202,8 +202,8 @@
           "t": 8.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.6,
-          "p99_ms": 69.3,
+          "p50_ms": 51.1,
+          "p99_ms": 67.1,
           "targets": {
             "primary/small-a": 100
           }
@@ -213,7 +213,7 @@
           "requests": 100,
           "errors": 0,
           "p50_ms": 51.3,
-          "p99_ms": 76.5,
+          "p99_ms": 76.2,
           "targets": {
             "primary/small-a": 100
           }
@@ -222,19 +222,19 @@
           "t": 10.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 1074.8,
-          "p99_ms": 2064.5,
+          "p50_ms": 1078.6,
+          "p99_ms": 2056.3,
           "targets": {
-            "primary/small-a": 3,
-            "secondary/small-b": 97
+            "primary/small-a": 2,
+            "secondary/small-b": 98
           }
         },
         {
           "t": 11.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.5,
-          "p99_ms": 1096.9,
+          "p50_ms": 51.7,
+          "p99_ms": 1103.5,
           "targets": {
             "secondary/small-b": 100
           }
@@ -243,8 +243,8 @@
           "t": 12.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.4,
-          "p99_ms": 63.7,
+          "p50_ms": 51.5,
+          "p99_ms": 57.0,
           "targets": {
             "secondary/small-b": 100
           }
@@ -253,8 +253,8 @@
           "t": 13.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.3,
-          "p99_ms": 55.2,
+          "p50_ms": 51.9,
+          "p99_ms": 56.6,
           "targets": {
             "secondary/small-b": 100
           }
@@ -263,8 +263,8 @@
           "t": 14.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.1,
-          "p99_ms": 54.9,
+          "p50_ms": 51.9,
+          "p99_ms": 55.5,
           "targets": {
             "secondary/small-b": 100
           }
@@ -273,8 +273,8 @@
           "t": 15.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.1,
-          "p99_ms": 55.2,
+          "p50_ms": 52.0,
+          "p99_ms": 56.4,
           "targets": {
             "secondary/small-b": 100
           }
@@ -283,8 +283,8 @@
           "t": 16.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.1,
-          "p99_ms": 55.6,
+          "p50_ms": 51.4,
+          "p99_ms": 54.7,
           "targets": {
             "secondary/small-b": 100
           }
@@ -293,8 +293,8 @@
           "t": 17.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.1,
-          "p99_ms": 1092.1,
+          "p50_ms": 52.1,
+          "p99_ms": 1070.8,
           "targets": {
             "secondary/small-b": 100
           }
@@ -303,8 +303,8 @@
           "t": 18.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.3,
-          "p99_ms": 55.2,
+          "p50_ms": 51.9,
+          "p99_ms": 55.1,
           "targets": {
             "secondary/small-b": 100
           }
@@ -313,8 +313,8 @@
           "t": 19.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.0,
-          "p99_ms": 55.9,
+          "p50_ms": 52.3,
+          "p99_ms": 57.5,
           "targets": {
             "secondary/small-b": 100
           }
@@ -323,8 +323,8 @@
           "t": 20.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.4,
-          "p99_ms": 60.9,
+          "p50_ms": 52.1,
+          "p99_ms": 56.8,
           "targets": {
             "secondary/small-b": 100
           }
@@ -333,8 +333,8 @@
           "t": 21.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.4,
-          "p99_ms": 70.4,
+          "p50_ms": 51.7,
+          "p99_ms": 58.5,
           "targets": {
             "secondary/small-b": 100
           }
@@ -343,8 +343,8 @@
           "t": 22.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.5,
-          "p99_ms": 67.2,
+          "p50_ms": 51.7,
+          "p99_ms": 54.7,
           "targets": {
             "secondary/small-b": 100
           }
@@ -353,8 +353,8 @@
           "t": 23.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.2,
-          "p99_ms": 1078.6,
+          "p50_ms": 51.8,
+          "p99_ms": 1091.7,
           "targets": {
             "secondary/small-b": 100
           }
@@ -363,8 +363,8 @@
           "t": 24.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.2,
-          "p99_ms": 54.3,
+          "p50_ms": 52.0,
+          "p99_ms": 58.8,
           "targets": {
             "secondary/small-b": 100
           }
@@ -373,8 +373,8 @@
           "t": 25.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.2,
-          "p99_ms": 57.5,
+          "p50_ms": 52.0,
+          "p99_ms": 58.9,
           "targets": {
             "secondary/small-b": 100
           }
@@ -383,8 +383,8 @@
           "t": 26.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 50.9,
-          "p99_ms": 58.7,
+          "p50_ms": 52.3,
+          "p99_ms": 54.1,
           "targets": {
             "secondary/small-b": 100
           }
@@ -393,8 +393,8 @@
           "t": 27.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.2,
-          "p99_ms": 53.5,
+          "p50_ms": 52.3,
+          "p99_ms": 55.2,
           "targets": {
             "secondary/small-b": 100
           }
@@ -403,8 +403,8 @@
           "t": 28.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.1,
-          "p99_ms": 53.0,
+          "p50_ms": 51.9,
+          "p99_ms": 55.9,
           "targets": {
             "secondary/small-b": 100
           }
@@ -413,19 +413,19 @@
           "t": 29.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.1,
-          "p99_ms": 53.6,
+          "p50_ms": 52.1,
+          "p99_ms": 58.2,
           "targets": {
-            "secondary/small-b": 15,
-            "primary/small-a": 85
+            "secondary/small-b": 14,
+            "primary/small-a": 86
           }
         },
         {
           "t": 30.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.1,
-          "p99_ms": 62.8,
+          "p50_ms": 51.8,
+          "p99_ms": 58.0,
           "targets": {
             "primary/small-a": 100
           }
@@ -434,8 +434,8 @@
           "t": 31.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.6,
-          "p99_ms": 58.3,
+          "p50_ms": 51.8,
+          "p99_ms": 54.2,
           "targets": {
             "primary/small-a": 100
           }
@@ -444,8 +444,8 @@
           "t": 32.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.5,
-          "p99_ms": 55.7,
+          "p50_ms": 51.9,
+          "p99_ms": 71.2,
           "targets": {
             "primary/small-a": 100
           }
@@ -454,8 +454,8 @@
           "t": 33.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.6,
-          "p99_ms": 54.5,
+          "p50_ms": 51.7,
+          "p99_ms": 54.0,
           "targets": {
             "primary/small-a": 100
           }
@@ -464,8 +464,8 @@
           "t": 34.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.9,
-          "p99_ms": 56.0,
+          "p50_ms": 52.0,
+          "p99_ms": 58.3,
           "targets": {
             "primary/small-a": 100
           }
@@ -474,8 +474,8 @@
           "t": 35.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.7,
-          "p99_ms": 72.8,
+          "p50_ms": 51.5,
+          "p99_ms": 60.0,
           "targets": {
             "primary/small-a": 100
           }
@@ -484,8 +484,8 @@
           "t": 36.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.5,
-          "p99_ms": 54.5,
+          "p50_ms": 51.8,
+          "p99_ms": 53.9,
           "targets": {
             "primary/small-a": 100
           }
@@ -494,8 +494,8 @@
           "t": 37.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.3,
-          "p99_ms": 53.7,
+          "p50_ms": 51.9,
+          "p99_ms": 58.2,
           "targets": {
             "primary/small-a": 100
           }
@@ -504,8 +504,8 @@
           "t": 38.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.2,
-          "p99_ms": 53.1,
+          "p50_ms": 52.0,
+          "p99_ms": 58.0,
           "targets": {
             "primary/small-a": 100
           }
@@ -514,8 +514,8 @@
           "t": 39.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.5,
-          "p99_ms": 55.4,
+          "p50_ms": 52.2,
+          "p99_ms": 58.2,
           "targets": {
             "primary/small-a": 100
           }
@@ -525,8 +525,8 @@
         {
           "label": "Healthy: served by the primary on the first attempt",
           "sample": {
-            "start_s": 4.370900569483638e-05,
-            "latency_ms": 53.28745799488388,
+            "start_s": 5.2791001508012414e-05,
+            "latency_ms": 53.615667013218626,
             "status": 200,
             "request_id": "chaos-hang-breaker-000000",
             "target": "primary/small-a",
@@ -545,16 +545,16 @@
             "cache": "skip",
             "attempts": "primary/small-a=ok",
             "cost_usd": 6.56e-05,
-            "latency_ms": 52.0
+            "latency_ms": 51.8
           },
           "spans": [
             {
-              "trace_id": "b2b6a8cd9e4d81c690c437b95401d528",
-              "span_id": "75ffd5c50d8f70f1",
+              "trace_id": "bbdea8634d8e9987d49cedc56d3a1f2a",
+              "span_id": "1549a650bcbc4da3",
               "parent_id": null,
               "name": "POST /v1/chat/completions",
-              "start_ns": 1796862378500951000,
-              "duration_ms": 52.545,
+              "start_ns": 1796862713503393000,
+              "duration_ms": 52.615,
               "status": "UNSET",
               "attributes": {
                 "server.address": "127.0.0.1",
@@ -569,38 +569,38 @@
               "offset_ms": 0.0
             },
             {
-              "trace_id": "b2b6a8cd9e4d81c690c437b95401d528",
-              "span_id": "0fd888e6f4d31753",
-              "parent_id": "75ffd5c50d8f70f1",
+              "trace_id": "bbdea8634d8e9987d49cedc56d3a1f2a",
+              "span_id": "3267121880c1a677",
+              "parent_id": "1549a650bcbc4da3",
               "name": "fastapi.dependencies",
-              "start_ns": 1796862378501135000,
-              "duration_ms": 0.063,
+              "start_ns": 1796862713503588000,
+              "duration_ms": 0.071,
               "status": "UNSET",
               "attributes": {
                 "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
               },
-              "offset_ms": 0.184
+              "offset_ms": 0.195
             },
             {
-              "trace_id": "b2b6a8cd9e4d81c690c437b95401d528",
-              "span_id": "d2075c2dcb796061",
-              "parent_id": "75ffd5c50d8f70f1",
+              "trace_id": "bbdea8634d8e9987d49cedc56d3a1f2a",
+              "span_id": "374d2d12fe3a50b6",
+              "parent_id": "1549a650bcbc4da3",
               "name": "fastapi.endpoint",
-              "start_ns": 1796862378501215000,
-              "duration_ms": 52.192,
+              "start_ns": 1796862713503680000,
+              "duration_ms": 52.248,
               "status": "UNSET",
               "attributes": {
                 "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
               },
-              "offset_ms": 0.264
+              "offset_ms": 0.287
             },
             {
-              "trace_id": "b2b6a8cd9e4d81c690c437b95401d528",
-              "span_id": "309d7dcb9cd5ea38",
-              "parent_id": "d2075c2dcb796061",
+              "trace_id": "bbdea8634d8e9987d49cedc56d3a1f2a",
+              "span_id": "66c8812d9a85d06d",
+              "parent_id": "374d2d12fe3a50b6",
               "name": "switchyard.chat_completion",
-              "start_ns": 1796862378501289000,
-              "duration_ms": 52.01,
+              "start_ns": 1796862713504045000,
+              "duration_ms": 51.791,
               "status": "UNSET",
               "attributes": {
                 "switchyard.request_id": "chaos-hang-breaker-000000",
@@ -613,15 +613,15 @@
                 "switchyard.cost_usd": 6.56e-05,
                 "switchyard.attempts": 1
               },
-              "offset_ms": 0.338
+              "offset_ms": 0.652
             },
             {
-              "trace_id": "b2b6a8cd9e4d81c690c437b95401d528",
-              "span_id": "dbd68d54a68f1b61",
-              "parent_id": "309d7dcb9cd5ea38",
+              "trace_id": "bbdea8634d8e9987d49cedc56d3a1f2a",
+              "span_id": "2a227837bfcdea5c",
+              "parent_id": "66c8812d9a85d06d",
               "name": "switchyard.upstream_attempt",
-              "start_ns": 1796862378501316000,
-              "duration_ms": 51.94,
+              "start_ns": 1796862713504077000,
+              "duration_ms": 51.723,
               "status": "UNSET",
               "attributes": {
                 "switchyard.target": "primary/small-a",
@@ -631,23 +631,23 @@
                 "gen_ai.usage.input_tokens": 56,
                 "gen_ai.usage.output_tokens": 120
               },
-              "offset_ms": 0.365
+              "offset_ms": 0.684
             }
           ]
         },
         {
           "label": "Outage, circuit still closed: retried, then failed over",
           "sample": {
-            "start_s": 10.030133708991343,
-            "latency_ms": 2064.511416014284,
+            "start_s": 10.027269332989817,
+            "latency_ms": 1085.8856250124518,
             "status": 200,
-            "request_id": "chaos-hang-breaker-001003",
+            "request_id": "chaos-hang-breaker-001002",
             "target": "secondary/small-b",
             "cache": "skip",
-            "prompt": "request 1003: summarize the quarterly report in one line"
+            "prompt": "request 1002: summarize the quarterly report in one line"
           },
           "access_log": {
-            "request_id": "chaos-hang-breaker-001003",
+            "request_id": "chaos-hang-breaker-001002",
             "kind": "chat",
             "status": 200,
             "client": "bench",
@@ -656,18 +656,18 @@
             "reason": "requested",
             "target": "secondary/small-b",
             "cache": "skip",
-            "attempts": "primary/small-a=error, primary/small-a=error, secondary/small-b=ok",
+            "attempts": "primary/small-a=error, primary/small-a=circuit_open, secondary/small-b=ok",
             "cost_usd": 6.56e-05,
-            "latency_ms": 2064.0
+            "latency_ms": 1084.9
           },
           "spans": [
             {
-              "trace_id": "e5c92b07abff89b3be9b4218e7a1011b",
-              "span_id": "17fa7966455021fe",
+              "trace_id": "02263e422876a6135d6a1dd41a9e8a6a",
+              "span_id": "b044639dd99a6b7f",
               "parent_id": null,
               "name": "POST /v1/chat/completions",
-              "start_ns": 1796862388530636000,
-              "duration_ms": 2064.279,
+              "start_ns": 1796862723530252000,
+              "duration_ms": 1085.27,
               "status": "UNSET",
               "attributes": {
                 "server.address": "127.0.0.1",
@@ -682,12 +682,12 @@
               "offset_ms": 0.0
             },
             {
-              "trace_id": "e5c92b07abff89b3be9b4218e7a1011b",
-              "span_id": "282bc13f7fa6ccc6",
-              "parent_id": "17fa7966455021fe",
+              "trace_id": "02263e422876a6135d6a1dd41a9e8a6a",
+              "span_id": "b01c5fbf9f8f5515",
+              "parent_id": "b044639dd99a6b7f",
               "name": "fastapi.dependencies",
-              "start_ns": 1796862388530687000,
-              "duration_ms": 0.05,
+              "start_ns": 1796862723530303000,
+              "duration_ms": 0.054,
               "status": "UNSET",
               "attributes": {
                 "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
@@ -695,28 +695,28 @@
               "offset_ms": 0.051
             },
             {
-              "trace_id": "e5c92b07abff89b3be9b4218e7a1011b",
-              "span_id": "9a6a48767b710bb2",
-              "parent_id": "17fa7966455021fe",
+              "trace_id": "02263e422876a6135d6a1dd41a9e8a6a",
+              "span_id": "12886a41760f8795",
+              "parent_id": "b044639dd99a6b7f",
               "name": "fastapi.endpoint",
-              "start_ns": 1796862388530757000,
-              "duration_ms": 2064.091,
+              "start_ns": 1796862723530381000,
+              "duration_ms": 1085.06,
               "status": "UNSET",
               "attributes": {
                 "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
               },
-              "offset_ms": 0.121
+              "offset_ms": 0.129
             },
             {
-              "trace_id": "e5c92b07abff89b3be9b4218e7a1011b",
-              "span_id": "354ed105991343a9",
-              "parent_id": "9a6a48767b710bb2",
+              "trace_id": "02263e422876a6135d6a1dd41a9e8a6a",
+              "span_id": "1834932a9084e594",
+              "parent_id": "12886a41760f8795",
               "name": "switchyard.chat_completion",
-              "start_ns": 1796862388530789000,
-              "duration_ms": 2064.009,
+              "start_ns": 1796862723530415000,
+              "duration_ms": 1084.928,
               "status": "UNSET",
               "attributes": {
-                "switchyard.request_id": "chaos-hang-breaker-001003",
+                "switchyard.request_id": "chaos-hang-breaker-001002",
                 "switchyard.client": "bench",
                 "switchyard.feature": "default",
                 "switchyard.route": "fast",
@@ -726,15 +726,15 @@
                 "switchyard.cost_usd": 6.56e-05,
                 "switchyard.attempts": 3
               },
-              "offset_ms": 0.153
+              "offset_ms": 0.163
             },
             {
-              "trace_id": "e5c92b07abff89b3be9b4218e7a1011b",
-              "span_id": "0185ce90f108d52d",
-              "parent_id": "354ed105991343a9",
+              "trace_id": "02263e422876a6135d6a1dd41a9e8a6a",
+              "span_id": "0c3c540bc1384113",
+              "parent_id": "1834932a9084e594",
               "name": "switchyard.upstream_attempt",
-              "start_ns": 1796862388530809000,
-              "duration_ms": 1007.253,
+              "start_ns": 1796862723531219000,
+              "duration_ms": 1008.092,
               "status": "ERROR",
               "attributes": {
                 "switchyard.target": "primary/small-a",
@@ -743,32 +743,15 @@
                 "switchyard.outcome": "error",
                 "switchyard.disposition": "retry"
               },
-              "offset_ms": 0.173
+              "offset_ms": 0.967
             },
             {
-              "trace_id": "e5c92b07abff89b3be9b4218e7a1011b",
-              "span_id": "84c8d651d248e3b0",
-              "parent_id": "354ed105991343a9",
+              "trace_id": "02263e422876a6135d6a1dd41a9e8a6a",
+              "span_id": "8995598cc019ca07",
+              "parent_id": "1834932a9084e594",
               "name": "switchyard.upstream_attempt",
-              "start_ns": 1796862389543639000,
-              "duration_ms": 1000.725,
-              "status": "ERROR",
-              "attributes": {
-                "switchyard.target": "primary/small-a",
-                "switchyard.attempt": 1,
-                "switchyard.fault_injected": false,
-                "switchyard.outcome": "error",
-                "switchyard.disposition": "retry"
-              },
-              "offset_ms": 1013.003
-            },
-            {
-              "trace_id": "e5c92b07abff89b3be9b4218e7a1011b",
-              "span_id": "66f7325c6e065252",
-              "parent_id": "354ed105991343a9",
-              "name": "switchyard.upstream_attempt",
-              "start_ns": 1796862390544410000,
-              "duration_ms": 50.363,
+              "start_ns": 1796862724565096000,
+              "duration_ms": 50.218,
               "status": "UNSET",
               "attributes": {
                 "switchyard.target": "secondary/small-b",
@@ -778,23 +761,23 @@
                 "gen_ai.usage.input_tokens": 56,
                 "gen_ai.usage.output_tokens": 120
               },
-              "offset_ms": 2013.774
+              "offset_ms": 1034.844
             }
           ]
         },
         {
           "label": "Outage, circuit open: primary skipped without waiting",
           "sample": {
-            "start_s": 11.08070466699428,
-            "latency_ms": 52.33912498806603,
+            "start_s": 11.07104079099372,
+            "latency_ms": 52.472875016974285,
             "status": 200,
-            "request_id": "chaos-hang-breaker-001108",
+            "request_id": "chaos-hang-breaker-001107",
             "target": "secondary/small-b",
             "cache": "skip",
-            "prompt": "request 1108: summarize the quarterly report in one line"
+            "prompt": "request 1107: summarize the quarterly report in one line"
           },
           "access_log": {
-            "request_id": "chaos-hang-breaker-001108",
+            "request_id": "chaos-hang-breaker-001107",
             "kind": "chat",
             "status": 200,
             "client": "bench",
@@ -805,16 +788,16 @@
             "cache": "skip",
             "attempts": "primary/small-a=circuit_open, secondary/small-b=ok",
             "cost_usd": 6.56e-05,
-            "latency_ms": 50.9
+            "latency_ms": 51.4
           },
           "spans": [
             {
-              "trace_id": "1c7329760861ec7c21b20b6dbdbf6de2",
-              "span_id": "29a832ba271ab1ff",
+              "trace_id": "f3b8defa2155badf60f5b8e25bbd14ce",
+              "span_id": "69b188a8f9feb6c7",
               "parent_id": null,
               "name": "POST /v1/chat/completions",
-              "start_ns": 1796862389581857000,
-              "duration_ms": 51.435,
+              "start_ns": 1796862724574125000,
+              "duration_ms": 51.778,
               "status": "UNSET",
               "attributes": {
                 "server.address": "127.0.0.1",
@@ -829,41 +812,41 @@
               "offset_ms": 0.0
             },
             {
-              "trace_id": "1c7329760861ec7c21b20b6dbdbf6de2",
-              "span_id": "772fb13292f2de2f",
-              "parent_id": "29a832ba271ab1ff",
+              "trace_id": "f3b8defa2155badf60f5b8e25bbd14ce",
+              "span_id": "a6084c1091983d58",
+              "parent_id": "69b188a8f9feb6c7",
               "name": "fastapi.dependencies",
-              "start_ns": 1796862389581947000,
-              "duration_ms": 0.19,
+              "start_ns": 1796862724574211000,
+              "duration_ms": 0.073,
               "status": "UNSET",
               "attributes": {
                 "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
               },
-              "offset_ms": 0.09
+              "offset_ms": 0.086
             },
             {
-              "trace_id": "1c7329760861ec7c21b20b6dbdbf6de2",
-              "span_id": "848da87816ff4f69",
-              "parent_id": "29a832ba271ab1ff",
+              "trace_id": "f3b8defa2155badf60f5b8e25bbd14ce",
+              "span_id": "3e14d33a4982c32c",
+              "parent_id": "69b188a8f9feb6c7",
               "name": "fastapi.endpoint",
-              "start_ns": 1796862389582168000,
-              "duration_ms": 51.023,
+              "start_ns": 1796862724574312000,
+              "duration_ms": 51.525,
               "status": "UNSET",
               "attributes": {
                 "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
               },
-              "offset_ms": 0.311
+              "offset_ms": 0.187
             },
             {
-              "trace_id": "1c7329760861ec7c21b20b6dbdbf6de2",
-              "span_id": "af5ed78cf703fcd1",
-              "parent_id": "848da87816ff4f69",
+              "trace_id": "f3b8defa2155badf60f5b8e25bbd14ce",
+              "span_id": "ab0635481f6366ee",
+              "parent_id": "3e14d33a4982c32c",
               "name": "switchyard.chat_completion",
-              "start_ns": 1796862389582221000,
-              "duration_ms": 50.885,
+              "start_ns": 1796862724574372000,
+              "duration_ms": 51.383,
               "status": "UNSET",
               "attributes": {
-                "switchyard.request_id": "chaos-hang-breaker-001108",
+                "switchyard.request_id": "chaos-hang-breaker-001107",
                 "switchyard.client": "bench",
                 "switchyard.feature": "default",
                 "switchyard.route": "fast",
@@ -873,15 +856,15 @@
                 "switchyard.cost_usd": 6.56e-05,
                 "switchyard.attempts": 2
               },
-              "offset_ms": 0.364
+              "offset_ms": 0.247
             },
             {
-              "trace_id": "1c7329760861ec7c21b20b6dbdbf6de2",
-              "span_id": "a68dcaf52ae2fdcd",
-              "parent_id": "af5ed78cf703fcd1",
+              "trace_id": "f3b8defa2155badf60f5b8e25bbd14ce",
+              "span_id": "8e94e3c1006f24ca",
+              "parent_id": "ab0635481f6366ee",
               "name": "switchyard.upstream_attempt",
-              "start_ns": 1796862389582255000,
-              "duration_ms": 50.819,
+              "start_ns": 1796862724574403000,
+              "duration_ms": 51.326,
               "status": "UNSET",
               "attributes": {
                 "switchyard.target": "secondary/small-b",
@@ -891,23 +874,23 @@
                 "gen_ai.usage.input_tokens": 56,
                 "gen_ai.usage.output_tokens": 120
               },
-              "offset_ms": 0.398
+              "offset_ms": 0.278
             }
           ]
         },
         {
           "label": "Recovered: primary serving again",
           "sample": {
-            "start_s": 29.10086558398325,
-            "latency_ms": 52.81570801162161,
+            "start_s": 29.09077262500068,
+            "latency_ms": 53.24116599513218,
             "status": 200,
-            "request_id": "chaos-hang-breaker-002910",
+            "request_id": "chaos-hang-breaker-002909",
             "target": "primary/small-a",
             "cache": "skip",
-            "prompt": "request 2910: summarize the quarterly report in one line"
+            "prompt": "request 2909: summarize the quarterly report in one line"
           },
           "access_log": {
-            "request_id": "chaos-hang-breaker-002910",
+            "request_id": "chaos-hang-breaker-002909",
             "kind": "chat",
             "status": 200,
             "client": "bench",
@@ -918,16 +901,16 @@
             "cache": "skip",
             "attempts": "primary/small-a=ok",
             "cost_usd": 6.56e-05,
-            "latency_ms": 52.1
+            "latency_ms": 52.5
           },
           "spans": [
             {
-              "trace_id": "44300c35877e1ef09f361ed5d655554c",
-              "span_id": "d88191d367e3891b",
+              "trace_id": "592ce855ef006c8417e86583d47dfe2c",
+              "span_id": "c283937ecb467b7b",
               "parent_id": null,
               "name": "POST /v1/chat/completions",
-              "start_ns": 1796862407601473000,
-              "duration_ms": 52.439,
+              "start_ns": 1796862742593516000,
+              "duration_ms": 52.87,
               "status": "UNSET",
               "attributes": {
                 "server.address": "127.0.0.1",
@@ -942,41 +925,41 @@
               "offset_ms": 0.0
             },
             {
-              "trace_id": "44300c35877e1ef09f361ed5d655554c",
-              "span_id": "9131194c86cabef9",
-              "parent_id": "d88191d367e3891b",
+              "trace_id": "592ce855ef006c8417e86583d47dfe2c",
+              "span_id": "b3fd8a00e489683e",
+              "parent_id": "c283937ecb467b7b",
               "name": "fastapi.dependencies",
-              "start_ns": 1796862407601558000,
-              "duration_ms": 0.062,
+              "start_ns": 1796862742593600000,
+              "duration_ms": 0.081,
               "status": "UNSET",
               "attributes": {
                 "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
               },
-              "offset_ms": 0.085
+              "offset_ms": 0.084
             },
             {
-              "trace_id": "44300c35877e1ef09f361ed5d655554c",
-              "span_id": "783bd275d25893e8",
-              "parent_id": "d88191d367e3891b",
+              "trace_id": "592ce855ef006c8417e86583d47dfe2c",
+              "span_id": "c34df23320c5e834",
+              "parent_id": "c283937ecb467b7b",
               "name": "fastapi.endpoint",
-              "start_ns": 1796862407601640000,
-              "duration_ms": 52.191,
+              "start_ns": 1796862742593715000,
+              "duration_ms": 52.566,
               "status": "UNSET",
               "attributes": {
                 "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
               },
-              "offset_ms": 0.167
+              "offset_ms": 0.199
             },
             {
-              "trace_id": "44300c35877e1ef09f361ed5d655554c",
-              "span_id": "214a617c099f5e53",
-              "parent_id": "783bd275d25893e8",
+              "trace_id": "592ce855ef006c8417e86583d47dfe2c",
+              "span_id": "28adab53b614ee75",
+              "parent_id": "c34df23320c5e834",
               "name": "switchyard.chat_completion",
-              "start_ns": 1796862407601687000,
-              "duration_ms": 52.056,
+              "start_ns": 1796862742593764000,
+              "duration_ms": 52.435,
               "status": "UNSET",
               "attributes": {
-                "switchyard.request_id": "chaos-hang-breaker-002910",
+                "switchyard.request_id": "chaos-hang-breaker-002909",
                 "switchyard.client": "bench",
                 "switchyard.feature": "default",
                 "switchyard.route": "fast",
@@ -986,15 +969,15 @@
                 "switchyard.cost_usd": 6.56e-05,
                 "switchyard.attempts": 1
               },
-              "offset_ms": 0.214
+              "offset_ms": 0.248
             },
             {
-              "trace_id": "44300c35877e1ef09f361ed5d655554c",
-              "span_id": "7f2cddffa7e7028b",
-              "parent_id": "214a617c099f5e53",
+              "trace_id": "592ce855ef006c8417e86583d47dfe2c",
+              "span_id": "75356022d0e277f7",
+              "parent_id": "28adab53b614ee75",
               "name": "switchyard.upstream_attempt",
-              "start_ns": 1796862407601712000,
-              "duration_ms": 52.001,
+              "start_ns": 1796862742593800000,
+              "duration_ms": 52.363,
               "status": "UNSET",
               "attributes": {
                 "switchyard.target": "primary/small-a",
@@ -1004,7 +987,7 @@
                 "gen_ai.usage.input_tokens": 56,
                 "gen_ai.usage.output_tokens": 120
               },
-              "offset_ms": 0.239
+              "offset_ms": 0.284
             }
           ]
         }
@@ -1038,30 +1021,30 @@
           "ok": 1000,
           "error_rate": 0.0,
           "throughput_rps": 100.0,
-          "p50_ms": 53.23,
-          "p95_ms": 56.03,
-          "p99_ms": 59.12,
-          "max_ms": 80.34
+          "p50_ms": 51.69,
+          "p95_ms": 53.41,
+          "p99_ms": 54.91,
+          "max_ms": 71.63
         },
         "outage": {
           "requests": 1500,
           "ok": 1500,
           "error_rate": 0.0,
           "throughput_rps": 100.0,
-          "p50_ms": 2080.79,
-          "p95_ms": 2106.74,
-          "p99_ms": 2138.48,
-          "max_ms": 2189.31
+          "p50_ms": 2078.48,
+          "p95_ms": 2102.76,
+          "p99_ms": 2118.67,
+          "max_ms": 2137.11
         },
         "after": {
           "requests": 1500,
           "ok": 1500,
           "error_rate": 0.0,
           "throughput_rps": 100.0,
-          "p50_ms": 52.5,
-          "p95_ms": 56.09,
-          "p99_ms": 64.76,
-          "max_ms": 1089.84
+          "p50_ms": 51.76,
+          "p95_ms": 53.91,
+          "p99_ms": 58.83,
+          "max_ms": 1080.37
         }
       },
       "overall": {
@@ -1069,18 +1052,18 @@
         "ok": 4000,
         "error_rate": 0.0,
         "throughput_rps": 99.9,
-        "p50_ms": 54.16,
-        "p95_ms": 2100.3,
-        "p99_ms": 2113.68,
-        "max_ms": 2189.31
+        "p50_ms": 52.6,
+        "p95_ms": 2098.03,
+        "p99_ms": 2105.82,
+        "max_ms": 2137.11
       },
       "timeline": [
         {
           "t": 0.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 53.1,
-          "p99_ms": 56.6,
+          "p50_ms": 51.7,
+          "p99_ms": 53.8,
           "targets": {
             "primary/small-a": 100
           }
@@ -1089,8 +1072,8 @@
           "t": 1.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 53.5,
-          "p99_ms": 57.2,
+          "p50_ms": 52.2,
+          "p99_ms": 56.0,
           "targets": {
             "primary/small-a": 100
           }
@@ -1099,8 +1082,8 @@
           "t": 2.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 53.2,
-          "p99_ms": 59.1,
+          "p50_ms": 51.9,
+          "p99_ms": 55.0,
           "targets": {
             "primary/small-a": 100
           }
@@ -1109,8 +1092,8 @@
           "t": 3.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 52.2,
-          "p99_ms": 59.1,
+          "p50_ms": 52.1,
+          "p99_ms": 58.1,
           "targets": {
             "primary/small-a": 100
           }
@@ -1119,8 +1102,8 @@
           "t": 4.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 53.0,
-          "p99_ms": 59.7,
+          "p50_ms": 51.4,
+          "p99_ms": 54.4,
           "targets": {
             "primary/small-a": 100
           }
@@ -1129,8 +1112,8 @@
           "t": 5.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 52.9,
-          "p99_ms": 58.1,
+          "p50_ms": 51.0,
+          "p99_ms": 54.5,
           "targets": {
             "primary/small-a": 100
           }
@@ -1139,8 +1122,8 @@
           "t": 6.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 54.3,
-          "p99_ms": 59.5,
+          "p50_ms": 51.6,
+          "p99_ms": 56.5,
           "targets": {
             "primary/small-a": 100
           }
@@ -1149,8 +1132,8 @@
           "t": 7.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 52.2,
-          "p99_ms": 55.6,
+          "p50_ms": 51.5,
+          "p99_ms": 53.5,
           "targets": {
             "primary/small-a": 100
           }
@@ -1159,8 +1142,8 @@
           "t": 8.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 53.3,
-          "p99_ms": 57.7,
+          "p50_ms": 51.4,
+          "p99_ms": 54.9,
           "targets": {
             "primary/small-a": 100
           }
@@ -1169,8 +1152,8 @@
           "t": 9.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 54.2,
-          "p99_ms": 80.3,
+          "p50_ms": 52.2,
+          "p99_ms": 71.6,
           "targets": {
             "primary/small-a": 100
           }
@@ -1179,19 +1162,19 @@
           "t": 10.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 2080.9,
-          "p99_ms": 2130.2,
+          "p50_ms": 2078.2,
+          "p99_ms": 2103.9,
           "targets": {
-            "primary/small-a": 2,
-            "secondary/small-b": 98
+            "primary/small-a": 1,
+            "secondary/small-b": 99
           }
         },
         {
           "t": 11.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 2082.6,
-          "p99_ms": 2133.3,
+          "p50_ms": 2080.4,
+          "p99_ms": 2124.4,
           "targets": {
             "secondary/small-b": 100
           }
@@ -1200,8 +1183,8 @@
           "t": 12.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 2084.4,
-          "p99_ms": 2151.6,
+          "p50_ms": 2082.0,
+          "p99_ms": 2123.3,
           "targets": {
             "secondary/small-b": 100
           }
@@ -1210,8 +1193,8 @@
           "t": 13.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 2085.8,
-          "p99_ms": 2154.7,
+          "p50_ms": 2079.0,
+          "p99_ms": 2126.6,
           "targets": {
             "secondary/small-b": 100
           }
@@ -1220,8 +1203,8 @@
           "t": 14.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 2078.0,
-          "p99_ms": 2134.9,
+          "p50_ms": 2078.1,
+          "p99_ms": 2126.5,
           "targets": {
             "secondary/small-b": 100
           }
@@ -1230,8 +1213,8 @@
           "t": 15.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 2084.2,
-          "p99_ms": 2162.8,
+          "p50_ms": 2080.6,
+          "p99_ms": 2108.6,
           "targets": {
             "secondary/small-b": 100
           }
@@ -1240,8 +1223,8 @@
           "t": 16.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 2089.4,
-          "p99_ms": 2189.3,
+          "p50_ms": 2079.0,
+          "p99_ms": 2115.2,
           "targets": {
             "secondary/small-b": 100
           }
@@ -1250,8 +1233,8 @@
           "t": 17.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 2083.9,
-          "p99_ms": 2184.8,
+          "p50_ms": 2082.0,
+          "p99_ms": 2104.2,
           "targets": {
             "secondary/small-b": 100
           }
@@ -1260,8 +1243,8 @@
           "t": 18.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 2082.7,
-          "p99_ms": 2126.5,
+          "p50_ms": 2079.4,
+          "p99_ms": 2137.1,
           "targets": {
             "secondary/small-b": 100
           }
@@ -1270,8 +1253,8 @@
           "t": 19.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 2075.5,
-          "p99_ms": 2105.5,
+          "p50_ms": 2080.0,
+          "p99_ms": 2121.0,
           "targets": {
             "secondary/small-b": 100
           }
@@ -1280,8 +1263,8 @@
           "t": 20.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 2078.5,
-          "p99_ms": 2107.2,
+          "p50_ms": 2080.5,
+          "p99_ms": 2132.8,
           "targets": {
             "secondary/small-b": 100
           }
@@ -1290,8 +1273,8 @@
           "t": 21.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 2078.4,
-          "p99_ms": 2115.3,
+          "p50_ms": 2082.2,
+          "p99_ms": 2129.7,
           "targets": {
             "secondary/small-b": 100
           }
@@ -1300,8 +1283,8 @@
           "t": 22.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 2078.0,
-          "p99_ms": 2120.0,
+          "p50_ms": 2083.1,
+          "p99_ms": 2122.7,
           "targets": {
             "secondary/small-b": 100
           }
@@ -1310,29 +1293,29 @@
           "t": 23.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 2080.9,
-          "p99_ms": 2102.9,
+          "p50_ms": 2076.8,
+          "p99_ms": 2114.4,
           "targets": {
-            "secondary/small-b": 100
+            "secondary/small-b": 99,
+            "primary/small-a": 1
           }
         },
         {
           "t": 24.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 1078.6,
-          "p99_ms": 2059.5,
+          "p50_ms": 1077.3,
+          "p99_ms": 1107.7,
           "targets": {
-            "secondary/small-b": 1,
-            "primary/small-a": 99
+            "primary/small-a": 100
           }
         },
         {
           "t": 25.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.0,
-          "p99_ms": 1089.8,
+          "p50_ms": 51.6,
+          "p99_ms": 1080.4,
           "targets": {
             "primary/small-a": 100
           }
@@ -1341,8 +1324,8 @@
           "t": 26.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 50.7,
-          "p99_ms": 57.5,
+          "p50_ms": 51.9,
+          "p99_ms": 57.1,
           "targets": {
             "primary/small-a": 100
           }
@@ -1351,8 +1334,8 @@
           "t": 27.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 50.7,
-          "p99_ms": 52.6,
+          "p50_ms": 51.8,
+          "p99_ms": 75.1,
           "targets": {
             "primary/small-a": 100
           }
@@ -1361,8 +1344,8 @@
           "t": 28.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.4,
-          "p99_ms": 54.7,
+          "p50_ms": 52.4,
+          "p99_ms": 55.6,
           "targets": {
             "primary/small-a": 100
           }
@@ -1371,8 +1354,8 @@
           "t": 29.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 53.3,
-          "p99_ms": 58.1,
+          "p50_ms": 52.0,
+          "p99_ms": 57.5,
           "targets": {
             "primary/small-a": 100
           }
@@ -1381,8 +1364,8 @@
           "t": 30.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 52.4,
-          "p99_ms": 60.2,
+          "p50_ms": 51.1,
+          "p99_ms": 57.3,
           "targets": {
             "primary/small-a": 100
           }
@@ -1391,8 +1374,8 @@
           "t": 31.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 52.9,
-          "p99_ms": 59.5,
+          "p50_ms": 51.7,
+          "p99_ms": 54.5,
           "targets": {
             "primary/small-a": 100
           }
@@ -1401,8 +1384,8 @@
           "t": 32.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.8,
-          "p99_ms": 58.0,
+          "p50_ms": 51.3,
+          "p99_ms": 59.2,
           "targets": {
             "primary/small-a": 100
           }
@@ -1411,8 +1394,8 @@
           "t": 33.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 53.1,
-          "p99_ms": 93.9,
+          "p50_ms": 52.1,
+          "p99_ms": 80.9,
           "targets": {
             "primary/small-a": 100
           }
@@ -1421,8 +1404,8 @@
           "t": 34.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 53.2,
-          "p99_ms": 71.4,
+          "p50_ms": 51.7,
+          "p99_ms": 54.1,
           "targets": {
             "primary/small-a": 100
           }
@@ -1431,8 +1414,8 @@
           "t": 35.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 53.0,
-          "p99_ms": 63.6,
+          "p50_ms": 51.6,
+          "p99_ms": 58.5,
           "targets": {
             "primary/small-a": 100
           }
@@ -1441,8 +1424,8 @@
           "t": 36.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 53.1,
-          "p99_ms": 60.0,
+          "p50_ms": 52.3,
+          "p99_ms": 57.1,
           "targets": {
             "primary/small-a": 100
           }
@@ -1451,8 +1434,8 @@
           "t": 37.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 54.3,
-          "p99_ms": 88.9,
+          "p50_ms": 52.2,
+          "p99_ms": 55.5,
           "targets": {
             "primary/small-a": 100
           }
@@ -1461,8 +1444,8 @@
           "t": 38.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 53.8,
-          "p99_ms": 60.9,
+          "p50_ms": 51.3,
+          "p99_ms": 55.7,
           "targets": {
             "primary/small-a": 100
           }
@@ -1471,8 +1454,8 @@
           "t": 39.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 52.2,
-          "p99_ms": 63.8,
+          "p50_ms": 51.4,
+          "p99_ms": 59.7,
           "targets": {
             "primary/small-a": 100
           }
@@ -1482,8 +1465,8 @@
         {
           "label": "Healthy: served by the primary on the first attempt",
           "sample": {
-            "start_s": 0.00011679201270453632,
-            "latency_ms": 56.50891599361785,
+            "start_s": 4.2333995224907994e-05,
+            "latency_ms": 53.47854099818505,
             "status": 200,
             "request_id": "chaos-hang-no-breaker-000000",
             "target": "primary/small-a",
@@ -1502,16 +1485,16 @@
             "cache": "skip",
             "attempts": "primary/small-a=ok",
             "cost_usd": 6.56e-05,
-            "latency_ms": 52.8
+            "latency_ms": 52.5
           },
           "spans": [
             {
-              "trace_id": "433fa50b50b815602b294577324bd110",
-              "span_id": "c59215404a7079ae",
+              "trace_id": "0dc64b6d941f5f751007100c939cd98a",
+              "span_id": "e17772efde047e68",
               "parent_id": null,
               "name": "POST /v1/chat/completions",
-              "start_ns": 1796862430134290000,
-              "duration_ms": 54.366,
+              "start_ns": 1796862764831385000,
+              "duration_ms": 52.915,
               "status": "UNSET",
               "attributes": {
                 "server.address": "127.0.0.1",
@@ -1526,38 +1509,38 @@
               "offset_ms": 0.0
             },
             {
-              "trace_id": "433fa50b50b815602b294577324bd110",
-              "span_id": "b13120450c42e29e",
-              "parent_id": "c59215404a7079ae",
+              "trace_id": "0dc64b6d941f5f751007100c939cd98a",
+              "span_id": "68d66308a6879ebf",
+              "parent_id": "e17772efde047e68",
               "name": "fastapi.dependencies",
-              "start_ns": 1796862430134600000,
-              "duration_ms": 0.304,
+              "start_ns": 1796862764831560000,
+              "duration_ms": 0.059,
               "status": "UNSET",
               "attributes": {
                 "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
               },
-              "offset_ms": 0.31
+              "offset_ms": 0.175
             },
             {
-              "trace_id": "433fa50b50b815602b294577324bd110",
-              "span_id": "3cd71da57a9baebc",
-              "parent_id": "c59215404a7079ae",
+              "trace_id": "0dc64b6d941f5f751007100c939cd98a",
+              "span_id": "1f361294091c511d",
+              "parent_id": "e17772efde047e68",
               "name": "fastapi.endpoint",
-              "start_ns": 1796862430134963000,
-              "duration_ms": 53.578,
+              "start_ns": 1796862764831636000,
+              "duration_ms": 52.583,
               "status": "UNSET",
               "attributes": {
                 "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
               },
-              "offset_ms": 0.673
+              "offset_ms": 0.251
             },
             {
-              "trace_id": "433fa50b50b815602b294577324bd110",
-              "span_id": "20f28c32abf8937e",
-              "parent_id": "3cd71da57a9baebc",
+              "trace_id": "0dc64b6d941f5f751007100c939cd98a",
+              "span_id": "b7b1538815593ec3",
+              "parent_id": "1f361294091c511d",
               "name": "switchyard.chat_completion",
-              "start_ns": 1796862430135696000,
-              "duration_ms": 52.719,
+              "start_ns": 1796862764831707000,
+              "duration_ms": 52.424,
               "status": "UNSET",
               "attributes": {
                 "switchyard.request_id": "chaos-hang-no-breaker-000000",
@@ -1570,15 +1553,15 @@
                 "switchyard.cost_usd": 6.56e-05,
                 "switchyard.attempts": 1
               },
-              "offset_ms": 1.406
+              "offset_ms": 0.322
             },
             {
-              "trace_id": "433fa50b50b815602b294577324bd110",
-              "span_id": "faa527eb6f63f599",
-              "parent_id": "20f28c32abf8937e",
+              "trace_id": "0dc64b6d941f5f751007100c939cd98a",
+              "span_id": "712324bf779ca998",
+              "parent_id": "b7b1538815593ec3",
               "name": "switchyard.upstream_attempt",
-              "start_ns": 1796862430135742000,
-              "duration_ms": 52.621,
+              "start_ns": 1796862764831732000,
+              "duration_ms": 52.364,
               "status": "UNSET",
               "attributes": {
                 "switchyard.target": "primary/small-a",
@@ -1588,23 +1571,23 @@
                 "gen_ai.usage.input_tokens": 56,
                 "gen_ai.usage.output_tokens": 120
               },
-              "offset_ms": 1.452
+              "offset_ms": 0.347
             }
           ]
         },
         {
           "label": "Outage, circuit still closed: retried, then failed over",
           "sample": {
-            "start_s": 10.020678291999502,
-            "latency_ms": 2098.2710829994176,
+            "start_s": 10.010158541990677,
+            "latency_ms": 2066.9916670012753,
             "status": 200,
-            "request_id": "chaos-hang-no-breaker-001002",
+            "request_id": "chaos-hang-no-breaker-001001",
             "target": "secondary/small-b",
             "cache": "skip",
-            "prompt": "request 1002: summarize the quarterly report in one line"
+            "prompt": "request 1001: summarize the quarterly report in one line"
           },
           "access_log": {
-            "request_id": "chaos-hang-no-breaker-001002",
+            "request_id": "chaos-hang-no-breaker-001001",
             "kind": "chat",
             "status": 200,
             "client": "bench",
@@ -1615,16 +1598,16 @@
             "cache": "skip",
             "attempts": "primary/small-a=error, primary/small-a=error, secondary/small-b=ok",
             "cost_usd": 6.56e-05,
-            "latency_ms": 2096.2
+            "latency_ms": 2066.0
           },
           "spans": [
             {
-              "trace_id": "89bf6d771c9df9c3702df9ae461316a6",
-              "span_id": "4cd676aa6f641c11",
+              "trace_id": "26bfca514f7080313c0217b7a17ada36",
+              "span_id": "2c4e8432480507e8",
               "parent_id": null,
               "name": "POST /v1/chat/completions",
-              "start_ns": 1796862440154063000,
-              "duration_ms": 2097.065,
+              "start_ns": 1796862774841275000,
+              "duration_ms": 2066.622,
               "status": "UNSET",
               "attributes": {
                 "server.address": "127.0.0.1",
@@ -1639,41 +1622,41 @@
               "offset_ms": 0.0
             },
             {
-              "trace_id": "89bf6d771c9df9c3702df9ae461316a6",
-              "span_id": "1763862985fb4c45",
-              "parent_id": "4cd676aa6f641c11",
+              "trace_id": "26bfca514f7080313c0217b7a17ada36",
+              "span_id": "9cc24d1bd6f43f58",
+              "parent_id": "2c4e8432480507e8",
               "name": "fastapi.dependencies",
-              "start_ns": 1796862440154418000,
-              "duration_ms": 0.227,
+              "start_ns": 1796862774841353000,
+              "duration_ms": 0.08,
               "status": "UNSET",
               "attributes": {
                 "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
               },
-              "offset_ms": 0.355
+              "offset_ms": 0.078
             },
             {
-              "trace_id": "89bf6d771c9df9c3702df9ae461316a6",
-              "span_id": "8da2979dbbdfc592",
-              "parent_id": "4cd676aa6f641c11",
+              "trace_id": "26bfca514f7080313c0217b7a17ada36",
+              "span_id": "9f23bd03266fd0ff",
+              "parent_id": "2c4e8432480507e8",
               "name": "fastapi.endpoint",
-              "start_ns": 1796862440154714000,
-              "duration_ms": 2096.353,
+              "start_ns": 1796862774841466000,
+              "duration_ms": 2066.273,
               "status": "UNSET",
               "attributes": {
                 "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
               },
-              "offset_ms": 0.651
+              "offset_ms": 0.191
             },
             {
-              "trace_id": "89bf6d771c9df9c3702df9ae461316a6",
-              "span_id": "9662a41caf259d29",
-              "parent_id": "8da2979dbbdfc592",
+              "trace_id": "26bfca514f7080313c0217b7a17ada36",
+              "span_id": "1902c42ec41d672e",
+              "parent_id": "9f23bd03266fd0ff",
               "name": "switchyard.chat_completion",
-              "start_ns": 1796862440155657000,
-              "duration_ms": 2095.361,
+              "start_ns": 1796862774841514000,
+              "duration_ms": 2066.014,
               "status": "UNSET",
               "attributes": {
-                "switchyard.request_id": "chaos-hang-no-breaker-001002",
+                "switchyard.request_id": "chaos-hang-no-breaker-001001",
                 "switchyard.client": "bench",
                 "switchyard.feature": "default",
                 "switchyard.route": "fast",
@@ -1683,15 +1666,15 @@
                 "switchyard.cost_usd": 6.56e-05,
                 "switchyard.attempts": 3
               },
-              "offset_ms": 1.594
+              "offset_ms": 0.239
             },
             {
-              "trace_id": "89bf6d771c9df9c3702df9ae461316a6",
-              "span_id": "f40e7816421da8cf",
-              "parent_id": "9662a41caf259d29",
+              "trace_id": "26bfca514f7080313c0217b7a17ada36",
+              "span_id": "372a51655a8927e6",
+              "parent_id": "1902c42ec41d672e",
               "name": "switchyard.upstream_attempt",
-              "start_ns": 1796862440155769000,
-              "duration_ms": 1006.98,
+              "start_ns": 1796862774841547000,
+              "duration_ms": 1008.172,
               "status": "ERROR",
               "attributes": {
                 "switchyard.target": "primary/small-a",
@@ -1700,15 +1683,15 @@
                 "switchyard.outcome": "error",
                 "switchyard.disposition": "retry"
               },
-              "offset_ms": 1.706
+              "offset_ms": 0.272
             },
             {
-              "trace_id": "89bf6d771c9df9c3702df9ae461316a6",
-              "span_id": "16282d7a52a8eed0",
-              "parent_id": "9662a41caf259d29",
+              "trace_id": "26bfca514f7080313c0217b7a17ada36",
+              "span_id": "7dfac48832ec8381",
+              "parent_id": "1902c42ec41d672e",
               "name": "switchyard.upstream_attempt",
-              "start_ns": 1796862441197006000,
-              "duration_ms": 1000.889,
+              "start_ns": 1796862775853226000,
+              "duration_ms": 1001.091,
               "status": "ERROR",
               "attributes": {
                 "switchyard.target": "primary/small-a",
@@ -1717,15 +1700,15 @@
                 "switchyard.outcome": "error",
                 "switchyard.disposition": "retry"
               },
-              "offset_ms": 1042.943
+              "offset_ms": 1011.951
             },
             {
-              "trace_id": "89bf6d771c9df9c3702df9ae461316a6",
-              "span_id": "0f7ecc5afadb9c84",
-              "parent_id": "9662a41caf259d29",
+              "trace_id": "26bfca514f7080313c0217b7a17ada36",
+              "span_id": "0468de131180ad55",
+              "parent_id": "1902c42ec41d672e",
               "name": "switchyard.upstream_attempt",
-              "start_ns": 1796862442197969000,
-              "duration_ms": 53.025,
+              "start_ns": 1796862776854413000,
+              "duration_ms": 53.057,
               "status": "UNSET",
               "attributes": {
                 "switchyard.target": "secondary/small-b",
@@ -1735,15 +1718,15 @@
                 "gen_ai.usage.input_tokens": 56,
                 "gen_ai.usage.output_tokens": 120
               },
-              "offset_ms": 2043.906
+              "offset_ms": 2013.138
             }
           ]
         },
         {
           "label": "Recovered: primary serving again",
           "sample": {
-            "start_s": 27.001061333023245,
-            "latency_ms": 50.60808398411609,
+            "start_s": 27.001024666999,
+            "latency_ms": 51.23241699766368,
             "status": 200,
             "request_id": "chaos-hang-no-breaker-002700",
             "target": "primary/small-a",
@@ -1762,16 +1745,16 @@
             "cache": "skip",
             "attempts": "primary/small-a=ok",
             "cost_usd": 6.56e-05,
-            "latency_ms": 50.1
+            "latency_ms": 50.4
           },
           "spans": [
             {
-              "trace_id": "f4875c31e06897ebaa840a4f7cca6d13",
-              "span_id": "af5190def48757dc",
+              "trace_id": "a66d23eb39282774167b134fb0f71f93",
+              "span_id": "fd13e3548f60a37b",
               "parent_id": null,
               "name": "POST /v1/chat/completions",
-              "start_ns": 1796862457133486000,
-              "duration_ms": 50.368,
+              "start_ns": 1796862791832198000,
+              "duration_ms": 50.852,
               "status": "UNSET",
               "attributes": {
                 "server.address": "127.0.0.1",
@@ -1786,38 +1769,38 @@
               "offset_ms": 0.0
             },
             {
-              "trace_id": "f4875c31e06897ebaa840a4f7cca6d13",
-              "span_id": "a97b5cb9898418c0",
-              "parent_id": "af5190def48757dc",
+              "trace_id": "a66d23eb39282774167b134fb0f71f93",
+              "span_id": "051255702321e12a",
+              "parent_id": "fd13e3548f60a37b",
               "name": "fastapi.dependencies",
-              "start_ns": 1796862457133538000,
-              "duration_ms": 0.045,
+              "start_ns": 1796862791832302000,
+              "duration_ms": 0.104,
               "status": "UNSET",
               "attributes": {
                 "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
               },
-              "offset_ms": 0.052
+              "offset_ms": 0.104
             },
             {
-              "trace_id": "f4875c31e06897ebaa840a4f7cca6d13",
-              "span_id": "d94848f890bd0d45",
-              "parent_id": "af5190def48757dc",
+              "trace_id": "a66d23eb39282774167b134fb0f71f93",
+              "span_id": "d6d90bebca913d11",
+              "parent_id": "fd13e3548f60a37b",
               "name": "fastapi.endpoint",
-              "start_ns": 1796862457133611000,
-              "duration_ms": 50.198,
+              "start_ns": 1796862791832466000,
+              "duration_ms": 50.488,
               "status": "UNSET",
               "attributes": {
                 "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
               },
-              "offset_ms": 0.125
+              "offset_ms": 0.268
             },
             {
-              "trace_id": "f4875c31e06897ebaa840a4f7cca6d13",
-              "span_id": "18ed74e84e047006",
-              "parent_id": "d94848f890bd0d45",
+              "trace_id": "a66d23eb39282774167b134fb0f71f93",
+              "span_id": "dbf3ecb30f42d426",
+              "parent_id": "d6d90bebca913d11",
               "name": "switchyard.chat_completion",
-              "start_ns": 1796862457133646000,
-              "duration_ms": 50.126,
+              "start_ns": 1796862791832537000,
+              "duration_ms": 50.339,
               "status": "UNSET",
               "attributes": {
                 "switchyard.request_id": "chaos-hang-no-breaker-002700",
@@ -1830,15 +1813,15 @@
                 "switchyard.cost_usd": 6.56e-05,
                 "switchyard.attempts": 1
               },
-              "offset_ms": 0.16
+              "offset_ms": 0.339
             },
             {
-              "trace_id": "f4875c31e06897ebaa840a4f7cca6d13",
-              "span_id": "51d79c1f38069ebb",
-              "parent_id": "18ed74e84e047006",
+              "trace_id": "a66d23eb39282774167b134fb0f71f93",
+              "span_id": "fa970c874d9f44fb",
+              "parent_id": "dbf3ecb30f42d426",
               "name": "switchyard.upstream_attempt",
-              "start_ns": 1796862457133664000,
-              "duration_ms": 50.092,
+              "start_ns": 1796862791832578000,
+              "duration_ms": 50.265,
               "status": "UNSET",
               "attributes": {
                 "switchyard.target": "primary/small-a",
@@ -1848,7 +1831,7 @@
                 "gen_ai.usage.input_tokens": 56,
                 "gen_ai.usage.output_tokens": 120
               },
-              "offset_ms": 0.178
+              "offset_ms": 0.38
             }
           ]
         }
@@ -1882,30 +1865,30 @@
           "ok": 1000,
           "error_rate": 0.0,
           "throughput_rps": 100.0,
-          "p50_ms": 51.57,
-          "p95_ms": 53.44,
-          "p99_ms": 56.22,
-          "max_ms": 136.18
+          "p50_ms": 51.42,
+          "p95_ms": 53.55,
+          "p99_ms": 57.77,
+          "max_ms": 148.8
         },
         "outage": {
           "requests": 1500,
           "ok": 1500,
           "error_rate": 0.0,
           "throughput_rps": 100.0,
-          "p50_ms": 51.59,
-          "p95_ms": 53.45,
-          "p99_ms": 55.38,
-          "max_ms": 81.26
+          "p50_ms": 51.53,
+          "p95_ms": 53.4,
+          "p99_ms": 56.17,
+          "max_ms": 108.82
         },
         "after": {
           "requests": 1500,
           "ok": 1500,
           "error_rate": 0.0,
           "throughput_rps": 100.0,
-          "p50_ms": 51.59,
-          "p95_ms": 53.57,
-          "p99_ms": 55.53,
-          "max_ms": 72.68
+          "p50_ms": 51.67,
+          "p95_ms": 53.71,
+          "p99_ms": 56.92,
+          "max_ms": 100.12
         }
       },
       "overall": {
@@ -1913,17 +1896,17 @@
         "ok": 4000,
         "error_rate": 0.0,
         "throughput_rps": 99.9,
-        "p50_ms": 51.58,
-        "p95_ms": 53.48,
-        "p99_ms": 55.6,
-        "max_ms": 136.18
+        "p50_ms": 51.55,
+        "p95_ms": 53.56,
+        "p99_ms": 56.79,
+        "max_ms": 148.8
       },
       "timeline": [
         {
           "t": 0.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.5,
+          "p50_ms": 51.1,
           "p99_ms": 54.4,
           "targets": {
             "primary/small-a": 100
@@ -1933,8 +1916,8 @@
           "t": 1.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.5,
-          "p99_ms": 57.3,
+          "p50_ms": 51.4,
+          "p99_ms": 54.0,
           "targets": {
             "primary/small-a": 100
           }
@@ -1944,7 +1927,7 @@
           "requests": 100,
           "errors": 0,
           "p50_ms": 51.5,
-          "p99_ms": 55.7,
+          "p99_ms": 54.4,
           "targets": {
             "primary/small-a": 100
           }
@@ -1953,8 +1936,8 @@
           "t": 3.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.4,
-          "p99_ms": 54.5,
+          "p50_ms": 50.8,
+          "p99_ms": 60.2,
           "targets": {
             "primary/small-a": 100
           }
@@ -1963,8 +1946,8 @@
           "t": 4.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.5,
-          "p99_ms": 55.1,
+          "p50_ms": 51.1,
+          "p99_ms": 54.8,
           "targets": {
             "primary/small-a": 100
           }
@@ -1973,8 +1956,8 @@
           "t": 5.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.7,
-          "p99_ms": 55.3,
+          "p50_ms": 52.1,
+          "p99_ms": 54.9,
           "targets": {
             "primary/small-a": 100
           }
@@ -1983,8 +1966,8 @@
           "t": 6.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.7,
-          "p99_ms": 57.6,
+          "p50_ms": 52.0,
+          "p99_ms": 57.8,
           "targets": {
             "primary/small-a": 100
           }
@@ -1993,8 +1976,8 @@
           "t": 7.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.6,
-          "p99_ms": 59.8,
+          "p50_ms": 52.2,
+          "p99_ms": 56.4,
           "targets": {
             "primary/small-a": 100
           }
@@ -2003,8 +1986,8 @@
           "t": 8.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.8,
-          "p99_ms": 63.9,
+          "p50_ms": 51.7,
+          "p99_ms": 56.5,
           "targets": {
             "primary/small-a": 100
           }
@@ -2013,8 +1996,8 @@
           "t": 9.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.4,
-          "p99_ms": 136.2,
+          "p50_ms": 51.6,
+          "p99_ms": 148.8,
           "targets": {
             "primary/small-a": 95,
             "secondary/small-b": 5
@@ -2024,8 +2007,8 @@
           "t": 10.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.5,
-          "p99_ms": 63.8,
+          "p50_ms": 51.2,
+          "p99_ms": 108.8,
           "targets": {
             "secondary/small-b": 100
           }
@@ -2034,8 +2017,8 @@
           "t": 11.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.3,
-          "p99_ms": 56.3,
+          "p50_ms": 51.9,
+          "p99_ms": 56.9,
           "targets": {
             "secondary/small-b": 100
           }
@@ -2044,8 +2027,8 @@
           "t": 12.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.5,
-          "p99_ms": 57.3,
+          "p50_ms": 51.3,
+          "p99_ms": 56.2,
           "targets": {
             "secondary/small-b": 100
           }
@@ -2054,8 +2037,8 @@
           "t": 13.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.8,
-          "p99_ms": 55.4,
+          "p50_ms": 51.2,
+          "p99_ms": 55.5,
           "targets": {
             "secondary/small-b": 100
           }
@@ -2064,8 +2047,8 @@
           "t": 14.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 52.3,
-          "p99_ms": 56.9,
+          "p50_ms": 51.4,
+          "p99_ms": 56.2,
           "targets": {
             "secondary/small-b": 100
           }
@@ -2074,8 +2057,8 @@
           "t": 15.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.7,
-          "p99_ms": 81.3,
+          "p50_ms": 51.8,
+          "p99_ms": 80.3,
           "targets": {
             "secondary/small-b": 100
           }
@@ -2085,7 +2068,7 @@
           "requests": 100,
           "errors": 0,
           "p50_ms": 51.5,
-          "p99_ms": 54.3,
+          "p99_ms": 55.3,
           "targets": {
             "secondary/small-b": 100
           }
@@ -2094,8 +2077,8 @@
           "t": 17.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.7,
-          "p99_ms": 56.0,
+          "p50_ms": 51.5,
+          "p99_ms": 57.6,
           "targets": {
             "secondary/small-b": 100
           }
@@ -2104,8 +2087,8 @@
           "t": 18.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.5,
-          "p99_ms": 53.5,
+          "p50_ms": 51.4,
+          "p99_ms": 54.0,
           "targets": {
             "secondary/small-b": 100
           }
@@ -2114,8 +2097,8 @@
           "t": 19.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.7,
-          "p99_ms": 54.0,
+          "p50_ms": 51.4,
+          "p99_ms": 57.0,
           "targets": {
             "secondary/small-b": 100
           }
@@ -2124,8 +2107,8 @@
           "t": 20.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.6,
-          "p99_ms": 76.7,
+          "p50_ms": 52.3,
+          "p99_ms": 61.4,
           "targets": {
             "secondary/small-b": 100
           }
@@ -2134,8 +2117,8 @@
           "t": 21.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.6,
-          "p99_ms": 53.1,
+          "p50_ms": 52.1,
+          "p99_ms": 72.5,
           "targets": {
             "secondary/small-b": 100
           }
@@ -2144,8 +2127,8 @@
           "t": 22.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.3,
-          "p99_ms": 55.0,
+          "p50_ms": 51.4,
+          "p99_ms": 54.4,
           "targets": {
             "secondary/small-b": 100
           }
@@ -2154,8 +2137,8 @@
           "t": 23.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.9,
-          "p99_ms": 55.2,
+          "p50_ms": 51.5,
+          "p99_ms": 54.5,
           "targets": {
             "secondary/small-b": 100
           }
@@ -2164,8 +2147,8 @@
           "t": 24.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.5,
-          "p99_ms": 55.8,
+          "p50_ms": 52.0,
+          "p99_ms": 56.2,
           "targets": {
             "secondary/small-b": 100
           }
@@ -2174,8 +2157,8 @@
           "t": 25.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.6,
-          "p99_ms": 65.3,
+          "p50_ms": 51.4,
+          "p99_ms": 100.1,
           "targets": {
             "secondary/small-b": 100
           }
@@ -2184,8 +2167,8 @@
           "t": 26.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.8,
-          "p99_ms": 56.4,
+          "p50_ms": 52.1,
+          "p99_ms": 67.5,
           "targets": {
             "secondary/small-b": 100
           }
@@ -2194,8 +2177,8 @@
           "t": 27.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.4,
-          "p99_ms": 61.3,
+          "p50_ms": 51.2,
+          "p99_ms": 56.1,
           "targets": {
             "secondary/small-b": 100
           }
@@ -2204,8 +2187,8 @@
           "t": 28.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.6,
-          "p99_ms": 55.9,
+          "p50_ms": 51.7,
+          "p99_ms": 55.3,
           "targets": {
             "secondary/small-b": 100
           }
@@ -2214,8 +2197,8 @@
           "t": 29.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.5,
-          "p99_ms": 53.8,
+          "p50_ms": 51.4,
+          "p99_ms": 54.7,
           "targets": {
             "secondary/small-b": 100
           }
@@ -2224,8 +2207,8 @@
           "t": 30.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.5,
-          "p99_ms": 61.2,
+          "p50_ms": 51.6,
+          "p99_ms": 55.9,
           "targets": {
             "secondary/small-b": 9,
             "primary/small-a": 91
@@ -2235,8 +2218,8 @@
           "t": 31.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.6,
-          "p99_ms": 56.1,
+          "p50_ms": 51.9,
+          "p99_ms": 57.5,
           "targets": {
             "primary/small-a": 100
           }
@@ -2245,8 +2228,8 @@
           "t": 32.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.4,
-          "p99_ms": 72.7,
+          "p50_ms": 51.6,
+          "p99_ms": 55.9,
           "targets": {
             "primary/small-a": 100
           }
@@ -2255,8 +2238,8 @@
           "t": 33.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.6,
-          "p99_ms": 54.8,
+          "p50_ms": 52.3,
+          "p99_ms": 71.9,
           "targets": {
             "primary/small-a": 100
           }
@@ -2265,8 +2248,8 @@
           "t": 34.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.6,
-          "p99_ms": 55.5,
+          "p50_ms": 51.5,
+          "p99_ms": 53.9,
           "targets": {
             "primary/small-a": 100
           }
@@ -2275,8 +2258,8 @@
           "t": 35.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.5,
-          "p99_ms": 55.5,
+          "p50_ms": 51.7,
+          "p99_ms": 61.0,
           "targets": {
             "primary/small-a": 100
           }
@@ -2285,8 +2268,8 @@
           "t": 36.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.6,
-          "p99_ms": 55.3,
+          "p50_ms": 52.3,
+          "p99_ms": 57.5,
           "targets": {
             "primary/small-a": 100
           }
@@ -2296,7 +2279,7 @@
           "requests": 100,
           "errors": 0,
           "p50_ms": 52.3,
-          "p99_ms": 62.6,
+          "p99_ms": 58.0,
           "targets": {
             "primary/small-a": 100
           }
@@ -2305,8 +2288,8 @@
           "t": 38.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.5,
-          "p99_ms": 55.6,
+          "p50_ms": 51.4,
+          "p99_ms": 54.9,
           "targets": {
             "primary/small-a": 100
           }
@@ -2315,8 +2298,8 @@
           "t": 39.0,
           "requests": 100,
           "errors": 0,
-          "p50_ms": 51.6,
-          "p99_ms": 53.7,
+          "p50_ms": 51.4,
+          "p99_ms": 54.9,
           "targets": {
             "primary/small-a": 100
           }
@@ -2326,8 +2309,8 @@
         {
           "label": "Healthy: served by the primary on the first attempt",
           "sample": {
-            "start_s": 4.862499190494418e-05,
-            "latency_ms": 52.5413749855943,
+            "start_s": 3.579197800718248e-05,
+            "latency_ms": 52.29162500472739,
             "status": 200,
             "request_id": "chaos-kill-breaker-000000",
             "target": "primary/small-a",
@@ -2346,16 +2329,16 @@
             "cache": "skip",
             "attempts": "primary/small-a=ok",
             "cost_usd": 6.56e-05,
-            "latency_ms": 51.2
+            "latency_ms": 51.3
           },
           "spans": [
             {
-              "trace_id": "00c2ad92be5811189007ac0565d2177d",
-              "span_id": "fc0b7b7050aaca12",
+              "trace_id": "3bbbd9ec43ec6a221c0ae7b3e6c05451",
+              "span_id": "3a96508e96442011",
               "parent_id": null,
               "name": "POST /v1/chat/completions",
-              "start_ns": 1796862481590938000,
-              "duration_ms": 51.797,
+              "start_ns": 1796862816182228000,
+              "duration_ms": 51.762,
               "status": "UNSET",
               "attributes": {
                 "server.address": "127.0.0.1",
@@ -2370,38 +2353,38 @@
               "offset_ms": 0.0
             },
             {
-              "trace_id": "00c2ad92be5811189007ac0565d2177d",
-              "span_id": "b377b510fd78f59f",
-              "parent_id": "fc0b7b7050aaca12",
+              "trace_id": "3bbbd9ec43ec6a221c0ae7b3e6c05451",
+              "span_id": "7d93ba967449430c",
+              "parent_id": "3a96508e96442011",
               "name": "fastapi.dependencies",
-              "start_ns": 1796862481591157000,
-              "duration_ms": 0.08,
+              "start_ns": 1796862816182399000,
+              "duration_ms": 0.06,
               "status": "UNSET",
               "attributes": {
                 "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
               },
-              "offset_ms": 0.219
+              "offset_ms": 0.171
             },
             {
-              "trace_id": "00c2ad92be5811189007ac0565d2177d",
-              "span_id": "160b0149c26516b9",
-              "parent_id": "fc0b7b7050aaca12",
+              "trace_id": "3bbbd9ec43ec6a221c0ae7b3e6c05451",
+              "span_id": "1d5930ab3e4d562c",
+              "parent_id": "3a96508e96442011",
               "name": "fastapi.endpoint",
-              "start_ns": 1796862481591259000,
-              "duration_ms": 51.378,
+              "start_ns": 1796862816182475000,
+              "duration_ms": 51.439,
               "status": "UNSET",
               "attributes": {
                 "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
               },
-              "offset_ms": 0.321
+              "offset_ms": 0.247
             },
             {
-              "trace_id": "00c2ad92be5811189007ac0565d2177d",
-              "span_id": "1a0cb01f2c732e68",
-              "parent_id": "160b0149c26516b9",
+              "trace_id": "3bbbd9ec43ec6a221c0ae7b3e6c05451",
+              "span_id": "94b37d4758689c9a",
+              "parent_id": "1d5930ab3e4d562c",
               "name": "switchyard.chat_completion",
-              "start_ns": 1796862481591356000,
-              "duration_ms": 51.162,
+              "start_ns": 1796862816182547000,
+              "duration_ms": 51.284,
               "status": "UNSET",
               "attributes": {
                 "switchyard.request_id": "chaos-kill-breaker-000000",
@@ -2414,15 +2397,15 @@
                 "switchyard.cost_usd": 6.56e-05,
                 "switchyard.attempts": 1
               },
-              "offset_ms": 0.418
+              "offset_ms": 0.319
             },
             {
-              "trace_id": "00c2ad92be5811189007ac0565d2177d",
-              "span_id": "f4305fa26208d295",
-              "parent_id": "1a0cb01f2c732e68",
+              "trace_id": "3bbbd9ec43ec6a221c0ae7b3e6c05451",
+              "span_id": "ac1a41d4d481ad44",
+              "parent_id": "94b37d4758689c9a",
               "name": "switchyard.upstream_attempt",
-              "start_ns": 1796862481591390000,
-              "duration_ms": 51.085,
+              "start_ns": 1796862816182572000,
+              "duration_ms": 51.227,
               "status": "UNSET",
               "attributes": {
                 "switchyard.target": "primary/small-a",
@@ -2432,15 +2415,15 @@
                 "gen_ai.usage.input_tokens": 56,
                 "gen_ai.usage.output_tokens": 120
               },
-              "offset_ms": 0.452
+              "offset_ms": 0.344
             }
           ]
         },
         {
           "label": "Outage, circuit still closed: retried, then failed over",
           "sample": {
-            "start_s": 9.950794082978973,
-            "latency_ms": 136.17904201964848,
+            "start_s": 9.951056374993641,
+            "latency_ms": 148.80391699261963,
             "status": 200,
             "request_id": "chaos-kill-breaker-000995",
             "target": "secondary/small-b",
@@ -2459,16 +2442,16 @@
             "cache": "skip",
             "attempts": "primary/small-a=error, primary/small-a=circuit_open, secondary/small-b=ok",
             "cost_usd": 6.56e-05,
-            "latency_ms": 135.5
+            "latency_ms": 148.3
           },
           "spans": [
             {
-              "trace_id": "4a7c03005260e5d2e8c3253db76eafcb",
-              "span_id": "fa4fa20dcb458e4b",
+              "trace_id": "0aef043ed1aa764e2392d9aafa850f9c",
+              "span_id": "97730c6dcc2384ca",
               "parent_id": null,
               "name": "POST /v1/chat/completions",
-              "start_ns": 1796862491541371000,
-              "duration_ms": 135.823,
+              "start_ns": 1796862826133050000,
+              "duration_ms": 148.516,
               "status": "UNSET",
               "attributes": {
                 "server.address": "127.0.0.1",
@@ -2483,38 +2466,38 @@
               "offset_ms": 0.0
             },
             {
-              "trace_id": "4a7c03005260e5d2e8c3253db76eafcb",
-              "span_id": "e1b87df9666dbec9",
-              "parent_id": "fa4fa20dcb458e4b",
+              "trace_id": "0aef043ed1aa764e2392d9aafa850f9c",
+              "span_id": "413bce0d475713ae",
+              "parent_id": "97730c6dcc2384ca",
               "name": "fastapi.dependencies",
-              "start_ns": 1796862491541461000,
-              "duration_ms": 0.082,
+              "start_ns": 1796862826133107000,
+              "duration_ms": 0.05,
               "status": "UNSET",
               "attributes": {
                 "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
               },
-              "offset_ms": 0.09
+              "offset_ms": 0.057
             },
             {
-              "trace_id": "4a7c03005260e5d2e8c3253db76eafcb",
-              "span_id": "7e078ab34d7e589e",
-              "parent_id": "fa4fa20dcb458e4b",
+              "trace_id": "0aef043ed1aa764e2392d9aafa850f9c",
+              "span_id": "5d8631394f699db6",
+              "parent_id": "97730c6dcc2384ca",
               "name": "fastapi.endpoint",
-              "start_ns": 1796862491541577000,
-              "duration_ms": 135.555,
+              "start_ns": 1796862826133175000,
+              "duration_ms": 148.34,
               "status": "UNSET",
               "attributes": {
                 "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
               },
-              "offset_ms": 0.206
+              "offset_ms": 0.125
             },
             {
-              "trace_id": "4a7c03005260e5d2e8c3253db76eafcb",
-              "span_id": "fe7de2ec69cc6b84",
-              "parent_id": "7e078ab34d7e589e",
+              "trace_id": "0aef043ed1aa764e2392d9aafa850f9c",
+              "span_id": "d1bb2a09d5d94111",
+              "parent_id": "5d8631394f699db6",
               "name": "switchyard.chat_completion",
-              "start_ns": 1796862491541634000,
-              "duration_ms": 135.447,
+              "start_ns": 1796862826133213000,
+              "duration_ms": 148.264,
               "status": "UNSET",
               "attributes": {
                 "switchyard.request_id": "chaos-kill-breaker-000995",
@@ -2527,15 +2510,15 @@
                 "switchyard.cost_usd": 6.56e-05,
                 "switchyard.attempts": 3
               },
-              "offset_ms": 0.263
+              "offset_ms": 0.163
             },
             {
-              "trace_id": "4a7c03005260e5d2e8c3253db76eafcb",
-              "span_id": "2c7a0bef9271e08d",
-              "parent_id": "fe7de2ec69cc6b84",
+              "trace_id": "0aef043ed1aa764e2392d9aafa850f9c",
+              "span_id": "0252e375ab5a4676",
+              "parent_id": "d1bb2a09d5d94111",
               "name": "switchyard.upstream_attempt",
-              "start_ns": 1796862491541668000,
-              "duration_ms": 59.697,
+              "start_ns": 1796862826133232000,
+              "duration_ms": 58.774,
               "status": "ERROR",
               "attributes": {
                 "switchyard.target": "primary/small-a",
@@ -2544,15 +2527,15 @@
                 "switchyard.outcome": "error",
                 "switchyard.disposition": "retry"
               },
-              "offset_ms": 0.297
+              "offset_ms": 0.182
             },
             {
-              "trace_id": "4a7c03005260e5d2e8c3253db76eafcb",
-              "span_id": "7345fc933961464d",
-              "parent_id": "fe7de2ec69cc6b84",
+              "trace_id": "0aef043ed1aa764e2392d9aafa850f9c",
+              "span_id": "f33fd500f9a02fc2",
+              "parent_id": "d1bb2a09d5d94111",
               "name": "switchyard.upstream_attempt",
-              "start_ns": 1796862491626292000,
-              "duration_ms": 50.768,
+              "start_ns": 1796862826231319000,
+              "duration_ms": 50.14,
               "status": "UNSET",
               "attributes": {
                 "switchyard.target": "secondary/small-b",
@@ -2562,15 +2545,15 @@
                 "gen_ai.usage.input_tokens": 56,
                 "gen_ai.usage.output_tokens": 120
               },
-              "offset_ms": 84.921
+              "offset_ms": 98.269
             }
           ]
         },
         {
           "label": "Outage, circuit open: primary skipped without waiting",
           "sample": {
-            "start_s": 10.01109308298328,
-            "latency_ms": 53.11445900588296,
+            "start_s": 10.011071332992287,
+            "latency_ms": 52.182584011461586,
             "status": 200,
             "request_id": "chaos-kill-breaker-001001",
             "target": "secondary/small-b",
@@ -2593,12 +2576,12 @@
           },
           "spans": [
             {
-              "trace_id": "9f2b975361558a720999a97a7f6bb781",
-              "span_id": "97a4cb0005beff9a",
+              "trace_id": "0b75c68f8d14ae668c1cbd14228269ea",
+              "span_id": "26e708730179e2d1",
               "parent_id": null,
               "name": "POST /v1/chat/completions",
-              "start_ns": 1796862491602260000,
-              "duration_ms": 52.086,
+              "start_ns": 1796862826193057000,
+              "duration_ms": 51.875,
               "status": "UNSET",
               "attributes": {
                 "server.address": "127.0.0.1",
@@ -2613,38 +2596,38 @@
               "offset_ms": 0.0
             },
             {
-              "trace_id": "9f2b975361558a720999a97a7f6bb781",
-              "span_id": "63e25fbb01d6e9db",
-              "parent_id": "97a4cb0005beff9a",
+              "trace_id": "0b75c68f8d14ae668c1cbd14228269ea",
+              "span_id": "ba5a7976a8790091",
+              "parent_id": "26e708730179e2d1",
               "name": "fastapi.dependencies",
-              "start_ns": 1796862491602339000,
-              "duration_ms": 0.07,
+              "start_ns": 1796862826193118000,
+              "duration_ms": 0.054,
               "status": "UNSET",
               "attributes": {
                 "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
               },
-              "offset_ms": 0.079
+              "offset_ms": 0.061
             },
             {
-              "trace_id": "9f2b975361558a720999a97a7f6bb781",
-              "span_id": "470f70391593a804",
-              "parent_id": "97a4cb0005beff9a",
+              "trace_id": "0b75c68f8d14ae668c1cbd14228269ea",
+              "span_id": "608298f2f15e158c",
+              "parent_id": "26e708730179e2d1",
               "name": "fastapi.endpoint",
-              "start_ns": 1796862491602432000,
-              "duration_ms": 51.806,
+              "start_ns": 1796862826193192000,
+              "duration_ms": 51.676,
               "status": "UNSET",
               "attributes": {
                 "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
               },
-              "offset_ms": 0.172
+              "offset_ms": 0.135
             },
             {
-              "trace_id": "9f2b975361558a720999a97a7f6bb781",
-              "span_id": "e121b8dd98c6181b",
-              "parent_id": "470f70391593a804",
+              "trace_id": "0b75c68f8d14ae668c1cbd14228269ea",
+              "span_id": "d82e86ded5860e45",
+              "parent_id": "608298f2f15e158c",
               "name": "switchyard.chat_completion",
-              "start_ns": 1796862491602491000,
-              "duration_ms": 51.596,
+              "start_ns": 1796862826193232000,
+              "duration_ms": 51.562,
               "status": "UNSET",
               "attributes": {
                 "switchyard.request_id": "chaos-kill-breaker-001001",
@@ -2657,15 +2640,15 @@
                 "switchyard.cost_usd": 6.56e-05,
                 "switchyard.attempts": 2
               },
-              "offset_ms": 0.231
+              "offset_ms": 0.175
             },
             {
-              "trace_id": "9f2b975361558a720999a97a7f6bb781",
-              "span_id": "70130d2a82946ca7",
-              "parent_id": "e121b8dd98c6181b",
+              "trace_id": "0b75c68f8d14ae668c1cbd14228269ea",
+              "span_id": "8804d4765bd0675f",
+              "parent_id": "d82e86ded5860e45",
               "name": "switchyard.upstream_attempt",
-              "start_ns": 1796862491602524000,
-              "duration_ms": 51.444,
+              "start_ns": 1796862826193255000,
+              "duration_ms": 51.514,
               "status": "UNSET",
               "attributes": {
                 "switchyard.target": "secondary/small-b",
@@ -2675,15 +2658,15 @@
                 "gen_ai.usage.input_tokens": 56,
                 "gen_ai.usage.output_tokens": 120
               },
-              "offset_ms": 0.264
+              "offset_ms": 0.198
             }
           ]
         },
         {
           "label": "Recovered: primary serving again",
           "sample": {
-            "start_s": 30.04102929198416,
-            "latency_ms": 55.242625006940216,
+            "start_s": 30.04105291698943,
+            "latency_ms": 54.23679100931622,
             "status": 200,
             "request_id": "chaos-kill-breaker-003004",
             "target": "primary/small-a",
@@ -2702,16 +2685,16 @@
             "cache": "skip",
             "attempts": "primary/small-a=ok",
             "cost_usd": 6.56e-05,
-            "latency_ms": 54.4
+            "latency_ms": 53.7
           },
           "spans": [
             {
-              "trace_id": "eec9c44d015734de41d554ef19a4e006",
-              "span_id": "a461b1f994859fd7",
+              "trace_id": "f34f62b79d99297dd26fa67ce908e682",
+              "span_id": "8c492c5d21aa0b29",
               "parent_id": null,
               "name": "POST /v1/chat/completions",
-              "start_ns": 1796862511631565000,
-              "duration_ms": 54.846,
+              "start_ns": 1796862846222976000,
+              "duration_ms": 54.017,
               "status": "UNSET",
               "attributes": {
                 "server.address": "127.0.0.1",
@@ -2726,38 +2709,38 @@
               "offset_ms": 0.0
             },
             {
-              "trace_id": "eec9c44d015734de41d554ef19a4e006",
-              "span_id": "bb2182a7aa8e7458",
-              "parent_id": "a461b1f994859fd7",
+              "trace_id": "f34f62b79d99297dd26fa67ce908e682",
+              "span_id": "f95c1db3309e53c0",
+              "parent_id": "8c492c5d21aa0b29",
               "name": "fastapi.dependencies",
-              "start_ns": 1796862511631631000,
-              "duration_ms": 0.066,
+              "start_ns": 1796862846223024000,
+              "duration_ms": 0.054,
               "status": "UNSET",
               "attributes": {
                 "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
               },
-              "offset_ms": 0.066
+              "offset_ms": 0.048
             },
             {
-              "trace_id": "eec9c44d015734de41d554ef19a4e006",
-              "span_id": "1e84d2cd336e683c",
-              "parent_id": "a461b1f994859fd7",
+              "trace_id": "f34f62b79d99297dd26fa67ce908e682",
+              "span_id": "632384aa64df97ed",
+              "parent_id": "8c492c5d21aa0b29",
               "name": "fastapi.endpoint",
-              "start_ns": 1796862511631725000,
-              "duration_ms": 54.563,
+              "start_ns": 1796862846223101000,
+              "duration_ms": 53.786,
               "status": "UNSET",
               "attributes": {
                 "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
               },
-              "offset_ms": 0.16
+              "offset_ms": 0.125
             },
             {
-              "trace_id": "eec9c44d015734de41d554ef19a4e006",
-              "span_id": "b64aac216f92f552",
-              "parent_id": "1e84d2cd336e683c",
+              "trace_id": "f34f62b79d99297dd26fa67ce908e682",
+              "span_id": "e67e4b9d67051084",
+              "parent_id": "632384aa64df97ed",
               "name": "switchyard.chat_completion",
-              "start_ns": 1796862511631767000,
-              "duration_ms": 54.379,
+              "start_ns": 1796862846223139000,
+              "duration_ms": 53.653,
               "status": "UNSET",
               "attributes": {
                 "switchyard.request_id": "chaos-kill-breaker-003004",
@@ -2770,15 +2753,15 @@
                 "switchyard.cost_usd": 6.56e-05,
                 "switchyard.attempts": 1
               },
-              "offset_ms": 0.202
+              "offset_ms": 0.163
             },
             {
-              "trace_id": "eec9c44d015734de41d554ef19a4e006",
-              "span_id": "c29c5b22cc38587b",
-              "parent_id": "b64aac216f92f552",
+              "trace_id": "f34f62b79d99297dd26fa67ce908e682",
+              "span_id": "1b89582ba7171a7a",
+              "parent_id": "e67e4b9d67051084",
               "name": "switchyard.upstream_attempt",
-              "start_ns": 1796862511631798000,
-              "duration_ms": 54.29,
+              "start_ns": 1796862846223162000,
+              "duration_ms": 53.593,
               "status": "UNSET",
               "attributes": {
                 "switchyard.target": "primary/small-a",
@@ -2788,7 +2771,7 @@
                 "gen_ai.usage.input_tokens": 56,
                 "gen_ai.usage.output_tokens": 120
               },
-              "offset_ms": 0.233
+              "offset_ms": 0.186
             }
           ]
         }
