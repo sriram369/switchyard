@@ -37,6 +37,9 @@ export function ReplyText({ text }: { text: string }) {
   const lines = text.replace(/\r\n/g, "\n").split("\n");
   let paragraph: string[] = [];
   let list: string[] = [];
+  // Ordered lists keep the model's own numbers (via `start`), so "repeat step 2" still points at
+  // a visible "2." even when a paragraph interrupts the list.
+  let ordered: number | null = null;
 
   const flush = () => {
     const k = `b${blocks.length}`;
@@ -45,14 +48,20 @@ export function ReplyText({ text }: { text: string }) {
       paragraph = [];
     }
     if (list.length) {
+      const items = list.map((item, j) => <li key={j}>{inline(item, `${k}-${j}`)}</li>);
       blocks.push(
-        <ul key={`${k}-l`} className="list-disc space-y-1 pl-5">
-          {list.map((item, j) => (
-            <li key={j}>{inline(item, `${k}-${j}`)}</li>
-          ))}
-        </ul>,
+        ordered !== null ? (
+          <ol key={`${k}-l`} start={ordered} className="list-decimal space-y-1 pl-6">
+            {items}
+          </ol>
+        ) : (
+          <ul key={`${k}-l`} className="list-disc space-y-1 pl-5">
+            {items}
+          </ul>
+        ),
       );
       list = [];
+      ordered = null;
     }
   };
 
@@ -71,7 +80,7 @@ export function ReplyText({ text }: { text: string }) {
       continue;
     }
     const heading = /^#{1,6}\s+(.*)$/.exec(line);
-    const item = /^\s*(?:[-*]|\d+\.)\s+(.*)$/.exec(line);
+    const item = /^\s*(?:([-*])|(\d+)\.)\s+(.*)$/.exec(line);
     if (heading) {
       flush();
       blocks.push(
@@ -80,8 +89,11 @@ export function ReplyText({ text }: { text: string }) {
         </p>,
       );
     } else if (item) {
-      if (paragraph.length) flush();
-      list.push(item[1]);
+      const number = item[2] ? Number(item[2]) : null;
+      // A switch between bullets and numbers starts a new list.
+      if (paragraph.length || (list.length && (number === null) !== (ordered === null))) flush();
+      if (!list.length) ordered = number;
+      list.push(item[3]);
     } else if (!line.trim()) {
       flush();
     } else {
