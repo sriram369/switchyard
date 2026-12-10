@@ -1,8 +1,0 @@
-.venv
-bench/results
-site
-tests
-evals
-docs
-*.md
-!README.md
