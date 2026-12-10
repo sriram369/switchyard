@@ -85,8 +85,8 @@ Not all failures mean the same thing, and treating them alike is the most common
 
 | Upstream result | Disposition | Gateway action | Counts against health |
 |---|---|---|---|
-| Timeout, connection error, 408, 409, 429, 5xx, 200 with no choices | retry | retry same target with backoff, then next target | yes |
-| 401, 402, 403 | failover | next target immediately | yes |
+| Connection error, 408, 409, 429, 5xx, 200 with no choices | retry | retry same target with backoff, then next target | yes |
+| Client-side timeout, 401, 402, 403 | failover | next target immediately | yes |
 | Other 4xx (400, 404, 413, 422) | rejected | next target once, no retry | **no** |
 
 The "rejected" class exists because of a measured behavior: OpenRouter returns **400**, not 404,
@@ -181,6 +181,13 @@ miss (logged), because the cache is an optimization; a breaker-store error fails
 is allowed), because a broken breaker must not block traffic; a ledger write error is logged and
 the response is still returned, because the client already received the model's work.
 
+### 5.1 Access to usage and per-client limits
+
+`GET /v1/usage` returns only the caller's own rows; clients listed in `auth.admin_clients` see
+everyone's. `auth.client_limits` gives a client a per-minute rate and a daily spend cap, counted in
+Redis like the demo's limits, so a key handed to another system (ClaimBench's live demo) has a hard
+ceiling.
+
 ## 6. Observability
 
 Every response carries:
@@ -211,7 +218,6 @@ savings per group.
 ## 8. Future work
 
 - Streaming with failover before the first token.
-- Per-client budgets enforced from the ledger.
 - OpenTelemetry spans per attempt.
 - Semantic cache behind an eval gate.
 - Learned router trained on ClaimBench and production outcomes.

@@ -46,7 +46,7 @@ apps and the models they call. Change one `base_url` and every request gets:
 | 🔁 **Retry and failover** | Errors are classified: transient ones retry with full-jitter backoff, then move to the next model, all under a deadline. |
 | 🧯 **Circuit breakers** | Per model and shared across instances, so a dead model is skipped instead of costing a timeout per request. |
 | 💸 **Cost ledger** | Every request is charged at the provider-billed price to a client key and a feature. |
-| 🔑 **Client keys** | Apps hold gateway keys; only the gateway holds provider keys, and it refuses to start open. |
+| 🔑 **Client keys and limits** | Apps hold gateway keys; only the gateway holds provider keys. Each key sees only its own usage and can have a rate limit and a daily budget. |
 | 🔭 **Tracing** | OpenTelemetry spans per request and per upstream attempt, a JSON access log, and headers that explain every response. |
 
 <p align="center">
@@ -211,8 +211,8 @@ Upstream failures are classified before anything is retried
 
 | Upstream result | Action | Counts against the breaker |
 |---|---|---|
-| Timeout, connection error, 408, 409, 429, 5xx | retry with backoff, then the next model | yes |
-| 401, 402, 403 | next model immediately | yes |
+| Connection error, 408, 409, 429, 5xx | retry with backoff, then the next model | yes |
+| Timeout, 401, 402, 403 | next model immediately | yes |
 | Other 4xx (OpenRouter sends 400 for an unknown model) | next model once, no retry | no |
 
 ## Benchmarks
@@ -330,7 +330,7 @@ coverage, the site build and the benchmark gates on every push. The
 ## Status
 
 v0.1. Working and measured: everything above. Not yet: streaming (rejected with a clear 400),
-per-client budgets, request coalescing, a learned router
+request coalescing, a learned router
 ([DESIGN.md section 8](DESIGN.md#8-future-work)).
 
 ## Contributing

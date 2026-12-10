@@ -21,6 +21,11 @@ from a real OpenRouter key. A demo that only shows canned responses would prove 
 attempt, so the real retry, backoff and failover code runs. Injected failures never touch the
 shared breaker state, so one visitor can't open a circuit for everyone.
 
+The same counters back `auth.client_limits`: a per-minute rate and a daily budget for a named
+client key, for when another site's demo calls the gateway with its own key (ClaimBench uses
+`claimbench-demo` with a $0.50 daily cap). Over the limit the client gets 429
+`client_rate_limited` or `client_budget_exhausted` and can fall back to a recording.
+
 ## Consequences
 
 - The demo shows real routing, caching, failover and cost, not a recording.
