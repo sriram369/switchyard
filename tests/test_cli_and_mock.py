@@ -66,3 +66,27 @@ async def test_mock_provider_counts_multipart_content() -> None:
     }
     result = await provider.chat(payload, model="tiny", timeout_s=1)
     assert result.usage.prompt_tokens == 2
+
+
+@pytest.mark.parametrize("mock", [False, True])
+def test_init_writes_a_valid_config(tmp_path: Path, mock: bool) -> None:
+    target = tmp_path / "switchyard.yaml"
+    args = ["init", "--config", str(target)] + (["--mock"] if mock else [])
+    assert main(args) == 0
+    config = load_config(target)
+    assert set(config.routes) == {"fast", "smart"}
+    assert config.auth.required is not mock
+
+
+def test_init_refuses_to_overwrite(tmp_path: Path) -> None:
+    target = tmp_path / "switchyard.yaml"
+    target.write_text("mine")
+    assert main(["init", "--config", str(target)]) == 1
+    assert target.read_text() == "mine"
+    assert main(["init", "--config", str(target), "--force", "--mock"]) == 0
+
+
+def test_shipped_template_matches_the_repo_config() -> None:
+    repo = load_config("switchyard.yaml")
+    template_path = Path("src/switchyard/templates/openrouter.yaml")
+    assert load_config(template_path) == repo

@@ -1,0 +1,22 @@
+# Switchyard config with mock upstreams: no keys, no spend. Good for trying the gateway out.
+# Docs: https://github.com/sriram369/switchyard
+#
+# "flaky" fails half its calls, so the x-switchyard-attempts response header shows retries and
+# failover to "steady". Switch to real models with: switchyard init --force
+auth:
+  required: false   # Real configs require client keys; see SWITCHYARD_API_KEYS.
+
+providers:
+  flaky: {kind: mock, latency_ms: 20, failure_rate: 0.5}
+  steady: {kind: mock, latency_ms: 40}
+
+routes:
+  fast:
+    targets:
+      - {provider: flaky, model: tiny, input_per_mtok: 0.1, output_per_mtok: 0.5}
+      - {provider: steady, model: tiny-backup, input_per_mtok: 0.2, output_per_mtok: 1.0}
+  smart:
+    targets:
+      - {provider: steady, model: big, input_per_mtok: 2.0, output_per_mtok: 10.0}
+
+auto: {simple: fast, complex: smart}
