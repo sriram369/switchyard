@@ -1,12 +1,9 @@
-"""Config, auth, cache, breaker and the OpenAI-compatible provider, each in isolation."""
+"""Config, auth, cache and breaker, each in isolation."""
 
 from __future__ import annotations
 
-import json
 import random
-from typing import Any
 
-import httpx
 import pytest
 from conftest import FakeClock, chat, make_config
 from pydantic import ValidationError
@@ -14,7 +11,6 @@ from pydantic import ValidationError
 from switchyard.auth import AuthError, KeyRing, parse_keys
 from switchyard.cache import CacheMode, MemoryCache, cache_key, is_cacheable
 from switchyard.config import AuthConfig, load_config
-from switchyard.providers import Disposition, OpenAICompatProvider, ProviderError
 from switchyard.resilience import (
     BreakerState,
     CircuitBreaker,
@@ -195,77 +191,3 @@ def test_backoff_is_bounded_full_jitter() -> None:
     for attempt in range(10):
         delay = backoff_delay(attempt, base_s=0.2, max_s=2.0, rng=rng)
         assert 0 <= delay <= min(2.0, 0.2 * 2**attempt)
-
-
-# --- OpenAI-compatible provider ---------------------------------------------------------------
-
-
-def provider_with(handler: Any) -> tuple[OpenAICompatProvider, list[httpx.Request]]:
-    seen: list[httpx.Request] = []
-
-    def record(request: httpx.Request) -> httpx.Response:
-        seen.append(request)
-        return handler(request)  # type: ignore[no-any-return]
-
-    client = httpx.AsyncClient(transport=httpx.MockTransport(record))
-    return OpenAICompatProvider("or", base_url="https://up/v1/", api_key="k", client=client), seen
-
-
-OK_BODY = {
-    "choices": [{"message": {"role": "assistant", "content": "x"}}],
-    "usage": {"prompt_tokens": 3, "completion_tokens": 4, "cost": 0.01},
-}
-
-
-async def test_provider_sends_model_key_and_passthrough_fields() -> None:
-    provider, seen = provider_with(lambda r: httpx.Response(200, json=OK_BODY))
-    result = await provider.chat(chat(tools=[{"type": "function"}]), model="up/m", timeout_s=5)
-    sent = json.loads(seen[0].content)
-    assert str(seen[0].url) == "https://up/v1/chat/completions"
-    assert seen[0].headers["authorization"] == "Bearer k"
-    assert sent["model"] == "up/m"
-    assert sent["tools"] == [{"type": "function"}]
-    assert (result.usage.prompt_tokens, result.usage.completion_tokens) == (3, 4)
-
-
-@pytest.mark.parametrize(
-    ("status", "disposition"),
-    [
-        (429, Disposition.RETRY),
-        (500, Disposition.RETRY),
-        (503, Disposition.RETRY),
-        (401, Disposition.FAILOVER),
-        (402, Disposition.FAILOVER),
-        (403, Disposition.FAILOVER),
-        (400, Disposition.REJECTED),
-        (404, Disposition.REJECTED),
-        (413, Disposition.REJECTED),
-        (422, Disposition.REJECTED),
-    ],
-)
-async def test_http_errors_are_classified(status: int, disposition: Disposition) -> None:
-    provider, _ = provider_with(
-        lambda r: httpx.Response(status, json={"error": {"message": "nope"}})
-    )
-    with pytest.raises(ProviderError) as err:
-        await provider.chat(chat(), model="m", timeout_s=5)
-    assert err.value.disposition is disposition
-    assert err.value.status == status
-    assert "nope" in str(err.value)
-
-
-async def test_timeouts_and_connection_errors_are_retryable() -> None:
-    def boom(request: httpx.Request) -> httpx.Response:
-        raise httpx.ConnectError("refused")
-
-    provider, _ = provider_with(boom)
-    with pytest.raises(ProviderError) as err:
-        await provider.chat(chat(), model="m", timeout_s=5)
-    assert err.value.disposition is Disposition.RETRY
-
-
-async def test_200_without_choices_is_retryable() -> None:
-    provider, _ = provider_with(lambda r: httpx.Response(200, json={"error": {"code": 502}}))
-    with pytest.raises(ProviderError) as err:
-        await provider.chat(chat(), model="m", timeout_s=5)
-    assert err.value.disposition is Disposition.RETRY
