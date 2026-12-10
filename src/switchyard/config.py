@@ -7,7 +7,7 @@ know what the gateway will do. Validation fails at startup, never mid-request.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Literal, Self
+from typing import Any, Literal, Self
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -109,6 +109,9 @@ class DemoConfig(_Strict):
     global_per_minute: int = Field(default=120, gt=0)
     daily_budget_usd: float = Field(default=1.0, gt=0)
     allowed_origins: tuple[str, ...] = ()
+    # Merged into every demo request, e.g. {"reasoning": {"effort": "low"}} so a reasoning model
+    # doesn't spend the small max_tokens budget thinking and return an empty reply.
+    extra_params: dict[str, Any] = Field(default_factory=dict)
 
 
 class GatewayConfig(_Strict):

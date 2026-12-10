@@ -134,6 +134,7 @@ class Demo:
             raise GatewayError(429, "the demo is busy; try again in a minute", code="rate_limited")
 
         payload: dict[str, Any] = {
+            **cfg.extra_params,
             "model": request.route,
             "messages": [{"role": "user", "content": request.prompt}],
             "max_tokens": cfg.max_tokens,

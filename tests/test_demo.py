@@ -24,6 +24,7 @@ DEMO = {
     "max_prompt_chars": 50,
     "max_tokens": 64,
     "allowed_origins": ["https://site.example"],
+    "extra_params": {"reasoning": {"effort": "low"}, "max_tokens": 9999},
 }
 
 
@@ -46,8 +47,9 @@ async def test_demo_runs_the_real_engine_with_capped_tokens(
     assert result["target"] == "a/m1"
     assert result["attempts"][0]["outcome"] == "ok"
     sent = harness.a.calls[0][1]
-    assert sent["max_tokens"] == 64
+    assert sent["max_tokens"] == 64  # The cap wins over extra_params.
     assert sent["temperature"] == 0
+    assert sent["reasoning"] == {"effort": "low"}
     assert result["budget"]["requests_left_this_minute"] == 2
 
 
