@@ -36,7 +36,11 @@ export type BenchTab = {
   footnote?: string;
 };
 
+export type SuiteProvenance = { suite: string; date: string; commit: string };
+
 export type Methodology = {
+  /** Each suite's own run date and commit; suites can be measured at different commits. */
+  suites: SuiteProvenance[];
   date: string;
   commit: string;
   machine: string;

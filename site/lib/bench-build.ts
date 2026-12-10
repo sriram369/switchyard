@@ -221,8 +221,15 @@ function newest(): Environment | null {
 export function methodology(): Methodology | null {
   const env = newest();
   if (!env) return null;
+  const candidates: [string, Environment | undefined][] = [
+    ["Overhead", overhead?.environment],
+    ["Cache", cache?.environment],
+    ["Chaos", chaos?.environment],
+  ];
+  const suites = candidates.flatMap(([suite, e]) => (e ? [{ suite, date: e.date, commit: e.commit }] : []));
   return {
     ...env,
+    suites,
     upstreamLatencyMs: overhead?.upstream_latency_ms ?? null,
     rawFiles: (["overhead", "cache", "chaos"] as const).map((k) => ({
       label: files[k].split("/").pop()!,
