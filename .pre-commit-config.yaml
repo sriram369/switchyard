@@ -3,9 +3,9 @@ repos:
     rev: v5.0.0
     hooks:
       - id: trailing-whitespace
-        exclude: ^(CHANGELOG\.md|bench/results/)  # generated files stay byte-for-byte
+        exclude: ^(CHANGELOG\.md|bench/results/|docs/evidence/)  # generated files stay byte-for-byte
       - id: end-of-file-fixer
-        exclude: ^(CHANGELOG\.md|bench/results/)
+        exclude: ^(CHANGELOG\.md|bench/results/|docs/evidence/)
       - id: check-yaml
       - id: check-toml
       - id: check-added-large-files
