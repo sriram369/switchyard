@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { TextArea } from "@/components/ui/text-area";
+import { ReplyText } from "@/components/reply-text";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -409,8 +410,8 @@ function ResultView({ run, reduce, pending }: { run: Run; reduce: boolean; pendi
       </div>
       <div className="mt-4">
         <h4 className="mb-2 text-[13px] font-medium text-ink">Reply from {r.target}</h4>
-        <div className="max-h-56 overflow-y-auto whitespace-pre-wrap border border-line bg-surface p-3 text-[14px] leading-6 text-ink-2 sm:p-4">
-          {r.reply || <span className="text-muted">(empty reply)</span>}
+        <div className="max-h-56 overflow-y-auto break-words border border-line bg-surface p-3 text-[14px] leading-6 text-ink-2 sm:p-4">
+          {r.reply ? <ReplyText text={r.reply} /> : <span className="text-muted">(empty reply)</span>}
         </div>
       </div>
       <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11.5px] text-muted">
