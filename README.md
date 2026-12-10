@@ -177,7 +177,8 @@ Set up Switchyard in this project: read https://switchyard-llm.vercel.app/agents
 
 [`agents.md`](docs/agents.md) walks the agent through install, config, keys from the environment
 (never hardcoded), pointing your client at the gateway, verifying with a real request, and
-troubleshooting. [`llms.txt`](docs/llms.txt) indexes the docs for LLMs.
+troubleshooting. A fresh Claude Code session with nothing but that prompt set the gateway up end to
+end in under 3 minutes ([transcript](docs/evidence/fresh-agent-2026-12-10/)). [`llms.txt`](docs/llms.txt) indexes the docs for LLMs.
 
 ### Run it with shared state
 
@@ -315,8 +316,8 @@ The eval also caught a deployment hazard: Claude 5.5 models spend `max_tokens` o
 first, and at 600 tokens 25 of 60 answers came back truncated or empty.
 
 [ClaimBench](https://github.com/sriram369/claimbench), the sibling project, benchmarks whether
-agents falsely claim they finished a task, and can run its models through Switchyard by setting
-its base URL.
+agents falsely claim they finished a task. Its [live demo](https://claimbench-lake.vercel.app/#demo)
+runs real models through this gateway with its own capped client key.
 
 ## Architecture and decisions
 

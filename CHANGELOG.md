@@ -2,57 +2,29 @@
 
 Generated from the commit history by [git-cliff](https://git-cliff.org). Do not edit by hand.
 
-## Unreleased
+## 0.1.0 - 2026-12-10
 
 ### Features
 
-- **config:** Typed YAML config validated at startup
-- **providers:** Provider contract, OpenAI-compatible and mock providers
-- **resilience:** Circuit breaker over a pluggable store, full-jitter backoff
-- **cache:** Exact-match cache for deterministic requests
-- **router:** Rule-based auto routing with an explainable score
-- **accounting:** Per-request cost and a client/feature ledger
-- **engine:** Request path with retry, failover, breakers and a deadline
-- **api:** OpenAI-compatible HTTP API with client keys and a CLI
-- **state:** Redis cache and breakers, Postgres ledger for serverless
-- **bench:** Mock upstream, load generator and benchmark runner
-- **telemetry:** OpenTelemetry spans per request and per upstream attempt
-- **demo:** Rate-limited public demo endpoint with fault injection
-- **telemetry:** Carry x-request-id into access logs and spans
-- **bench:** Keep raw samples, access logs and traces for every run
-- **evals:** Outcome-labeled router eval with a cross-vendor judge
-- **demo:** Merge configured extra params into demo requests
-- **bench:** Quick mode and regression gates for CI
+- Core gateway with routing, cache, failover, breakers, ledger and shared state (#1)
+- Benchmark harness, design doc, and aiohttp for upstream calls (#2)
+- Tracing, the public demo endpoint, recorded results, and the router eval (#3)
+- **site:** Product site with live demo, benchmark drill-downs, and the agent setup box (#5)
+- One-line try-it, PyPI metadata, release workflow and repo templates (#7)
+- Hosted demo on in-memory state, with its guarantees stated and the serving instance shown (#17)
 
 ### Fixes
 
-- **bench:** Use aiohttp in the load generator and a Zipf cache workload
-- **config:** Only validate demo routes when the demo is enabled
-
-### Performance
-
-- **providers:** Call upstreams with aiohttp instead of httpx
-
-### Documentation
-
-- Design doc covering failure classes and serverless state
-- Architecture decision records 0001-0006
-- Contributing guide
-- README with measured results, evals and quickstart
-
-### Tests
-
-- Config, auth, cache, breaker and provider unit tests
-- End-to-end tests against real gateway and upstream processes
+- Review findings - timeout failover, usage scoping, per-client limits, bench gate, demo errors (#6)
+- Second review round (11 findings), proxy performance, results re-recorded at a pushed commit (#16)
+- **deploy:** Build on Vercel's Linux; the local build only gates the deploy (#18)
+- **deploy:** Don't apply the gateway's vercel.json to the site (#19)
+- **site:** Render demo replies' Markdown safely (#20)
 
 ### Maintenance
 
 - Scaffold the llm-switchyard package
-- **bench:** Record overhead, cache and chaos results
-- **deploy:** Vercel gateway config with shared state and the demo on
-- **deploy:** Vercel Python function entry point with pinned requirements
-- One-command setup with make, docker compose and pre-commit
-- Lint, types, tests with Redis and Postgres, and benchmark gates
-- Use the ruff-check pre-commit hook id
-- Leave the generated changelog to git-cliff in pre-commit
+- End-to-end tests, full CI, one-command setup, ADRs, and agent setup docs (#4)
+- **deploy:** Deploy only committed code, no static exposure, uv.lock, Docker CI, quickstart tabs (#13)
+- **deps:** Bump CI actions and Tailwind, hold TS 7, opt-in PyPI publishing (#15)
 
