@@ -31,9 +31,9 @@ is still returned.
 
 ## Consequences
 
-- Measured cost (bench/results/overhead.json): at 32 concurrent requests, p50 goes from 53.0 ms
-  (memory) to 54.1 ms (Redis + Postgres) against a 50 ms upstream; at 128 concurrent, throughput
-  goes from 2,380 to 2,243 req/s. The ledger `INSERT` is on the request path; moving it to a queue
+- Measured cost (bench/results/overhead.json): at 32 concurrent requests, p50 goes from 54.0 ms
+  (memory) to 55.1 ms (Redis + Postgres) against a 50 ms upstream; at 128 concurrent, throughput
+  goes from 2,385 to 2,336 req/s. The ledger `INSERT` is on the request path; moving it to a queue
   would cut that, at the price of a second moving part.
 - One algorithm, two backends: the breaker unit tests and the Redis tests assert the same
   behavior, including two "instances" sharing one Redis.
