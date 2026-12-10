@@ -1,0 +1,29 @@
+# 0006. Protecting a public demo that spends real money
+
+Date: 2026-12-09. Status: accepted.
+
+## Context
+
+The website lets anonymous visitors send real requests through the deployed gateway, which spends
+from a real OpenRouter key. A demo that only shows canned responses would prove nothing.
+
+## Decision
+
+`POST /demo/chat` runs the real engine with layered limits, cheapest check first:
+
+1. Prompt length (500 characters) and `max_tokens` caps bound the cost of one request.
+2. Per-IP (6/min) and global (60/min) fixed-window limits in Redis, shared by every instance.
+3. A daily spend cap ($1), checked before each call and charged with the provider-billed cost
+   after. Concurrent requests can overshoot by at most the in-flight count times one request.
+4. The OpenRouter key's own monthly limit, outside this code, as the last backstop.
+
+"Simulate outage" is fault injection in the engine: the primary target fails with a 503 on every
+attempt, so the real retry, backoff and failover code runs. Injected failures never touch the
+shared breaker state, so one visitor can't open a circuit for everyone.
+
+## Consequences
+
+- The demo shows real routing, caching, failover and cost, not a recording.
+- The worst case is bounded at about $1 a day plus a small overshoot.
+- IP limits trust the first `X-Forwarded-For` entry, which Vercel sets and overwrites. Behind a
+  proxy that passes client values through, this would need changing.
