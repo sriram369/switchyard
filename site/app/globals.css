@@ -1,0 +1,238 @@
+@import "tailwindcss";
+
+/* Dark mode follows data-theme on <html>, which an inline script sets before first paint
+   (from the saved choice, else the OS setting). AffectUI components read the same attribute. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/*
+ * Tokens. One neutral ramp, one accent (signal orange), all corners square.
+ * Contrast checked with a11y-enforcer: muted text >= 4.5:1, accent text >= 4.5:1,
+ * white on --accent-fill >= 4.5:1, chart marks >= 3:1, in both themes.
+ */
+:root {
+  color-scheme: light;
+  --page: #ffffff;
+  --outside: #f5f6f7;
+  --surface: #ffffff;
+  --tray: #f4f5f7;
+  --ink: #0d1014;
+  --ink-2: #353a42;
+  --muted: #646a73;
+  --faint: #8a9099;
+  --line: #e3e5e9;
+  --line-strong: #cdd1d7;
+  --accent: #e8541c;
+  --accent-fill: #c43e0c;
+  --accent-fill-hover: #ad360a;
+  --accent-on: #ffffff;
+  --accent-ink: #b33c0e;
+  --accent-wash: #fdf0ea;
+  --good: #137a3a;
+  --bad: #c2321f;
+  --series-base: #868c95;
+  --series-third: #2f343b;
+  --shadow-card: 0 1px 0 rgb(13 16 20 / 0.04), 0 12px 32px -12px rgb(13 16 20 / 0.28);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #0c0e11;
+    --outside: #08090b;
+    --surface: #13161a;
+    --tray: #171a1f;
+    --ink: #eceef1;
+    --ink-2: #c3c7cd;
+    --muted: #8f959e;
+    --faint: #6c727b;
+    --line: #23272d;
+    --line-strong: #353a42;
+    --accent: #ff6a2b;
+    --accent-fill: #ff6a2b;
+    --accent-fill-hover: #ff7f47;
+    --accent-on: #0d1014;
+    --accent-ink: #ff8a55;
+    --accent-wash: #20140f;
+    --good: #4cc27a;
+    --bad: #ff7b6b;
+    --series-base: #737a84;
+    --series-third: #a3a9b2;
+    --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.06), 0 16px 40px -12px rgb(0 0 0 / 0.7);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0c0e11;
+  --outside: #08090b;
+  --surface: #13161a;
+  --tray: #171a1f;
+  --ink: #eceef1;
+  --ink-2: #c3c7cd;
+  --muted: #8f959e;
+  --faint: #6c727b;
+  --line: #23272d;
+  --line-strong: #353a42;
+  --accent: #ff6a2b;
+  --accent-fill: #ff6a2b;
+  --accent-fill-hover: #ff7f47;
+  --accent-on: #0d1014;
+  --accent-ink: #ff8a55;
+  --accent-wash: #20140f;
+  --good: #4cc27a;
+  --bad: #ff7b6b;
+  --series-base: #737a84;
+  --series-third: #a3a9b2;
+  --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.06), 0 16px 40px -12px rgb(0 0 0 / 0.7);
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-outside: var(--outside);
+  --color-surface: var(--surface);
+  --color-tray: var(--tray);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-fill: var(--accent-fill);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-wash: var(--accent-wash);
+  --color-good: var(--good);
+  --color-bad: var(--bad);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-serif: var(--font-serif-display), "Iowan Old Style", Georgia, serif;
+  --shadow-card: var(--shadow-card);
+}
+
+/* AffectUI theming: the components read these, so they match the page in both themes */
+:root {
+  --aui-ink: var(--ink);
+  --aui-surface: var(--surface);
+  --aui-border: var(--line);
+  --aui-border-strong: var(--line-strong);
+  --aui-muted: var(--muted);
+  --aui-subtle: var(--tray);
+  --aui-placeholder: var(--faint);
+  --aui-primary: var(--accent-fill);
+  --aui-focus: var(--accent);
+  --aui-radius: 0px;
+  --aui-radius-sm: 0px;
+  --aui-radius-lg: 0px;
+  --aui-font: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --aui-font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+/* Square corners everywhere, including the parts AffectUI rounds with fixed values */
+:root .ui-sw__track,
+:root .ui-sw__thumb,
+:root .ui-bdg,
+:root .ui-seg,
+:root .ui-seg__pill,
+:root .ui-seg__opt,
+:root .ui-est,
+:root .ui-est__icon,
+:root .ui-code,
+:root .ui-code button,
+:root .ui-ta__expand,
+:root .ui-tip {
+  border-radius: 0;
+}
+
+/* Neutral badges sit on trays and cards alike, so they carry their own edge, not a fill change */
+:root .ui-bdg[data-tone="neutral"] {
+  --bg: var(--surface);
+  --fg: var(--ink-2);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+/* Primary button: the one accent, flat and square */
+:root .ui-button[data-variant="primary"] {
+  background: var(--accent-fill);
+  color: var(--accent-on);
+  box-shadow: none;
+  border-color: transparent;
+}
+:root .ui-button[data-variant="primary"]:hover:not(:disabled) {
+  background: var(--accent-fill-hover);
+}
+:root .ui-button[data-variant="secondary"] {
+  background: var(--surface);
+  border-color: var(--line-strong);
+  color: var(--ink);
+  box-shadow: none;
+}
+:root .ui-button[data-variant="secondary"]:hover:not(:disabled) {
+  background: var(--tray);
+}
+
+html {
+  background: var(--outside);
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: 72px;
+}
+body {
+  background: var(--outside);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--accent-on);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Request-path diagram: packets travel along the wires; still under reduced motion */
+@keyframes sy-flow {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+.sy-wire-live {
+  stroke-dasharray: 3 11;
+  animation: sy-flow 1.4s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sy-wire-live {
+    animation: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Dither inks, darkest last. The canvas is upscaled without smoothing so cells stay square. */
+.sy-dither {
+  --dither-0: #eef0f3;
+  --dither-1: #ccd2d9;
+  --dither-2: #98a2ae;
+  --dither-3: #e8541c;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  background: linear-gradient(135deg, var(--dither-0), var(--dither-1) 45%, var(--dither-2) 80%, var(--dither-3));
+}
+[data-theme="dark"] .sy-dither {
+  --dither-0: #0e1115;
+  --dither-1: #1c2128;
+  --dither-2: #343c47;
+  --dither-3: #e8541c;
+}
