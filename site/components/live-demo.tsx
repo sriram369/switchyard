@@ -93,7 +93,7 @@ const ERROR_COPY: Record<string, string> = {
 
 export function LiveDemo() {
   const [prompt, setPrompt] = useState(EXAMPLES[0].prompt);
-  const [route, setRoute] = useState<Route>("auto");
+  const [chosenRoute, setRoute] = useState<Route>("auto");
   const [outage, setOutage] = useState(false);
   const [useCache, setUseCache] = useState(true);
   const [pending, setPending] = useState(false);
@@ -103,9 +103,9 @@ export function LiveDemo() {
   // Routes the gateway actually allows; until /demo/stats answers, offer only "auto", which every
   // deployment allows, so a visitor can't pick a route that is then rejected.
   const allowedRoutes: Route[] = stats?.routes ?? ["auto"];
-  useEffect(() => {
-    if (stats?.routes && !stats.routes.includes(route)) setRoute(stats.routes[0] ?? "auto");
-  }, [stats, route]);
+  // Derived, not synced in an effect: a choice the gateway doesn't allow falls back to the first
+  // allowed route, so what's shown is always what gets sent.
+  const route: Route = allowedRoutes.includes(chosenRoute) ? chosenRoute : (allowedRoutes[0] ?? "auto");
   const seq = useRef(0);
   const reduce = useReducedMotion();
   const resultsId = useId();
