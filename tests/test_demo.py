@@ -11,8 +11,9 @@ import pytest
 from conftest import FakeClock, Harness, make_config
 
 from switchyard.app import create_app
-from switchyard.demo import Demo, DemoRequest, MemoryCounters, client_ip
+from switchyard.demo import Demo, DemoRequest, client_ip
 from switchyard.engine import GatewayError, RequestContext
+from switchyard.limits import MemoryCounters
 from switchyard.telemetry import JsonLinesExporter
 
 DEMO = {

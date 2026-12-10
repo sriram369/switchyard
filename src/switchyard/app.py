@@ -21,15 +21,9 @@ from switchyard import __version__
 from switchyard.auth import AuthError, KeyRing
 from switchyard.cache import CacheMode
 from switchyard.config import GatewayConfig, load_config
-from switchyard.demo import (
-    Demo,
-    DemoRequest,
-    MemoryCounters,
-    RedisCounters,
-    attempts_json,
-    client_ip,
-)
+from switchyard.demo import Demo, DemoRequest, attempts_json, client_ip
 from switchyard.engine import Completion, Engine, GatewayError, RequestContext
+from switchyard.limits import ClientLimiter, Counters, MemoryCounters, RedisCounters
 from switchyard.providers import build_providers
 from switchyard.router import available_models
 from switchyard.state import State, build_state
@@ -61,15 +55,15 @@ def create_app(config: GatewayConfig, engine: Engine | None = None) -> FastAPI:
         )
     state_description = state.description if state else "injected"
     tracing = configure_tracing()
-    demo: Demo | None = None
-    if config.demo.enabled:
-        redis_client = state.redis if state else None
-        counters = (
-            RedisCounters(redis_client, prefix=config.state.key_prefix)
-            if redis_client is not None
-            else MemoryCounters()
-        )
-        demo = Demo(config.demo, engine, counters)
+    redis_client = state.redis if state else None
+
+    def counters(namespace: str) -> Counters:
+        if redis_client is None:
+            return MemoryCounters()
+        return RedisCounters(redis_client, prefix=config.state.key_prefix, namespace=namespace)
+
+    limiter = ClientLimiter(dict(config.auth.client_limits), counters("limits"))
+    demo = Demo(config.demo, engine, counters("demo")) if config.demo.enabled else None
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -156,7 +150,9 @@ def create_app(config: GatewayConfig, engine: Engine | None = None) -> FastAPI:
         ctx = RequestContext(
             user=str(user), feature=x_switchyard_feature or "default", cache_mode=cache_mode
         )
+        await limiter.admit(client)
         completion = await observed(engine.complete(chat.model_dump(exclude={"stream"}), ctx), ctx)
+        await limiter.charge(client, completion.cost_usd)
         return JSONResponse(content=completion.body, headers=_completion_headers(completion))
 
     @app.get("/v1/usage")
@@ -164,15 +160,18 @@ def create_app(config: GatewayConfig, engine: Engine | None = None) -> FastAPI:
         authorization: Annotated[str | None, Header()] = None,
         group_by: Annotated[str, Query(pattern="^(user|feature|route|target)$")] = "feature",
     ) -> dict[str, Any]:
-        authenticate(authorization)
+        client = authenticate(authorization)
+        # Admins (and an open gateway with no key) see everyone; other clients see themselves.
+        scope = None if client is None or client in config.auth.admin_clients else client
         try:
-            totals = await engine.ledger.totals(group_by)
+            totals = await engine.ledger.totals(group_by, user=scope)
         except Exception:
             raise GatewayError(
                 503, "usage ledger is unavailable", code="ledger_unavailable"
             ) from None
         return {
             "group_by": group_by,
+            "scope": "all" if scope is None else scope,
             "data": {name: asdict(t) for name, t in sorted(totals.items())},
         }
 

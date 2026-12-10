@@ -10,8 +10,9 @@ from typing import Any, Protocol
 class Disposition(Enum):
     """What the gateway should do after a failed call."""
 
-    RETRY = "retry"  # Transient (timeout, 429, 5xx): retry this target, then fail over.
-    FAILOVER = "failover"  # This target is unusable (bad key, no credit): try the next one.
+    RETRY = "retry"  # Transient (connection error, 429, 5xx): retry this target, then fail over.
+    # This target is unusable right now (timed out, bad key, no credit): try the next one.
+    FAILOVER = "failover"
     # This target rejected this request (context too long, unsupported parameter, or an unknown
     # model, which OpenRouter reports as 400). Another model may accept it, so try the next
     # target once, but don't count it against the target's health: the request may be at fault.

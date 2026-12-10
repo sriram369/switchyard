@@ -126,10 +126,15 @@ export function LiveDemo() {
       if (!res.ok) {
         let code = "upstream_error";
         let message = `The gateway answered ${res.status}.`;
+        let attempts: Attempt[] | undefined;
         try {
-          const body = (await res.json()) as { error?: { code?: string; message?: string } };
+          const body = (await res.json()) as {
+            error?: { code?: string; message?: string; attempts?: Attempt[] };
+          };
           code = body.error?.code ?? code;
           message = body.error?.message ?? message;
+          // The body carries each attempt's latency and error text; the header only has outcomes.
+          attempts = body.error?.attempts;
         } catch {
           // Non-JSON error body: keep the status line.
         }
@@ -138,7 +143,7 @@ export function LiveDemo() {
           status: res.status,
           code,
           message,
-          attempts: parseAttemptsHeader(res.headers.get("x-switchyard-attempts")),
+          attempts: attempts ?? parseAttemptsHeader(res.headers.get("x-switchyard-attempts")),
         });
         return;
       }
@@ -418,7 +423,11 @@ function ErrorPanel({ failure }: { failure: Extract<Failure, { kind: "error" }> 
       {lead && failure.message && <p className="mt-1 text-[13px] text-muted">{failure.message}</p>}
       {failure.attempts.length > 0 && (
         <div className="mt-4">
-          <h4 className="mb-2 text-[13px] font-medium text-ink">Every target was tried</h4>
+          <h4 className="mb-2 text-[13px] font-medium text-ink">
+            {failure.attempts.some((a) => a.outcome === "circuit_open")
+              ? "Every target was tried or skipped by an open breaker"
+              : "Every target was tried"}
+          </h4>
           <Attempts attempts={failure.attempts} reduce />
         </div>
       )}

@@ -29,10 +29,18 @@ async def test_transient_error_is_retried_on_same_target(harness: Harness) -> No
 
 
 async def test_fails_over_after_retries_are_exhausted(harness: Harness) -> None:
-    harness.a.script("m1", 429, "timeout")
+    harness.a.script("m1", 429, 503)
     result = await harness.engine.complete(chat(), CTX)
     assert result.target == "b/m2"
     assert [a.outcome for a in result.attempts] == ["error", "error", "ok"]
+
+
+async def test_timeout_fails_over_without_retrying_the_hung_target(harness: Harness) -> None:
+    harness.a.script("m1", "timeout")
+    result = await harness.engine.complete(chat(), CTX)
+    assert result.target == "b/m2"
+    assert len(harness.a.calls) == 1  # A hung target is not retried.
+    assert harness.sleeps == []
 
 
 async def test_auth_error_fails_over_without_retrying(harness: Harness) -> None:
@@ -122,16 +130,20 @@ async def test_deadline_stops_retrying() -> None:
     from conftest import make_config
 
     config = make_config(
-        resilience={"attempts_per_target": 5, "request_deadline_s": 10, "backoff_base_s": 0}
+        providers={
+            "a": {"kind": "mock", "timeout_s": 4.9},
+            "b": {"kind": "mock", "timeout_s": 4.9},
+        },
+        resilience={"attempts_per_target": 5, "request_deadline_s": 10, "backoff_base_s": 0},
     )
     harness = Harness(config, latency_s=4.0)
-    harness.a.script("m1", *["timeout"] * 5)
+    harness.a.script("m1", *[503] * 5)  # Slow failures: each takes 4 s.
     with pytest.raises(GatewayError) as err:
         await harness.engine.complete(chat(), CTX)
     assert err.value.status == 504
     assert len(harness.a.calls) == 3  # 0s, 4s, 8s; at 12s the deadline has passed.
-    # Each call's timeout is capped by the time left on the deadline.
-    assert [round(c[2], 1) for c in harness.a.calls] == [10.0, 6.0, 2.0]
+    # Each call's timeout is the provider timeout, capped by the time left on the deadline.
+    assert [round(c[2], 1) for c in harness.a.calls] == [4.9, 4.9, 2.0]
 
 
 async def test_cost_comes_from_price_table(harness: Harness) -> None:

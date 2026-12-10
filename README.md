@@ -28,7 +28,7 @@
 </p>
 
 <p align="center">
-  <strong>0 client errors while the primary model hung for 15 s under load, at 52 ms p50 (2,078 ms without the breaker).</strong><br/>
+  <strong>0 client errors while the primary model hung for 15 s under load, at 52 ms p50 (1,053 ms without the breaker).</strong><br/>
   <strong>+0.6 to 2.3 ms p50 overhead · 77% of upstream spend saved by the cache on a Zipf workload.</strong><br/>
   <a href="#benchmarks">Every number, with its raw data and the command that reproduces it →</a>
 </p>
@@ -46,7 +46,7 @@ apps and the models they call. Change one `base_url` and every request gets:
 | 🔁 **Retry and failover** | Errors are classified: transient ones retry with full-jitter backoff, then move to the next model, all under a deadline. |
 | 🧯 **Circuit breakers** | Per model and shared across instances, so a dead model is skipped instead of costing a timeout per request. |
 | 💸 **Cost ledger** | Every request is charged at the provider-billed price to a client key and a feature. |
-| 🔑 **Client keys** | Apps hold gateway keys; only the gateway holds provider keys, and it refuses to start open. |
+| 🔑 **Client keys and limits** | Apps hold gateway keys; only the gateway holds provider keys. Each key sees only its own usage and can have a rate limit and a daily budget. |
 | 🔭 **Tracing** | OpenTelemetry spans per request and per upstream attempt, a JSON access log, and headers that explain every response. |
 
 <p align="center">
@@ -211,8 +211,8 @@ Upstream failures are classified before anything is retried
 
 | Upstream result | Action | Counts against the breaker |
 |---|---|---|
-| Timeout, connection error, 408, 409, 429, 5xx | retry with backoff, then the next model | yes |
-| 401, 402, 403 | next model immediately | yes |
+| Connection error, 408, 409, 429, 5xx | retry with backoff, then the next model | yes |
+| Timeout, 401, 402, 403 | next model immediately | yes |
 | Other 4xx (OpenRouter sends 400 for an unknown model) | next model once, no retry | no |
 
 ## Benchmarks
@@ -223,7 +223,7 @@ requests, access logs and OpenTelemetry traces for each run are in
 a drill-down page per run.
 
 Measured 2026-12-10 on an Apple M4 (10 cores, 16 GB): overhead and cache at commit `d763529`,
-chaos at `0ab4e00`. The gateway, a mock
+chaos at `f961191`. The gateway, a mock
 upstream with a fixed 50 ms latency, and the load generator share the machine. Reproduce with
 `make bench`.
 
@@ -265,12 +265,12 @@ both go upstream; there is no request coalescing yet. Source:
 
 | Outage | Breaker | Client errors | p50 during outage | p99 during outage |
 |---|---|---|---|---|
-| Primary hangs (accepts, never answers) | on | 0 of 1,500 | 51.9 ms | 1,101 ms |
-| Primary hangs | off | 0 of 1,500 | **2,078 ms** | 2,119 ms |
-| Primary process killed | on | 0 of 1,500 | 51.5 ms | 56.2 ms |
+| Primary hangs (accepts, never answers) | on | 0 of 1,500 | 52.3 ms | 1,054 ms |
+| Primary hangs | off | 0 of 1,500 | **1,053 ms** | 1,085 ms |
+| Primary process killed | on | 0 of 1,500 | 52.0 ms | 56.3 ms |
 
-A hung upstream is the worst case: without the breaker, every request waits out two timeouts
-before failing over. With it, only the requests that trip the breaker, and one probe every 5 s,
+A hung upstream is the worst case: without the breaker, every request waits out a timeout before
+failing over (a timeout is never retried on the same model). With it, only the requests that trip the breaker, and one probe every 5 s,
 pay that. Source: [`chaos.json`](bench/results/chaos.json).
 
 CI runs a shorter version of all three on every push and fails on regressions
@@ -330,7 +330,7 @@ coverage, the site build and the benchmark gates on every push. The
 ## Status
 
 v0.1. Working and measured: everything above. Not yet: streaming (rejected with a clear 400),
-per-client budgets, request coalescing, a learned router
+request coalescing, a learned router
 ([DESIGN.md section 8](DESIGN.md#8-future-work)).
 
 ## Contributing

@@ -101,7 +101,7 @@ async def test_non_json_error_bodies_are_reported(
         await provider.chat(chat(), model="m", timeout_s=5)
 
 
-async def test_slow_upstream_times_out_as_retryable(
+async def test_slow_upstream_times_out_and_fails_over(
     upstream: Upstream, provider: OpenAICompatProvider
 ) -> None:
     async def slow(request: web.Request) -> web.Response:
@@ -111,7 +111,7 @@ async def test_slow_upstream_times_out_as_retryable(
     upstream.handler = slow
     with pytest.raises(ProviderError) as err:
         await provider.chat(chat(), model="m", timeout_s=0.1)
-    assert err.value.disposition is Disposition.RETRY
+    assert err.value.disposition is Disposition.FAILOVER
     assert "timed out" in str(err.value)
 
 

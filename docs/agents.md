@@ -212,6 +212,7 @@ Tell the user, briefly:
 |---|---|
 | `auth is required but SWITCHYARD_API_KEYS is empty` at startup | Real config without client keys. Do step 3a's export in the same shell, then serve again. |
 | `each API key entry must be name:key with a key of 16+ characters` | `SWITCHYARD_API_KEYS` is malformed. Use `name:` followed by 16 or more characters. |
+| `429 client_rate_limited` or `client_budget_exhausted` | The client key has a per-minute or daily limit in `auth.client_limits`. Wait, or raise the limit. |
 | `401 invalid_api_key` | The request's `Authorization: Bearer` value is not one of the keys in `SWITCHYARD_API_KEYS`. |
 | `404 model_not_found` | The request used a provider model ID. Use `fast`, `smart` or `auto`. |
 | `502 all_targets_failed` with `error:401` in attempts | `OPENROUTER_API_KEY` is missing or wrong in the gateway's environment. |

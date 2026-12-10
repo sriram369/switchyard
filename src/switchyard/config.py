@@ -23,7 +23,7 @@ class ProviderConfig(_Strict):
     kind: Literal["openai", "mock"]
     base_url: str | None = None
     api_key_env: str | None = None
-    timeout_s: float = Field(default=30.0, gt=0)
+    timeout_s: float = Field(default=20.0, gt=0)
     # Mock-only knobs, used by tests and local demos.
     latency_ms: float = Field(default=0.0, ge=0)
     failure_rate: float = Field(default=0.0, ge=0, le=1)
@@ -79,12 +79,21 @@ class ResilienceConfig(_Strict):
     request_deadline_s: float = Field(default=60.0, gt=0)
 
 
+class ClientLimit(_Strict):
+    per_minute: int | None = Field(default=None, gt=0)
+    daily_budget_usd: float | None = Field(default=None, gt=0)
+
+
 class AuthConfig(_Strict):
     """Client keys come from an env var as "name:key,name2:key2". The name becomes the user that
     spend is attributed to, so attribution can't be spoofed with a header."""
 
     required: bool = True
     keys_env: str = "SWITCHYARD_API_KEYS"
+    # Clients that may read everyone's usage; every other client sees only its own.
+    admin_clients: tuple[str, ...] = ()
+    # Optional per-client request rate and daily spend cap, enforced across instances.
+    client_limits: dict[str, ClientLimit] = Field(default_factory=dict)
 
 
 class StateConfig(_Strict):
@@ -132,6 +141,15 @@ class GatewayConfig(_Strict):
             for target in route.targets:
                 if target.provider not in self.providers:
                     raise ValueError(f"route {name!r} uses unknown provider {target.provider!r}")
+        deadline = self.resilience.request_deadline_s
+        for name, provider in self.providers.items():
+            # A timed-out attempt fails over, so the deadline must leave room for at least one
+            # more target after a full timeout.
+            if provider.timeout_s >= deadline / 2:
+                raise ValueError(
+                    f"provider {name!r} timeout_s {provider.timeout_s:g} must be under half of "
+                    f"resilience.request_deadline_s ({deadline:g}) so a timeout can fail over"
+                )
         for name in self.demo.routes if self.demo.enabled else ():
             if name == "auto" and self.auto is None:
                 raise ValueError('demo allows "auto" but auto routing is not configured')
