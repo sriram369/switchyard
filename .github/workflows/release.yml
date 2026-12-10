@@ -1,0 +1,89 @@
+name: Release
+
+# Push a tag vX.Y.Z to publish. The wheel is smoke-tested on a clean runner before anything is
+# published. PyPI uses trusted publishing (OIDC): no token is stored in this repository.
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build sdist and wheel
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Tag matches the package version
+        run: |
+          version=$(grep -m1 '^version' pyproject.toml | cut -d'"' -f2)
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME != v$version"; exit 1; }
+      - run: uv build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  smoke:
+    name: Smoke-test the wheel
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: astral-sh/setup-uv@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - name: Start the gateway from the wheel in an empty directory
+        run: |
+          mkdir empty && cd empty
+          uvx --from "$(ls ../dist/*.whl)" switchyard serve --mock --port 8080 > ../gateway.log 2>&1 &
+          for _ in $(seq 1 60); do curl -sf localhost:8080/healthz && break; sleep 1; done
+      - name: A routed request, then the same request from cache
+        run: |
+          body='{"model": "fast", "temperature": 0, "messages": [{"role": "user", "content": "hello"}]}'
+          curl -sf -D first.txt -o /dev/null localhost:8080/v1/chat/completions -H 'content-type: application/json' -d "$body"
+          curl -sf -D second.txt -o /dev/null localhost:8080/v1/chat/completions -H 'content-type: application/json' -d "$body"
+          cat first.txt second.txt
+          grep -qi '^x-switchyard-cache: miss' first.txt
+          grep -qi '^x-switchyard-cache: hit' second.txt
+
+  publish:
+    name: Publish to PyPI
+    needs: smoke
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/llm-switchyard/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+
+  github-release:
+    name: GitHub Release
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: orhun/git-cliff-action@v4
+        id: notes
+        with:
+          args: --latest --strip all
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --notes-file "${{ steps.notes.outputs.changelog }}"
+        env:
+          GH_TOKEN: ${{ github.token }}

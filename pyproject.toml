@@ -9,6 +9,21 @@ description = "An OpenAI-compatible LLM gateway: routing, caching, fallback, cos
 readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Sriram Naidu Thota" }]
+keywords = ["llm", "gateway", "openai", "openrouter", "proxy", "circuit-breaker", "cache", "observability"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Framework :: FastAPI",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Internet :: Proxy Servers",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Typing :: Typed",
+]
 dependencies = [
   "fastapi>=0.115",
   "uvicorn[standard]>=0.30",
@@ -33,6 +48,13 @@ dev = [
   "types-PyYAML",
   "httpx>=0.27",
 ]
+
+[project.urls]
+Homepage = "https://switchyard-llm.vercel.app"
+Documentation = "https://github.com/sriram369/switchyard#readme"
+Repository = "https://github.com/sriram369/switchyard"
+Changelog = "https://github.com/sriram369/switchyard/blob/main/CHANGELOG.md"
+Issues = "https://github.com/sriram369/switchyard/issues"
 
 [project.scripts]
 switchyard = "switchyard.cli:main"

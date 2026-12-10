@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import pytest
@@ -90,3 +91,18 @@ def test_shipped_template_matches_the_repo_config() -> None:
     repo = load_config("switchyard.yaml")
     template_path = Path("src/switchyard/templates/openrouter.yaml")
     assert load_config(template_path) == repo
+
+
+def test_serve_mock_uses_the_bundled_config_without_a_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import uvicorn
+
+    started: dict[str, object] = {}
+    monkeypatch.chdir(tmp_path)  # No switchyard.yaml here.
+    monkeypatch.setattr(uvicorn, "run", lambda *a, **kw: started.update(kw))
+    assert main(["serve", "--mock", "--port", "9999"]) == 0
+    config = load_config(os.environ["SWITCHYARD_CONFIG"])
+    assert config.auth.required is False
+    assert set(config.routes) == {"fast", "smart"}
+    assert started["port"] == 9999
