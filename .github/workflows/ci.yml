@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v7
       - run: uv venv -p 3.12 .venv && uv pip install -p .venv -e '.[dev]'
       - run: .venv/bin/ruff check .
       - run: .venv/bin/ruff format --check .
@@ -48,7 +48,7 @@ jobs:
       SWITCHYARD_TEST_DATABASE_URL: postgresql://switchyard:switchyard@localhost:5432/switchyard
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v7
       - run: uv venv -p 3.12 .venv && uv pip install -p .venv -e '.[dev]'
       - run: .venv/bin/python -m pytest --cov --cov-report=term
       - name: Coverage badge and PR comment
@@ -91,7 +91,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v7
       - run: uv venv -p 3.12 .venv && uv pip install -p .venv -e '.[dev]'
       - run: .venv/bin/python -m bench.run_all --quick --out .bench-quick
       - run: .venv/bin/python -m bench.check .bench-quick
