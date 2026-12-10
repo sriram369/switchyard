@@ -5,7 +5,8 @@ name: Release
 on:
   push:
     tags: ["v*.*.*"]
-  # Manual runs build and smoke-test only; nothing is published without a tag.
+  # Manual runs build and smoke-test only. Publishing needs a tag push, even if a manual run
+  # targets a tag.
   workflow_dispatch:
 
 permissions:
@@ -58,7 +59,7 @@ jobs:
     needs: smoke
     # PyPI publishing is opt-in: set the repository variable PUBLISH_TO_PYPI=true once a trusted
     # publisher is configured on pypi.org. Until then releases ship on GitHub only.
-    if: startsWith(github.ref, 'refs/tags/') && vars.PUBLISH_TO_PYPI == 'true'
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') && vars.PUBLISH_TO_PYPI == 'true'
     runs-on: ubuntu-latest
     environment:
       name: pypi
@@ -76,7 +77,7 @@ jobs:
     name: GitHub Release
     needs: [smoke, publish]
     # Runs whether PyPI publishing ran or was skipped, but never after it failed.
-    if: startsWith(github.ref, 'refs/tags/') && !failure() && !cancelled()
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') && !failure() && !cancelled()
     runs-on: ubuntu-latest
     permissions:
       contents: write
