@@ -16,7 +16,7 @@ from switchyard.config import GatewayConfig, Target
 from switchyard.providers.base import ChatResult, Disposition, Provider, ProviderError
 from switchyard.resilience import BreakerStore, CircuitBreaker, MemoryBreakerStore, backoff_delay
 from switchyard.router import RouteDecision, UnknownModelError, choose_route
-from switchyard.telemetry import tracer
+from switchyard.telemetry import request_id, tracer
 
 CacheStatus = Literal["hit", "miss", "skip"]
 
@@ -104,6 +104,7 @@ class Engine:
 
     async def complete(self, payload: dict[str, Any], ctx: RequestContext) -> Completion:
         with tracer.start_as_current_span("switchyard.chat_completion") as span:
+            span.set_attribute("switchyard.request_id", request_id.get())
             span.set_attribute("switchyard.client", ctx.user)
             span.set_attribute("switchyard.feature", ctx.feature)
             try:

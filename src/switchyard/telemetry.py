@@ -16,6 +16,7 @@ import logging
 import os
 import threading
 from collections.abc import Sequence
+from contextvars import ContextVar
 from typing import Any
 
 from opentelemetry import trace
@@ -24,6 +25,8 @@ from opentelemetry.sdk.trace.export import SpanExporter, SpanExportResult
 
 tracer = trace.get_tracer("switchyard")
 access_log = logging.getLogger("switchyard.access")
+# Set per request by the HTTP layer so logs and spans can be joined to the client's request.
+request_id: ContextVar[str] = ContextVar("switchyard_request_id", default="")
 
 
 def configure_tracing(environ: dict[str, str] | None = None) -> str:
@@ -87,4 +90,5 @@ def _span_dict(span: ReadableSpan) -> dict[str, Any]:
 def log_access(**fields: Any) -> None:
     """One JSON line per request: what happened, never the prompt or the reply."""
     if access_log.isEnabledFor(logging.INFO):
-        access_log.info(json.dumps(fields, separators=(",", ":"), default=str))
+        line = {"request_id": request_id.get(), **fields}
+        access_log.info(json.dumps(line, separators=(",", ":"), default=str))

@@ -33,7 +33,7 @@ from switchyard.engine import Completion, Engine, GatewayError, RequestContext
 from switchyard.providers import build_providers
 from switchyard.router import available_models
 from switchyard.state import State, build_state
-from switchyard.telemetry import configure_tracing, log_access
+from switchyard.telemetry import configure_tracing, log_access, request_id
 
 
 class ChatRequest(BaseModel):
@@ -270,16 +270,20 @@ class RequestIdMiddleware:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
-        request_id = next(
+        rid = next(
             (v for k, v in scope["headers"] if k == b"x-request-id"), uuid.uuid4().hex.encode()
-        )
+        )[:128]
+        token = request_id.set(rid.decode("latin-1"))
 
         async def send_with_id(message: Message) -> None:
             if message["type"] == "http.response.start":
-                message["headers"] = [*message.get("headers", []), (b"x-request-id", request_id)]
+                message["headers"] = [*message.get("headers", []), (b"x-request-id", rid)]
             await send(message)
 
-        await self.app(scope, receive, send_with_id)
+        try:
+            await self.app(scope, receive, send_with_id)
+        finally:
+            request_id.reset(token)
 
 
 def _completion_headers(c: Completion) -> dict[str, str]:
