@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import pytest
-from conftest import Harness, chat
+from conftest import Harness, chat, make_config
 
 from switchyard.cache import CacheMode
 from switchyard.engine import GatewayError, RequestContext
@@ -225,3 +225,27 @@ async def test_ledger_outage_does_not_fail_the_request(harness: Harness) -> None
     harness.ledger.record = broken  # type: ignore[method-assign]
     result = await harness.engine.complete(chat(), CTX)
     assert result.target == "a/m1"
+
+
+async def test_a_slow_success_cannot_outlive_the_attempt_timeout() -> None:
+    """A provider that answers successfully but too late is cut off at its timeout."""
+    from switchyard.accounting import MemoryLedger
+    from switchyard.cache import MemoryCache
+    from switchyard.engine import Engine
+    from switchyard.providers import MockProvider
+
+    config = make_config(
+        providers={"a": {"kind": "mock", "timeout_s": 0.05}, "b": {"kind": "mock", "timeout_s": 1}},
+        resilience={"request_deadline_s": 5},
+    )
+    slow, fast = MockProvider("a", latency_ms=300), MockProvider("b")
+    engine = Engine(
+        config,
+        {"a": slow, "b": fast},
+        cache=MemoryCache(max_entries=10, ttl_s=10),
+        ledger=MemoryLedger(),
+    )
+    result = await engine.complete(chat(), CTX)
+    assert result.target == "b/m2"
+    assert "timed out after 0.1s" in (result.attempts[0].error or "")
+    assert result.attempts[0].latency_ms < 200

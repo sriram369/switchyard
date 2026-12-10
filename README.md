@@ -28,8 +28,8 @@
 </p>
 
 <p align="center">
-  <strong>0 client errors while the primary model hung for 15 s under load, at 52 ms p50 (1,053 ms without the breaker).</strong><br/>
-  <strong>+0.6 to 2.3 ms p50 overhead · 77% of upstream spend saved by the cache on a Zipf workload.</strong><br/>
+  <strong>0 client errors while the primary model hung for 15 s under load, at 54 ms p50 (1,055 ms without the breaker).</strong><br/>
+  <strong>0 to 2.1 ms p50 overhead · 77% of upstream spend saved by the cache on a Zipf workload.</strong><br/>
   <a href="#benchmarks">Every number, with its raw data and the command that reproduces it →</a>
 </p>
 
@@ -228,8 +228,8 @@ requests, access logs and OpenTelemetry traces for each run are in
 [`bench/results/raw/`](bench/results/raw/), and the [site](https://switchyard-llm.vercel.app) has
 a drill-down page per run.
 
-Measured 2026-12-10 on an Apple M4 (10 cores, 16 GB): overhead and cache at commit `d763529`,
-chaos at `f961191`. The gateway, a mock
+Measured 2026-12-10 on an Apple M4 (10 cores, 16 GB), all suites at commit
+[`a22183e`](https://github.com/sriram369/switchyard/commit/a22183e). The gateway, a mock
 upstream with a fixed 50 ms latency, and the load generator share the machine. Reproduce with
 `make bench`.
 
@@ -237,13 +237,13 @@ upstream with a fixed 50 ms latency, and the load generator share the machine. R
 
 | Concurrency | Direct to upstream | Gateway, memory state | Gateway, Redis + Postgres state |
 |---|---|---|---|
-| 1 | p50 52.4 ms · 19 req/s | p50 54.7 ms · 18 req/s | p50 57.2 ms · 18 req/s |
-| 32 | p50 52.4 ms, p99 61.7 ms · 604 req/s | p50 53.0 ms, p99 66.3 ms · 594 req/s | p50 54.1 ms, p99 79.3 ms · 579 req/s |
-| 128 | p50 51.4 ms, p99 89.7 ms · 2,412 req/s | p50 52.1 ms, p99 75.5 ms · 2,380 req/s | p50 53.7 ms, p99 108.4 ms · 2,243 req/s |
+| 1 | p50 53.1 ms · 19 req/s | p50 55.2 ms · 18 req/s | p50 57.2 ms · 18 req/s |
+| 32 | p50 53.6 ms, p99 56.6 ms · 596 req/s | p50 54.0 ms, p99 63.9 ms · 590 req/s | p50 55.1 ms, p99 66.4 ms · 578 req/s |
+| 128 | p50 52.9 ms, p99 62.9 ms · 2,394 req/s | p50 52.8 ms, p99 64.2 ms · 2,385 req/s | p50 53.2 ms, p99 70.3 ms · 2,336 req/s |
 
-The gateway adds 0.6 to 2.3 ms at p50 with in-memory state and 1.7 to 4.8 ms with shared state.
-At 128 concurrent requests the direct run's p99 came out above the gateway's; p99 at that
-concurrency on one shared machine is noisy, so read that column as a range. Zero errors in every
+The gateway adds 0 to 2.1 ms at p50 with in-memory state and 0.4 to 4.1 ms with shared state,
+and at 128 concurrent requests it keeps 99.6% of the upstream's throughput (97.6% with shared
+state). Zero errors in every
 run. Source: [`overhead.json`](bench/results/overhead.json).
 
 **The bug this benchmark found.** At 128 concurrent requests the first version did **284 req/s
@@ -258,7 +258,7 @@ p99**, against 2,424 req/s for the upstream alone
 
 | Hit rate | Upstream spend saved | Hit latency p50 / p99 | Miss latency p50 / p99 |
 |---|---|---|---|
-| 77.1% | 77.1% | 0.46 ms / 2.15 ms | 51.3 ms / 73.3 ms |
+| 77.1% | 77.1% | 0.51 ms / 2.30 ms | 51.6 ms / 63.0 ms |
 
 Known gap: 1,144 upstream calls for 1,082 distinct prompts, because concurrent identical misses
 both go upstream; there is no request coalescing yet. Source:
@@ -271,9 +271,9 @@ both go upstream; there is no request coalescing yet. Source:
 
 | Outage | Breaker | Client errors | p50 during outage | p99 during outage |
 |---|---|---|---|---|
-| Primary hangs (accepts, never answers) | on | 0 of 1,500 | 52.3 ms | 1,054 ms |
-| Primary hangs | off | 0 of 1,500 | **1,053 ms** | 1,085 ms |
-| Primary process killed | on | 0 of 1,500 | 52.0 ms | 56.3 ms |
+| Primary hangs (accepts, never answers) | on | 0 of 1,500 | 54.5 ms | 1,058 ms |
+| Primary hangs | off | 0 of 1,500 | **1,055 ms** | 1,080 ms |
+| Primary process killed | on | 0 of 1,500 | 54.3 ms | 61.5 ms |
 
 A hung upstream is the worst case: without the breaker, every request waits out a timeout before
 failing over (a timeout is never retried on the same model). With it, only the requests that trip the breaker, and one probe every 5 s,
@@ -291,13 +291,13 @@ answer.
 
 | Policy (58 scored prompts) | Quality: as good as Sonnet | Cost vs always Sonnet |
 |---|---|---|
-| Always Haiku | 93.1% | 4.5% |
-| `auto` | 94.8% | 13.7% |
+| Always Haiku | 94.8% | 4.5% |
+| `auto` | 96.6% | 14.2% |
 | Always Sonnet | 100% | 100% |
 
-The honest reading: Haiku 5.5 matched Sonnet 5.5 on 54 of 58 prompts, and in the 4 it lost the
-judge called both answers correct. Most of the saving comes from defaulting to the cheap model;
-the rule-based router does not yet predict which prompts need Sonnet (precision and recall 25%),
+The honest reading: Haiku 5.5 matched Sonnet 5.5 on 55 of 58 prompts, and in 2 of the 3 it lost
+the judge called both answers correct. Most of the saving comes from defaulting to the cheap model;
+the rule-based router does not yet predict which prompts need Sonnet (precision 25%, recall 33%),
 and a learned router trained on these labels is next
 ([ADR 0004](docs/adr/0004-rule-based-auto-router.md)). Two prompts were excluded for truncated
 answers. Source: [`router.json`](evals/results/router.json); reproduce with `make eval-router`

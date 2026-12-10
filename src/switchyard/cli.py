@@ -60,10 +60,12 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _bundled(template: str) -> Path:
-    """A packaged template as a real file path (installed packages may be zipped)."""
+    """A packaged template as a real file path (installed packages may be zipped). Written into
+    a fresh private directory per run: a fixed path in a shared /tmp could be pre-created as a
+    symlink by another user, or be unwritable because someone else made it first."""
     import tempfile
 
-    target = Path(tempfile.gettempdir()) / f"switchyard-{template}"
+    target = Path(tempfile.mkdtemp(prefix="switchyard-")) / template
     target.write_text(files("switchyard.templates").joinpath(template).read_text())
     return target
 

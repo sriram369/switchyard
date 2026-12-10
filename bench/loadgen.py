@@ -62,8 +62,11 @@ async def _one(
     body: dict[str, Any],
     t0: float,
     rid: str,
+    scheduled: float | None = None,
 ) -> Sample:
-    started = time.perf_counter()
+    # Open loop: latency counts from when the request was due, not when the client got to it,
+    # so a backed-up client can't hide queueing delay (coordinated omission).
+    started = scheduled if scheduled is not None else time.perf_counter()
     try:
         async with client.post(url, json=body, headers={**headers, "x-request-id": rid}) as r:
             await r.read()
@@ -126,12 +129,11 @@ async def run(
         tasks = []
         n = int(rate * duration_s)
         for i in range(n):
-            delay = t0 + i / rate - time.perf_counter()
-            if delay > 0:
-                await asyncio.sleep(delay)
-            tasks.append(
-                asyncio.create_task(_one(client, url, headers, body(i), t0, f"{label}-{i:06d}"))
-            )
+            due = t0 + i / rate
+            # Always yield, even when behind schedule, so started requests keep making progress.
+            await asyncio.sleep(max(0.0, due - time.perf_counter()))
+            rid = f"{label}-{i:06d}"
+            tasks.append(asyncio.create_task(_one(client, url, headers, body(i), t0, rid, due)))
         return list(await asyncio.gather(*tasks))
 
 

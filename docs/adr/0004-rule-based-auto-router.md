@@ -24,13 +24,14 @@ Measured (evals/results/router.json, 58 scored prompts, 2 excluded for truncated
 
 | Policy | Quality (as good as Sonnet) | Cost vs always Sonnet |
 |---|---|---|
-| Always Haiku | 93.1% | 4.5% |
-| Auto (this router) | 94.8% | 13.7% |
+| Always Haiku | 94.8% | 4.5% |
+| Auto (this router) | 96.6% | 14.2% |
 | Always Sonnet | 100% | 100% |
 
 - Most of the saving comes from defaulting to the cheap model: Haiku 5.5 matched Sonnet 5.5 on
-  54 of 58 prompts, and in all 4 losses the judge called both answers correct.
-- The rules do not predict which prompts need Sonnet (precision and recall 25%). We ship them
+  55 of 58 prompts, and in 2 of the 3 losses the judge called both answers correct. An earlier
+  run of the same eval gave 93.1% and 94.8%: the judge varies by a prompt or two between runs.
+- The rules do not predict which prompts need Sonnet (precision 25%, recall 33%). We ship them
   because they are cheap and explainable, and say so. The next step is a learned router trained on
   these outcome labels, validated on a held-out set.
 - The eval found a real deployment hazard: Claude 5.5 models spend `max_tokens` on reasoning

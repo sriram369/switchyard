@@ -1,7 +1,7 @@
 {
   "environment": {
-    "date": "2026-12-10T00:00:23+00:00",
-    "commit": "d763529",
+    "date": "2026-12-10T01:29:04+00:00",
+    "commit": "a22183e",
     "machine": "Apple M4",
     "cpus": 10,
     "memory_gb": 16,
@@ -23,31 +23,31 @@
     "requests": 3856,
     "ok": 3856,
     "error_rate": 0.0,
-    "throughput_rps": 2011.0,
-    "p50_ms": 0.46,
-    "p95_ms": 1.37,
-    "p99_ms": 2.15,
-    "max_ms": 3.99
+    "throughput_rps": 2005.0,
+    "p50_ms": 0.51,
+    "p95_ms": 1.53,
+    "p99_ms": 2.3,
+    "max_ms": 10.83
   },
   "miss": {
     "requests": 1144,
     "ok": 1144,
     "error_rate": 0.0,
-    "throughput_rps": 581.3,
-    "p50_ms": 51.28,
-    "p95_ms": 54.48,
-    "p99_ms": 73.25,
-    "max_ms": 74.86
+    "throughput_rps": 579.3,
+    "p50_ms": 51.58,
+    "p95_ms": 55.28,
+    "p99_ms": 62.96,
+    "max_ms": 67.25
   },
   "overall": {
     "requests": 5000,
     "ok": 5000,
     "error_rate": 0.0,
-    "throughput_rps": 2540.6,
-    "p50_ms": 0.61,
-    "p95_ms": 52.01,
-    "p99_ms": 54.74,
-    "max_ms": 74.86
+    "throughput_rps": 2532.1,
+    "p50_ms": 0.69,
+    "p95_ms": 52.61,
+    "p99_ms": 55.75,
+    "max_ms": 67.25
   },
   "files": {
     "samples": "bench/results/raw/cache-zipf/samples.jsonl.gz",

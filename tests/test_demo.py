@@ -132,9 +132,25 @@ async def test_disallowed_route_and_long_prompt_are_rejected(
         await d.chat(DemoRequest(prompt="x" * 51, route="fast"), ip="1.1.1.1")
 
 
-def test_client_ip_prefers_the_proxy_header() -> None:
-    assert client_ip("203.0.113.9, 10.0.0.1", "10.0.0.1") == "203.0.113.9"
-    assert client_ip(None, "127.0.0.1") == "127.0.0.1"
+def test_client_ip_trusts_the_proxy_header_only_when_configured() -> None:
+    assert client_ip("203.0.113.9, 10.0.0.1", "10.0.0.1", trust_forwarded=True) == "203.0.113.9"
+    assert client_ip(None, "127.0.0.1", trust_forwarded=True) == "127.0.0.1"
+    # Untrusted: a caller rotating the header can't dodge the per-IP limit.
+    assert client_ip("203.0.113.9", "198.51.100.7", trust_forwarded=False) == "198.51.100.7"
+
+
+async def test_spoofed_forwarded_for_does_not_reset_the_ip_limit(
+    client: httpx.AsyncClient,
+) -> None:
+    codes = []
+    for i in range(4):
+        response = await client.post(
+            "/demo/chat",
+            json={"prompt": f"q{i}", "route": "fast"},
+            headers={"x-forwarded-for": f"203.0.113.{i}"},
+        )
+        codes.append(response.status_code)
+    assert codes == [200, 200, 200, 429]  # per_ip_per_minute is 3, keyed on the real peer.
 
 
 def test_demo_routes_are_validated() -> None:

@@ -106,3 +106,9 @@ def test_serve_mock_uses_the_bundled_config_without_a_file(
     assert config.auth.required is False
     assert set(config.routes) == {"fast", "smart"}
     assert started["port"] == 9999
+    # A fresh private directory per run, never a fixed shared path.
+    path = Path(os.environ["SWITCHYARD_CONFIG"])
+    assert path.parent.name.startswith("switchyard-")
+    assert oct(path.parent.stat().st_mode & 0o777) == "0o700"
+    assert main(["serve", "--mock", "--port", "9999"]) == 0
+    assert Path(os.environ["SWITCHYARD_CONFIG"]).parent != path.parent

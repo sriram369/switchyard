@@ -27,7 +27,7 @@ classifiers = [
 dependencies = [
   "fastapi>=0.115",
   "uvicorn[standard]>=0.30",
-  "aiohttp>=3.10",
+  "aiohttp>=3.11",  # Session-level proxy= needs 3.11.
   "pydantic>=2.8",
   "pyyaml>=6.0",
   "redis>=5.0",

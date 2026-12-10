@@ -52,6 +52,7 @@ MAX_TOKENS = 2000
 # At 600 tokens a first run truncated or emptied 25 of 60 answers. Low effort keeps the
 # comparison about the answer, and truncated rows are excluded and counted, never scored.
 REASONING = {"effort": "low"}
+JUDGE_MODEL = "openai/gpt-4.1"  # Must match the judge route in evals/gateway.yaml.
 SEED = 20261209
 
 JUDGE_PROMPT = """You are grading two answers to the same request. Judge correctness first, then \
@@ -213,8 +214,11 @@ def summarize(all_rows: list[dict[str, Any]]) -> dict[str, Any]:
         },
         "policies": policies,
         "by_category": by_category,
+        # Everything the eval paid for, including the model calls of excluded prompts.
         "eval_cost_usd": round(
-            cost_fast + cost_smart + sum(r["judge"]["cost_usd"] for r in rows), 4
+            sum(r["fast"]["cost_usd"] + r["smart"]["cost_usd"] for r in all_rows)
+            + sum(r["judge"]["cost_usd"] for r in rows),
+            4,
         ),
     }
 
@@ -248,7 +252,10 @@ async def main_async(key: str) -> None:
         "models": {
             "fast": rows[0]["fast"]["target"],
             "smart": rows[0]["smart"]["target"],
-            "judge": rows[0]["judge"]["target"],
+            # The first prompt may be excluded (no judge call), so look for a judged row.
+            "judge": next(
+                (r["judge"]["target"] for r in rows if r["judge"]), f"openrouter/{JUDGE_MODEL}"
+            ),
         },
         "threshold": threshold,
         "max_tokens": MAX_TOKENS,

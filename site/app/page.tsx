@@ -207,11 +207,16 @@ export default function Home() {
         </div>
         {method && (
           <p className="mt-5 text-[12.5px] leading-5 text-muted">
-            Measured {date(method.date)} on an {method.machine} ({method.cpus} CPUs), commit{" "}
-            <a className="font-mono underline decoration-line-strong underline-offset-2 hover:text-ink" href={`${GITHUB}/commit/${method.commit}`}>
-              {method.commit}
-            </a>
-            , Python {method.python}
+            Measured on an {method.machine} ({method.cpus} CPUs), Python {method.python}:{" "}
+            {method.suites.map((s, i) => (
+              <span key={s.suite}>
+                {i > 0 && "; "}
+                {s.suite.toLowerCase()} {date(s.date)} at commit{" "}
+                <a className="font-mono underline decoration-line-strong underline-offset-2 hover:text-ink" href={`${GITHUB}/commit/${s.commit}`}>
+                  {s.commit}
+                </a>
+              </span>
+            ))}
             {method.upstreamLatencyMs != null && <>, against a mock OpenAI-compatible upstream that answers in {method.upstreamLatencyMs} ms</>}
             . The {method.note}, so absolute throughput is a floor. Raw files:{" "}
             {method.rawFiles.map((f, i) => (

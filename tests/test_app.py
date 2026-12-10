@@ -127,6 +127,24 @@ async def test_client_daily_budget(client: httpx.AsyncClient) -> None:
     assert over.json()["error"]["code"] == "client_budget_exhausted"
 
 
+async def test_a_failed_budget_write_still_returns_the_completion(
+    client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from switchyard.limits import MemoryCounters
+
+    real_add = MemoryCounters.add
+
+    async def spend_write_fails(self: MemoryCounters, key: str, amount: float, ttl: int) -> float:
+        if ":spend:" in key:  # Only the post-completion budget write fails.
+            raise ConnectionError("redis down")
+        return await real_add(self, key, amount, ttl)
+
+    monkeypatch.setattr(MemoryCounters, "add", spend_write_fails)
+    bob = {"Authorization": f"Bearer {BOB}"}
+    response = await client.post("/v1/chat/completions", json=chat(), headers=bob)
+    assert response.status_code == 200
+
+
 async def test_unknown_fields_pass_through(client: httpx.AsyncClient, harness: Harness) -> None:
     body = chat(tool_choice="required", response_format={"type": "json_object"}, top_p=0.5)
     response = await client.post("/v1/chat/completions", json=body, headers=AUTH)

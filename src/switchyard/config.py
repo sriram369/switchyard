@@ -118,6 +118,10 @@ class DemoConfig(_Strict):
     global_per_minute: int = Field(default=120, gt=0)
     daily_budget_usd: float = Field(default=1.0, gt=0)
     allowed_origins: tuple[str, ...] = ()
+    # Use the first X-Forwarded-For entry as the client IP. Only safe behind a proxy that sets it
+    # and discards client-sent values (Vercel does); otherwise anyone can rotate the header to
+    # dodge the per-IP limit, so the default is the TCP peer address.
+    trust_forwarded_for: bool = False
     # Merged into every demo request, e.g. {"reasoning": {"effort": "low"}} so a reasoning model
     # doesn't spend the small max_tokens budget thinking and return an empty reply.
     extra_params: dict[str, Any] = Field(default_factory=dict)

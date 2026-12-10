@@ -6,8 +6,8 @@ Apple M4 laptop, 2026-12-09:
 
 | File | Upstream client | Throughput | p50 | p99 |
 |---|---|---|---|---|
-| `httpx-c128.oha.json` | httpx (commit `2f0e3aa`) | 284 req/s | 163 ms | 2,848 ms |
-| `aiohttp-c128.oha.json` | aiohttp (commit `7c153a5` and later) | 2,429 req/s | 52 ms | 63 ms |
+| `httpx-c128.oha.json` | httpx (as merged in #1, `29ecf6a`) | 284 req/s | 163 ms | 2,848 ms |
+| `aiohttp-c128.oha.json` | aiohttp (from #2, `4c5c86b`, on) | 2,429 req/s | 52 ms | 63 ms |
 
 The same mock upstream served 2,424 req/s directly under the same load.
 
@@ -21,4 +21,4 @@ oha -z 25s -c 128 -m POST -H 'content-type: application/json' \
   http://127.0.0.1:8190/v1/chat/completions
 ```
 
-For the "before" run, check out `2f0e3aa` (the last commit with the httpx provider) and repeat.
+For the "before" run, check out `29ecf6a` (the last commit on `main` with the httpx provider) and repeat.

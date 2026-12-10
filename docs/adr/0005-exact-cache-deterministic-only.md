@@ -18,7 +18,7 @@ the cost it would have had, so savings are measured, not claimed.
 ## Consequences
 
 - Measured on 5,000 requests with prompts drawn Zipf(s=1) from 2,000 templates: 77.1% hit rate,
-  77.1% of upstream spend saved, hit p50 0.46 ms vs miss p50 51 ms (bench/results/cache.json).
+  77.1% of upstream spend saved, hit p50 0.51 ms vs miss p50 52 ms (bench/results/cache.json).
 - No request coalescing: 1,144 upstream calls for 1,082 distinct prompts, because concurrent
   identical misses both go upstream. A singleflight lock in Redis would remove those 62 calls.
 - The hit rate depends entirely on the workload; the benchmark states its workload next to the
