@@ -19,17 +19,19 @@ const TABS: { id: TabId; label: string; lang: string; code: string; note: string
     label: "Try it",
     lang: "bash",
     code: [
-      "uvx --from llm-switchyard switchyard serve --mock",
-      `curl -s localhost:8080/v1/chat/completions -H 'content-type: application/json' -d '{"model":"fast","temperature":0,"messages":[{"role":"user","content":"hi"}]}' -D - -o /dev/null | grep -i x-switchyard`,
+      "uvx --from git+https://github.com/sriram369/switchyard switchyard serve --mock &",
+      "until curl -sf localhost:8080/healthz >/dev/null; do sleep 1; done",
+      `for i in 1 2; do curl -s localhost:8080/v1/chat/completions -H 'content-type: application/json' -d '{"model":"fast","temperature":0,"messages":[{"role":"user","content":"hi"}]}' -D - -o /dev/null | grep -iE 'x-switchyard-(target|cache|cost-usd)'; done`,
+      "kill %1",
     ].join("\n"),
-    note: "Starts a gateway with mock upstreams: no key, no spend. Run the curl twice; the second is a cache hit at $0.",
+    note: "Paste it whole: it starts a gateway with mock upstreams in the background (no key, no spend), sends the same request twice (a miss, then a cache hit at $0) and stops it.",
   },
   {
     id: "hosted",
     label: "Hosted demo",
     lang: "bash",
     code: `curl -s ${GATEWAY}/demo/chat -H 'content-type: application/json' -d '{"prompt":"Say hi in five words","route":"auto"}'`,
-    note: "The live gateway: real models, rate-limited, capped at $1 a day.",
+    note: "The live gateway: real models, rate-limited and spend-capped.",
   },
   {
     id: "app",
