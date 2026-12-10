@@ -20,7 +20,9 @@ inside the running event loop. httpx stays a dev dependency for tests and toolin
 ## Consequences
 
 - Same benchmark after the change: **2,406 req/s, p50 51 ms, p99 80 ms**, within 1% of the
-  upstream's own ceiling, with zero errors across 12,000 requests.
+  upstream's own ceiling, with zero errors across 12,000 requests. A later 25-second oha run
+  measured 2,429 req/s, p50 52 ms, p99 63 ms. Raw oha output for both clients:
+  [bench/results/adr-0003](../../bench/results/adr-0003/).
 - Provider tests now run against a real local aiohttp server instead of httpx's mock transport,
   which makes them integration tests.
 - The session is bound to its event loop; serverless runtimes that create a loop per request
