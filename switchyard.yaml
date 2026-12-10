@@ -10,7 +10,7 @@ providers:
     kind: openai
     base_url: https://openrouter.ai/api/v1
     api_key_env: OPENROUTER_API_KEY
-    timeout_s: 45
+    timeout_s: 25
 
 routes:
   fast:

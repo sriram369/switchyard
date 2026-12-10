@@ -11,6 +11,7 @@ from switchyard.config import GatewayConfig
 from switchyard.engine import Engine
 from switchyard.providers.base import (
     ChatResult,
+    Disposition,
     ProviderError,
     Usage,
     classify_status,
@@ -49,7 +50,7 @@ class ScriptedProvider:
         step = self.scripts.get(model, deque()).popleft() if self.scripts.get(model) else None
         if step == "timeout":
             raise ProviderError(
-                f"{self.name}: timeout", status=None, disposition=classify_status(504)
+                f"{self.name}: timeout", status=None, disposition=Disposition.FAILOVER
             )
         if isinstance(step, int):
             raise ProviderError(

@@ -46,6 +46,14 @@ def test_auto_is_a_reserved_route_name() -> None:
         make_config(routes={"auto": {"targets": [target]}}, auto=None)
 
 
+def test_timeout_must_leave_room_to_fail_over() -> None:
+    with pytest.raises(ValidationError, match="under half"):
+        make_config(
+            providers={"a": {"kind": "mock", "timeout_s": 30}, "b": {"kind": "mock"}},
+            resilience={"request_deadline_s": 60},
+        )
+
+
 def test_typos_in_config_are_errors() -> None:
     with pytest.raises(ValidationError):
         make_config(cache={"enabeld": True})

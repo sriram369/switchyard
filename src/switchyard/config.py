@@ -23,7 +23,7 @@ class ProviderConfig(_Strict):
     kind: Literal["openai", "mock"]
     base_url: str | None = None
     api_key_env: str | None = None
-    timeout_s: float = Field(default=30.0, gt=0)
+    timeout_s: float = Field(default=20.0, gt=0)
     # Mock-only knobs, used by tests and local demos.
     latency_ms: float = Field(default=0.0, ge=0)
     failure_rate: float = Field(default=0.0, ge=0, le=1)
@@ -132,6 +132,15 @@ class GatewayConfig(_Strict):
             for target in route.targets:
                 if target.provider not in self.providers:
                     raise ValueError(f"route {name!r} uses unknown provider {target.provider!r}")
+        deadline = self.resilience.request_deadline_s
+        for name, provider in self.providers.items():
+            # A timed-out attempt fails over, so the deadline must leave room for at least one
+            # more target after a full timeout.
+            if provider.timeout_s >= deadline / 2:
+                raise ValueError(
+                    f"provider {name!r} timeout_s {provider.timeout_s:g} must be under half of "
+                    f"resilience.request_deadline_s ({deadline:g}) so a timeout can fail over"
+                )
         for name in self.demo.routes if self.demo.enabled else ():
             if name == "auto" and self.auto is None:
                 raise ValueError('demo allows "auto" but auto routing is not configured')

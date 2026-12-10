@@ -15,7 +15,7 @@ providers:
     kind: openai
     base_url: https://openrouter.ai/api/v1
     api_key_env: OPENROUTER_API_KEY
-    timeout_s: 20
+    timeout_s: 10
 
 routes:
   fast:
@@ -38,7 +38,7 @@ resilience:
   backoff_max_s: 1.0
   breaker_failure_threshold: 5
   breaker_reset_s: 30
-  request_deadline_s: 25
+  request_deadline_s: 28
 
 demo:
   enabled: true

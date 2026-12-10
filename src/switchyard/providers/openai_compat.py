@@ -55,7 +55,9 @@ class OpenAICompatProvider:
             raise ProviderError(
                 f"{self.name}: timed out after {timeout_s:.1f}s",
                 status=None,
-                disposition=Disposition.RETRY,
+                # A hung upstream will likely hang again; retrying it would spend the request's
+                # deadline before any fallback is tried. Move on (ADR 0001).
+                disposition=Disposition.FAILOVER,
             ) from exc
         except aiohttp.ClientError as exc:
             raise ProviderError(
