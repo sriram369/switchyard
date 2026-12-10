@@ -42,10 +42,22 @@ type Reply = {
   cost_source: "provider" | "price_table" | "cache";
   latency_ms: number;
   budget: { spent_today_usd: number; cap_usd: number; requests_left_this_minute: number };
+  /** Which serverless instance answered, and whether its state is shared or in memory. */
+  instance?: string;
+  state?: "memory" | "shared";
 };
 type Failure = { kind: "offline" } | { kind: "error"; status: number; code: string; message: string; attempts: Attempt[] };
 type Run = { id: number; prompt: string; options: string; result: Reply };
-type Stats = { requests_today: number; cache_hits_today: number; spent_today_usd: number; cap_usd: number };
+type Stats = {
+  requests_today: number;
+  cache_hits_today: number;
+  spent_today_usd: number;
+  cap_usd: number;
+  routes?: Route[];
+  instance?: string;
+  state?: "memory" | "shared";
+};
+const ALL_ROUTES: Route[] = ["auto", "fast", "smart"];
 
 const EXAMPLES: { label: string; prompt: string }[] = [
   { label: "Classify a ticket", prompt: "Classify this support ticket as billing, bug or feature request: \"I was charged twice this month.\"" },
@@ -215,11 +227,7 @@ export function LiveDemo() {
               aria-labelledby="route-label"
               value={route}
               onChange={setRoute}
-              options={[
-                { value: "auto", label: "auto" },
-                { value: "fast", label: "fast" },
-                { value: "smart", label: "smart" },
-              ]}
+              options={(stats?.routes ?? ALL_ROUTES).map((v) => ({ value: v, label: v }))}
             />
           </div>
           <div className="space-y-3">
@@ -240,7 +248,7 @@ export function LiveDemo() {
         <div className="flex flex-col-reverse gap-3 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-[12.5px] text-muted" aria-live="polite">
             {stats
-              ? `Today: ${plural(stats.requests_today, "request")}, ${plural(stats.cache_hits_today, "cache hit")}, ${usd(stats.spent_today_usd)} of a ${usd(stats.cap_usd)} daily cap.`
+              ? `${stats.state === "memory" ? "This instance today" : "Today"}: ${plural(stats.requests_today, "request")}, ${plural(stats.cache_hits_today, "cache hit")}, ${usd(stats.spent_today_usd)} of a ${usd(stats.cap_usd)} daily cap.`
               : "Every response shows its route, attempts, cache status, cost and latency."}
           </p>
           <Button
@@ -402,6 +410,12 @@ function ResultView({ run, reduce, pending }: { run: Run; reduce: boolean; pendi
       </div>
       <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11.5px] text-muted">
         <span>cost source: {r.cost_source}</span>
+        {r.instance && (
+          <span>
+            instance {r.instance}
+            {r.state === "memory" ? " (in-memory state)" : ""}
+          </span>
+        )}
         <span>
           spent today: {usd(r.budget.spent_today_usd)} of {usd(r.budget.cap_usd)}
         </span>

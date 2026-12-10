@@ -191,6 +191,18 @@ export default function Home() {
         <div className="mt-10">
           <LiveDemo />
         </div>
+        <p className="mt-5 text-[12.5px] leading-5 text-muted">
+          This gateway runs on serverless instances with in-memory state, so a cache hit lands only on the instance
+          that stored the answer, and each response names its instance. Limits and the daily cap are per instance too.
+          The benchmarks below measure the shared Redis and Postgres setup.{" "}
+          <a
+            className="underline decoration-line-strong underline-offset-2 hover:text-ink"
+            href={`${GITHUB}/blob/main/DESIGN.md#52-the-hosted-demo-runs-without-shared-state`}
+          >
+            What changes and why
+          </a>
+          .
+        </p>
       </Section>
 
       {/* Benchmarks */}
