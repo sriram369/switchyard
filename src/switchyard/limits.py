@@ -7,12 +7,15 @@ counts are shared by every instance, which is what makes a limit a limit on serv
 from __future__ import annotations
 
 import datetime as dt
+import logging
 import time
 from collections.abc import Callable
 from typing import Any, Protocol
 
 from switchyard.config import ClientLimit
 from switchyard.engine import GatewayError
+
+log = logging.getLogger("switchyard.limits")
 
 
 class Counters(Protocol):
@@ -106,7 +109,12 @@ class ClientLimiter:
                 )
 
     async def charge(self, client: str | None, cost_usd: float) -> None:
+        """Record spend after a completion. Never raises: the completion is already paid for, and
+        failing the response would make the client retry and pay again."""
         limit = self._limits.get(client or "")
         if limit is None or limit.daily_budget_usd is None or cost_usd <= 0:
             return
-        await self._counters.add(f"{client}:spend:{self._day()}", cost_usd, 2 * 86400)
+        try:
+            await self._counters.add(f"{client}:spend:{self._day()}", cost_usd, 2 * 86400)
+        except Exception:
+            log.exception("could not record $%.6f of spend for %s", cost_usd, client)
