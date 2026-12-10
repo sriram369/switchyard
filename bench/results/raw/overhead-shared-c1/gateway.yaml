@@ -1,0 +1,33 @@
+auth:
+  required: true
+providers:
+  primary:
+    kind: openai
+    base_url: http://127.0.0.1:9101/v1
+    timeout_s: 1.0
+  secondary:
+    kind: openai
+    base_url: http://127.0.0.1:9102/v1
+    timeout_s: 1.0
+routes:
+  fast:
+    targets:
+    - provider: primary
+      model: small-a
+      input_per_mtok: 0.1
+      output_per_mtok: 0.5
+    - provider: secondary
+      model: small-b
+      input_per_mtok: 0.1
+      output_per_mtok: 0.5
+cache:
+  enabled: true
+  ttl_s: 3600
+  max_entries: 100000
+resilience:
+  attempts_per_target: 2
+  backoff_base_s: 0.05
+  backoff_max_s: 0.5
+  breaker_failure_threshold: 5
+  breaker_reset_s: 5
+  request_deadline_s: 10

@@ -1,0 +1,2820 @@
+{
+  "environment": {
+    "date": "2026-12-10T00:00:23+00:00",
+    "commit": "d763529",
+    "machine": "Apple M4",
+    "cpus": 10,
+    "memory_gb": 16,
+    "os": "Darwin 27.0.0",
+    "python": "3.12.12",
+    "note": "gateway, mock upstream and load generator on the same machine"
+  },
+  "upstream_latency_ms": 50.0,
+  "gateway_config": {
+    "auth": {
+      "required": true
+    },
+    "providers": {
+      "primary": {
+        "kind": "openai",
+        "base_url": "http://127.0.0.1:9101/v1",
+        "timeout_s": 1.0
+      },
+      "secondary": {
+        "kind": "openai",
+        "base_url": "http://127.0.0.1:9102/v1",
+        "timeout_s": 1.0
+      }
+    },
+    "routes": {
+      "fast": {
+        "targets": [
+          {
+            "provider": "primary",
+            "model": "small-a",
+            "input_per_mtok": 0.1,
+            "output_per_mtok": 0.5
+          },
+          {
+            "provider": "secondary",
+            "model": "small-b",
+            "input_per_mtok": 0.1,
+            "output_per_mtok": 0.5
+          }
+        ]
+      }
+    },
+    "cache": {
+      "enabled": true,
+      "ttl_s": 3600,
+      "max_entries": 100000
+    },
+    "resilience": {
+      "attempts_per_target": 2,
+      "backoff_base_s": 0.05,
+      "backoff_max_s": 0.5,
+      "breaker_failure_threshold": 5,
+      "breaker_reset_s": 5,
+      "request_deadline_s": 10
+    }
+  },
+  "runs": [
+    {
+      "id": "chaos-hang-breaker",
+      "shape": "hang",
+      "breaker": true,
+      "rate_rps": 100.0,
+      "command": "make bench-chaos  # run chaos-hang-breaker",
+      "events": [
+        {
+          "t": 10.0,
+          "event": "primary hangs"
+        },
+        {
+          "t": 25.0,
+          "event": "primary recovers"
+        }
+      ],
+      "phases": {
+        "before": {
+          "requests": 1000,
+          "ok": 1000,
+          "error_rate": 0.0,
+          "throughput_rps": 100.0,
+          "p50_ms": 54.1,
+          "p95_ms": 56.19,
+          "p99_ms": 63.45,
+          "max_ms": 101.93
+        },
+        "outage": {
+          "requests": 1500,
+          "ok": 1500,
+          "error_rate": 0.0,
+          "throughput_rps": 100.0,
+          "p50_ms": 54.14,
+          "p95_ms": 1072.0,
+          "p99_ms": 1100.67,
+          "max_ms": 1138.83
+        },
+        "after": {
+          "requests": 1500,
+          "ok": 1500,
+          "error_rate": 0.0,
+          "throughput_rps": 100.0,
+          "p50_ms": 54.16,
+          "p95_ms": 56.7,
+          "p99_ms": 61.11,
+          "max_ms": 94.27
+        }
+      },
+      "overall": {
+        "requests": 4000,
+        "ok": 4000,
+        "error_rate": 0.0,
+        "throughput_rps": 99.9,
+        "p50_ms": 54.14,
+        "p95_ms": 58.74,
+        "p99_ms": 1087.3,
+        "max_ms": 1138.83
+      },
+      "timeline": [
+        {
+          "t": 0.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 53.8,
+          "p99_ms": 57.0,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 1.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 54.3,
+          "p99_ms": 64.9,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 2.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 54.3,
+          "p99_ms": 57.8,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 3.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 54.0,
+          "p99_ms": 65.2,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 4.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 54.3,
+          "p99_ms": 61.3,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 5.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 54.1,
+          "p99_ms": 62.5,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 6.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 54.1,
+          "p99_ms": 62.4,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 7.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 53.9,
+          "p99_ms": 56.9,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 8.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 54.0,
+          "p99_ms": 61.9,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 9.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 53.9,
+          "p99_ms": 101.9,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 10.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 1081.0,
+          "p99_ms": 1138.8,
+          "targets": {
+            "primary/small-a": 2,
+            "secondary/small-b": 98
+          }
+        },
+        {
+          "t": 11.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 53.3,
+          "p99_ms": 1091.6,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 12.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 54.4,
+          "p99_ms": 64.0,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 13.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 54.0,
+          "p99_ms": 92.4,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 14.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 53.9,
+          "p99_ms": 59.5,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 15.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 54.3,
+          "p99_ms": 61.6,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 16.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 54.3,
+          "p99_ms": 61.3,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 17.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 54.4,
+          "p99_ms": 1099.1,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 18.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 53.2,
+          "p99_ms": 59.8,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 19.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 53.9,
+          "p99_ms": 65.0,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 20.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 52.1,
+          "p99_ms": 60.3,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 21.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 54.1,
+          "p99_ms": 62.9,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 22.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 54.5,
+          "p99_ms": 56.6,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 23.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 53.9,
+          "p99_ms": 1066.0,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 24.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 53.7,
+          "p99_ms": 60.8,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 25.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 54.2,
+          "p99_ms": 60.7,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 26.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 54.3,
+          "p99_ms": 61.4,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 27.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 54.3,
+          "p99_ms": 59.4,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 28.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 54.1,
+          "p99_ms": 56.9,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 29.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 54.6,
+          "p99_ms": 60.1,
+          "targets": {
+            "secondary/small-b": 13,
+            "primary/small-a": 87
+          }
+        },
+        {
+          "t": 30.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 53.9,
+          "p99_ms": 60.0,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 31.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 54.4,
+          "p99_ms": 61.1,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 32.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 54.1,
+          "p99_ms": 94.3,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 33.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 53.8,
+          "p99_ms": 57.7,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 34.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 54.2,
+          "p99_ms": 62.3,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 35.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 53.8,
+          "p99_ms": 61.3,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 36.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 54.5,
+          "p99_ms": 61.1,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 37.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 54.3,
+          "p99_ms": 60.8,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 38.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 54.0,
+          "p99_ms": 63.9,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 39.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 53.9,
+          "p99_ms": 66.0,
+          "targets": {
+            "primary/small-a": 100
+          }
+        }
+      ],
+      "examples": [
+        {
+          "label": "Healthy: served by the primary on the first attempt",
+          "sample": {
+            "start_s": 3.8875004975125194e-05,
+            "latency_ms": 53.388416999951005,
+            "status": 200,
+            "request_id": "chaos-hang-breaker-000000",
+            "target": "primary/small-a",
+            "cache": "skip",
+            "prompt": "request 0: summarize the quarterly report in one line"
+          },
+          "access_log": {
+            "request_id": "chaos-hang-breaker-000000",
+            "kind": "chat",
+            "status": 200,
+            "client": "bench",
+            "feature": "default",
+            "route": "fast",
+            "reason": "requested",
+            "target": "primary/small-a",
+            "cache": "skip",
+            "attempts": "primary/small-a=ok",
+            "cost_usd": 6.56e-05,
+            "latency_ms": 51.7
+          },
+          "spans": [
+            {
+              "trace_id": "dc6d3ac2427883d023defcb3a3de9caf",
+              "span_id": "95866a94a469c004",
+              "parent_id": null,
+              "name": "POST /v1/chat/completions",
+              "start_ns": 1796861011181401000,
+              "duration_ms": 52.231,
+              "status": "UNSET",
+              "attributes": {
+                "server.address": "127.0.0.1",
+                "server.port": 8190,
+                "url.path": "/v1/chat/completions",
+                "url.scheme": "http",
+                "http.request.method": "POST",
+                "network.protocol.version": "1.1",
+                "http.route": "/v1/chat/completions",
+                "http.response.status_code": 200
+              },
+              "offset_ms": 0.0
+            },
+            {
+              "trace_id": "dc6d3ac2427883d023defcb3a3de9caf",
+              "span_id": "6b8d789c75eaeb14",
+              "parent_id": "95866a94a469c004",
+              "name": "fastapi.dependencies",
+              "start_ns": 1796861011181590000,
+              "duration_ms": 0.07,
+              "status": "UNSET",
+              "attributes": {
+                "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
+              },
+              "offset_ms": 0.189
+            },
+            {
+              "trace_id": "dc6d3ac2427883d023defcb3a3de9caf",
+              "span_id": "289ad50040411891",
+              "parent_id": "95866a94a469c004",
+              "name": "fastapi.endpoint",
+              "start_ns": 1796861011181678000,
+              "duration_ms": 51.862,
+              "status": "UNSET",
+              "attributes": {
+                "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
+              },
+              "offset_ms": 0.277
+            },
+            {
+              "trace_id": "dc6d3ac2427883d023defcb3a3de9caf",
+              "span_id": "38c9025f3a714601",
+              "parent_id": "289ad50040411891",
+              "name": "switchyard.chat_completion",
+              "start_ns": 1796861011181759000,
+              "duration_ms": 51.681,
+              "status": "UNSET",
+              "attributes": {
+                "switchyard.request_id": "chaos-hang-breaker-000000",
+                "switchyard.client": "bench",
+                "switchyard.feature": "default",
+                "switchyard.route": "fast",
+                "switchyard.route_reason": "requested",
+                "switchyard.target": "primary/small-a",
+                "switchyard.cache": "skip",
+                "switchyard.cost_usd": 6.56e-05,
+                "switchyard.attempts": 1
+              },
+              "offset_ms": 0.358
+            },
+            {
+              "trace_id": "dc6d3ac2427883d023defcb3a3de9caf",
+              "span_id": "ed029ddb622edecc",
+              "parent_id": "38c9025f3a714601",
+              "name": "switchyard.upstream_attempt",
+              "start_ns": 1796861011181788000,
+              "duration_ms": 51.613,
+              "status": "UNSET",
+              "attributes": {
+                "switchyard.target": "primary/small-a",
+                "switchyard.attempt": 0,
+                "switchyard.fault_injected": false,
+                "switchyard.outcome": "ok",
+                "gen_ai.usage.input_tokens": 56,
+                "gen_ai.usage.output_tokens": 120
+              },
+              "offset_ms": 0.387
+            }
+          ]
+        },
+        {
+          "label": "Outage, circuit still closed: retried, then failed over",
+          "sample": {
+            "start_s": 10.053152958018472,
+            "latency_ms": 1084.2685839743353,
+            "status": 200,
+            "request_id": "chaos-hang-breaker-001002",
+            "target": "secondary/small-b",
+            "cache": "skip",
+            "prompt": "request 1002: summarize the quarterly report in one line"
+          },
+          "access_log": {
+            "request_id": "chaos-hang-breaker-001002",
+            "kind": "chat",
+            "status": 200,
+            "client": "bench",
+            "feature": "default",
+            "route": "fast",
+            "reason": "requested",
+            "target": "secondary/small-b",
+            "cache": "skip",
+            "attempts": "primary/small-a=error, primary/small-a=circuit_open, secondary/small-b=ok",
+            "cost_usd": 6.56e-05,
+            "latency_ms": 1083.2
+          },
+          "spans": [
+            {
+              "trace_id": "e8e41aae1d24eb39205eb831c91783b9",
+              "span_id": "6b7dc68ea196361f",
+              "parent_id": null,
+              "name": "POST /v1/chat/completions",
+              "start_ns": 1796861021234143000,
+              "duration_ms": 1083.541,
+              "status": "UNSET",
+              "attributes": {
+                "server.address": "127.0.0.1",
+                "server.port": 8190,
+                "url.path": "/v1/chat/completions",
+                "url.scheme": "http",
+                "http.request.method": "POST",
+                "network.protocol.version": "1.1",
+                "http.route": "/v1/chat/completions",
+                "http.response.status_code": 200
+              },
+              "offset_ms": 0.0
+            },
+            {
+              "trace_id": "e8e41aae1d24eb39205eb831c91783b9",
+              "span_id": "3a8d801de617ad72",
+              "parent_id": "6b7dc68ea196361f",
+              "name": "fastapi.dependencies",
+              "start_ns": 1796861021234202000,
+              "duration_ms": 0.061,
+              "status": "UNSET",
+              "attributes": {
+                "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
+              },
+              "offset_ms": 0.059
+            },
+            {
+              "trace_id": "e8e41aae1d24eb39205eb831c91783b9",
+              "span_id": "17cf81eba2ded5a7",
+              "parent_id": "6b7dc68ea196361f",
+              "name": "fastapi.endpoint",
+              "start_ns": 1796861021234289000,
+              "duration_ms": 1083.306,
+              "status": "UNSET",
+              "attributes": {
+                "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
+              },
+              "offset_ms": 0.146
+            },
+            {
+              "trace_id": "e8e41aae1d24eb39205eb831c91783b9",
+              "span_id": "0c18860017db692f",
+              "parent_id": "17cf81eba2ded5a7",
+              "name": "switchyard.chat_completion",
+              "start_ns": 1796861021234329000,
+              "duration_ms": 1083.194,
+              "status": "UNSET",
+              "attributes": {
+                "switchyard.request_id": "chaos-hang-breaker-001002",
+                "switchyard.client": "bench",
+                "switchyard.feature": "default",
+                "switchyard.route": "fast",
+                "switchyard.route_reason": "requested",
+                "switchyard.target": "secondary/small-b",
+                "switchyard.cache": "skip",
+                "switchyard.cost_usd": 6.56e-05,
+                "switchyard.attempts": 3
+              },
+              "offset_ms": 0.186
+            },
+            {
+              "trace_id": "e8e41aae1d24eb39205eb831c91783b9",
+              "span_id": "e49c8c9dd9028d2e",
+              "parent_id": "0c18860017db692f",
+              "name": "switchyard.upstream_attempt",
+              "start_ns": 1796861021234355000,
+              "duration_ms": 1007.821,
+              "status": "ERROR",
+              "attributes": {
+                "switchyard.target": "primary/small-a",
+                "switchyard.attempt": 0,
+                "switchyard.fault_injected": false,
+                "switchyard.outcome": "error",
+                "switchyard.disposition": "retry"
+              },
+              "offset_ms": 0.212
+            },
+            {
+              "trace_id": "e8e41aae1d24eb39205eb831c91783b9",
+              "span_id": "6dc9ce4e145d5667",
+              "parent_id": "0c18860017db692f",
+              "name": "switchyard.upstream_attempt",
+              "start_ns": 1796861022265191000,
+              "duration_ms": 52.301,
+              "status": "UNSET",
+              "attributes": {
+                "switchyard.target": "secondary/small-b",
+                "switchyard.attempt": 0,
+                "switchyard.fault_injected": false,
+                "switchyard.outcome": "ok",
+                "gen_ai.usage.input_tokens": 56,
+                "gen_ai.usage.output_tokens": 120
+              },
+              "offset_ms": 1031.048
+            }
+          ]
+        },
+        {
+          "label": "Outage, circuit open: primary skipped without waiting",
+          "sample": {
+            "start_s": 10.053152958018472,
+            "latency_ms": 1084.2685839743353,
+            "status": 200,
+            "request_id": "chaos-hang-breaker-001002",
+            "target": "secondary/small-b",
+            "cache": "skip",
+            "prompt": "request 1002: summarize the quarterly report in one line"
+          },
+          "access_log": {
+            "request_id": "chaos-hang-breaker-001002",
+            "kind": "chat",
+            "status": 200,
+            "client": "bench",
+            "feature": "default",
+            "route": "fast",
+            "reason": "requested",
+            "target": "secondary/small-b",
+            "cache": "skip",
+            "attempts": "primary/small-a=error, primary/small-a=circuit_open, secondary/small-b=ok",
+            "cost_usd": 6.56e-05,
+            "latency_ms": 1083.2
+          },
+          "spans": [
+            {
+              "trace_id": "e8e41aae1d24eb39205eb831c91783b9",
+              "span_id": "6b7dc68ea196361f",
+              "parent_id": null,
+              "name": "POST /v1/chat/completions",
+              "start_ns": 1796861021234143000,
+              "duration_ms": 1083.541,
+              "status": "UNSET",
+              "attributes": {
+                "server.address": "127.0.0.1",
+                "server.port": 8190,
+                "url.path": "/v1/chat/completions",
+                "url.scheme": "http",
+                "http.request.method": "POST",
+                "network.protocol.version": "1.1",
+                "http.route": "/v1/chat/completions",
+                "http.response.status_code": 200
+              },
+              "offset_ms": 0.0
+            },
+            {
+              "trace_id": "e8e41aae1d24eb39205eb831c91783b9",
+              "span_id": "3a8d801de617ad72",
+              "parent_id": "6b7dc68ea196361f",
+              "name": "fastapi.dependencies",
+              "start_ns": 1796861021234202000,
+              "duration_ms": 0.061,
+              "status": "UNSET",
+              "attributes": {
+                "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
+              },
+              "offset_ms": 0.059
+            },
+            {
+              "trace_id": "e8e41aae1d24eb39205eb831c91783b9",
+              "span_id": "17cf81eba2ded5a7",
+              "parent_id": "6b7dc68ea196361f",
+              "name": "fastapi.endpoint",
+              "start_ns": 1796861021234289000,
+              "duration_ms": 1083.306,
+              "status": "UNSET",
+              "attributes": {
+                "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
+              },
+              "offset_ms": 0.146
+            },
+            {
+              "trace_id": "e8e41aae1d24eb39205eb831c91783b9",
+              "span_id": "0c18860017db692f",
+              "parent_id": "17cf81eba2ded5a7",
+              "name": "switchyard.chat_completion",
+              "start_ns": 1796861021234329000,
+              "duration_ms": 1083.194,
+              "status": "UNSET",
+              "attributes": {
+                "switchyard.request_id": "chaos-hang-breaker-001002",
+                "switchyard.client": "bench",
+                "switchyard.feature": "default",
+                "switchyard.route": "fast",
+                "switchyard.route_reason": "requested",
+                "switchyard.target": "secondary/small-b",
+                "switchyard.cache": "skip",
+                "switchyard.cost_usd": 6.56e-05,
+                "switchyard.attempts": 3
+              },
+              "offset_ms": 0.186
+            },
+            {
+              "trace_id": "e8e41aae1d24eb39205eb831c91783b9",
+              "span_id": "e49c8c9dd9028d2e",
+              "parent_id": "0c18860017db692f",
+              "name": "switchyard.upstream_attempt",
+              "start_ns": 1796861021234355000,
+              "duration_ms": 1007.821,
+              "status": "ERROR",
+              "attributes": {
+                "switchyard.target": "primary/small-a",
+                "switchyard.attempt": 0,
+                "switchyard.fault_injected": false,
+                "switchyard.outcome": "error",
+                "switchyard.disposition": "retry"
+              },
+              "offset_ms": 0.212
+            },
+            {
+              "trace_id": "e8e41aae1d24eb39205eb831c91783b9",
+              "span_id": "6dc9ce4e145d5667",
+              "parent_id": "0c18860017db692f",
+              "name": "switchyard.upstream_attempt",
+              "start_ns": 1796861022265191000,
+              "duration_ms": 52.301,
+              "status": "UNSET",
+              "attributes": {
+                "switchyard.target": "secondary/small-b",
+                "switchyard.attempt": 0,
+                "switchyard.fault_injected": false,
+                "switchyard.outcome": "ok",
+                "gen_ai.usage.input_tokens": 56,
+                "gen_ai.usage.output_tokens": 120
+              },
+              "offset_ms": 1031.048
+            }
+          ]
+        },
+        {
+          "label": "Recovered: primary serving again",
+          "sample": {
+            "start_s": 29.08084483302082,
+            "latency_ms": 56.872791989007965,
+            "status": 200,
+            "request_id": "chaos-hang-breaker-002908",
+            "target": "primary/small-a",
+            "cache": "skip",
+            "prompt": "request 2908: summarize the quarterly report in one line"
+          },
+          "access_log": {
+            "request_id": "chaos-hang-breaker-002908",
+            "kind": "chat",
+            "status": 200,
+            "client": "bench",
+            "feature": "default",
+            "route": "fast",
+            "reason": "requested",
+            "target": "primary/small-a",
+            "cache": "skip",
+            "attempts": "primary/small-a=ok",
+            "cost_usd": 6.56e-05,
+            "latency_ms": 54.2
+          },
+          "spans": [
+            {
+              "trace_id": "8cef31f0496f7e767ca62cd2a53413d6",
+              "span_id": "25b2fe141b63b281",
+              "parent_id": null,
+              "name": "POST /v1/chat/completions",
+              "start_ns": 1796861040262086000,
+              "duration_ms": 55.594,
+              "status": "UNSET",
+              "attributes": {
+                "server.address": "127.0.0.1",
+                "server.port": 8190,
+                "url.path": "/v1/chat/completions",
+                "url.scheme": "http",
+                "http.request.method": "POST",
+                "network.protocol.version": "1.1",
+                "http.route": "/v1/chat/completions",
+                "http.response.status_code": 200
+              },
+              "offset_ms": 0.0
+            },
+            {
+              "trace_id": "8cef31f0496f7e767ca62cd2a53413d6",
+              "span_id": "4893aeeeb0130ba2",
+              "parent_id": "25b2fe141b63b281",
+              "name": "fastapi.dependencies",
+              "start_ns": 1796861040262429000,
+              "duration_ms": 0.199,
+              "status": "UNSET",
+              "attributes": {
+                "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
+              },
+              "offset_ms": 0.343
+            },
+            {
+              "trace_id": "8cef31f0496f7e767ca62cd2a53413d6",
+              "span_id": "a6b1fef4a6087efd",
+              "parent_id": "25b2fe141b63b281",
+              "name": "fastapi.endpoint",
+              "start_ns": 1796861040262685000,
+              "duration_ms": 54.559,
+              "status": "UNSET",
+              "attributes": {
+                "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
+              },
+              "offset_ms": 0.599
+            },
+            {
+              "trace_id": "8cef31f0496f7e767ca62cd2a53413d6",
+              "span_id": "77fa660cf7783ff9",
+              "parent_id": "a6b1fef4a6087efd",
+              "name": "switchyard.chat_completion",
+              "start_ns": 1796861040262814000,
+              "duration_ms": 54.121,
+              "status": "UNSET",
+              "attributes": {
+                "switchyard.request_id": "chaos-hang-breaker-002908",
+                "switchyard.client": "bench",
+                "switchyard.feature": "default",
+                "switchyard.route": "fast",
+                "switchyard.route_reason": "requested",
+                "switchyard.target": "primary/small-a",
+                "switchyard.cache": "skip",
+                "switchyard.cost_usd": 6.56e-05,
+                "switchyard.attempts": 1
+              },
+              "offset_ms": 0.728
+            },
+            {
+              "trace_id": "8cef31f0496f7e767ca62cd2a53413d6",
+              "span_id": "e19afc504be4d7dd",
+              "parent_id": "77fa660cf7783ff9",
+              "name": "switchyard.upstream_attempt",
+              "start_ns": 1796861040262871000,
+              "duration_ms": 53.959,
+              "status": "UNSET",
+              "attributes": {
+                "switchyard.target": "primary/small-a",
+                "switchyard.attempt": 0,
+                "switchyard.fault_injected": false,
+                "switchyard.outcome": "ok",
+                "gen_ai.usage.input_tokens": 56,
+                "gen_ai.usage.output_tokens": 120
+              },
+              "offset_ms": 0.785
+            }
+          ]
+        }
+      ],
+      "files": {
+        "samples": "bench/results/raw/chaos-hang-breaker/samples.jsonl.gz",
+        "access": "bench/results/raw/chaos-hang-breaker/access.log.gz",
+        "config": "bench/results/raw/chaos-hang-breaker/gateway.yaml",
+        "spans": "bench/results/raw/chaos-hang-breaker/spans.jsonl.gz"
+      }
+    },
+    {
+      "id": "chaos-hang-no-breaker",
+      "shape": "hang",
+      "breaker": false,
+      "rate_rps": 100.0,
+      "command": "make bench-chaos  # run chaos-hang-no-breaker",
+      "events": [
+        {
+          "t": 10.0,
+          "event": "primary hangs"
+        },
+        {
+          "t": 25.0,
+          "event": "primary recovers"
+        }
+      ],
+      "phases": {
+        "before": {
+          "requests": 1000,
+          "ok": 1000,
+          "error_rate": 0.0,
+          "throughput_rps": 100.0,
+          "p50_ms": 54.38,
+          "p95_ms": 55.95,
+          "p99_ms": 58.81,
+          "max_ms": 76.24
+        },
+        "outage": {
+          "requests": 1500,
+          "ok": 1500,
+          "error_rate": 0.0,
+          "throughput_rps": 100.0,
+          "p50_ms": 2083.28,
+          "p95_ms": 2111.44,
+          "p99_ms": 2135.72,
+          "max_ms": 2158.45
+        },
+        "after": {
+          "requests": 1500,
+          "ok": 1500,
+          "error_rate": 0.0,
+          "throughput_rps": 100.0,
+          "p50_ms": 51.92,
+          "p95_ms": 55.99,
+          "p99_ms": 73.78,
+          "max_ms": 1093.19
+        }
+      },
+      "overall": {
+        "requests": 4000,
+        "ok": 4000,
+        "error_rate": 0.0,
+        "throughput_rps": 99.9,
+        "p50_ms": 54.75,
+        "p95_ms": 2103.7,
+        "p99_ms": 2121.94,
+        "max_ms": 2158.45
+      },
+      "timeline": [
+        {
+          "t": 0.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 53.4,
+          "p99_ms": 55.6,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 1.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 54.4,
+          "p99_ms": 62.2,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 2.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 54.1,
+          "p99_ms": 56.5,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 3.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 54.4,
+          "p99_ms": 58.9,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 4.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 54.5,
+          "p99_ms": 59.7,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 5.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 54.4,
+          "p99_ms": 58.5,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 6.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 54.6,
+          "p99_ms": 60.7,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 7.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 54.3,
+          "p99_ms": 57.7,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 8.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 54.5,
+          "p99_ms": 60.2,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 9.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 54.4,
+          "p99_ms": 76.2,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 10.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 2084.4,
+          "p99_ms": 2130.3,
+          "targets": {
+            "primary/small-a": 1,
+            "secondary/small-b": 99
+          }
+        },
+        {
+          "t": 11.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 2087.7,
+          "p99_ms": 2136.9,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 12.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 2084.0,
+          "p99_ms": 2137.2,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 13.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 2087.0,
+          "p99_ms": 2127.8,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 14.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 2085.9,
+          "p99_ms": 2129.5,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 15.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 2085.2,
+          "p99_ms": 2129.5,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 16.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 2084.2,
+          "p99_ms": 2137.0,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 17.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 2083.1,
+          "p99_ms": 2147.7,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 18.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 2087.5,
+          "p99_ms": 2145.7,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 19.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 2082.5,
+          "p99_ms": 2158.0,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 20.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 2082.5,
+          "p99_ms": 2158.5,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 21.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 2084.0,
+          "p99_ms": 2141.4,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 22.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 2083.1,
+          "p99_ms": 2141.5,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 23.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 2083.4,
+          "p99_ms": 2116.0,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 24.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 1084.6,
+          "p99_ms": 1116.0,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 25.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 53.3,
+          "p99_ms": 1093.2,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 26.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 51.9,
+          "p99_ms": 57.0,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 27.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 51.4,
+          "p99_ms": 80.2,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 28.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 51.2,
+          "p99_ms": 54.6,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 29.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 53.9,
+          "p99_ms": 57.6,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 30.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 54.6,
+          "p99_ms": 63.2,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 31.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 53.1,
+          "p99_ms": 62.6,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 32.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 51.8,
+          "p99_ms": 96.7,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 33.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 51.3,
+          "p99_ms": 53.3,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 34.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 51.7,
+          "p99_ms": 73.8,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 35.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 54.0,
+          "p99_ms": 60.6,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 36.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 53.0,
+          "p99_ms": 62.4,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 37.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 51.1,
+          "p99_ms": 52.1,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 38.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 51.6,
+          "p99_ms": 53.7,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 39.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 51.2,
+          "p99_ms": 55.0,
+          "targets": {
+            "primary/small-a": 100
+          }
+        }
+      ],
+      "examples": [
+        {
+          "label": "Healthy: served by the primary on the first attempt",
+          "sample": {
+            "start_s": 4.0624989196658134e-05,
+            "latency_ms": 54.00091700721532,
+            "status": 200,
+            "request_id": "chaos-hang-no-breaker-000000",
+            "target": "primary/small-a",
+            "cache": "skip",
+            "prompt": "request 0: summarize the quarterly report in one line"
+          },
+          "access_log": {
+            "request_id": "chaos-hang-no-breaker-000000",
+            "kind": "chat",
+            "status": 200,
+            "client": "bench",
+            "feature": "default",
+            "route": "fast",
+            "reason": "requested",
+            "target": "primary/small-a",
+            "cache": "skip",
+            "attempts": "primary/small-a=ok",
+            "cost_usd": 6.56e-05,
+            "latency_ms": 52.3
+          },
+          "spans": [
+            {
+              "trace_id": "164d34ef08bfb8d65e0f27b4e7e23939",
+              "span_id": "6f442c0f83e59108",
+              "parent_id": null,
+              "name": "POST /v1/chat/completions",
+              "start_ns": 1796861062618588000,
+              "duration_ms": 52.774,
+              "status": "UNSET",
+              "attributes": {
+                "server.address": "127.0.0.1",
+                "server.port": 8190,
+                "url.path": "/v1/chat/completions",
+                "url.scheme": "http",
+                "http.request.method": "POST",
+                "network.protocol.version": "1.1",
+                "http.route": "/v1/chat/completions",
+                "http.response.status_code": 200
+              },
+              "offset_ms": 0.0
+            },
+            {
+              "trace_id": "164d34ef08bfb8d65e0f27b4e7e23939",
+              "span_id": "11b06daa2ab2ec55",
+              "parent_id": "6f442c0f83e59108",
+              "name": "fastapi.dependencies",
+              "start_ns": 1796861062618764000,
+              "duration_ms": 0.06,
+              "status": "UNSET",
+              "attributes": {
+                "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
+              },
+              "offset_ms": 0.176
+            },
+            {
+              "trace_id": "164d34ef08bfb8d65e0f27b4e7e23939",
+              "span_id": "a5c7f5373320655d",
+              "parent_id": "6f442c0f83e59108",
+              "name": "fastapi.endpoint",
+              "start_ns": 1796861062618840000,
+              "duration_ms": 52.443,
+              "status": "UNSET",
+              "attributes": {
+                "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
+              },
+              "offset_ms": 0.252
+            },
+            {
+              "trace_id": "164d34ef08bfb8d65e0f27b4e7e23939",
+              "span_id": "e92da821d877d183",
+              "parent_id": "a5c7f5373320655d",
+              "name": "switchyard.chat_completion",
+              "start_ns": 1796861062618913000,
+              "duration_ms": 52.274,
+              "status": "UNSET",
+              "attributes": {
+                "switchyard.request_id": "chaos-hang-no-breaker-000000",
+                "switchyard.client": "bench",
+                "switchyard.feature": "default",
+                "switchyard.route": "fast",
+                "switchyard.route_reason": "requested",
+                "switchyard.target": "primary/small-a",
+                "switchyard.cache": "skip",
+                "switchyard.cost_usd": 6.56e-05,
+                "switchyard.attempts": 1
+              },
+              "offset_ms": 0.325
+            },
+            {
+              "trace_id": "164d34ef08bfb8d65e0f27b4e7e23939",
+              "span_id": "a1bc501d7262913d",
+              "parent_id": "e92da821d877d183",
+              "name": "switchyard.upstream_attempt",
+              "start_ns": 1796861062618942000,
+              "duration_ms": 52.208,
+              "status": "UNSET",
+              "attributes": {
+                "switchyard.target": "primary/small-a",
+                "switchyard.attempt": 0,
+                "switchyard.fault_injected": false,
+                "switchyard.outcome": "ok",
+                "gen_ai.usage.input_tokens": 56,
+                "gen_ai.usage.output_tokens": 120
+              },
+              "offset_ms": 0.354
+            }
+          ]
+        },
+        {
+          "label": "Outage, circuit still closed: retried, then failed over",
+          "sample": {
+            "start_s": 10.011899584002094,
+            "latency_ms": 2084.6152909798548,
+            "status": 200,
+            "request_id": "chaos-hang-no-breaker-001001",
+            "target": "secondary/small-b",
+            "cache": "skip",
+            "prompt": "request 1001: summarize the quarterly report in one line"
+          },
+          "access_log": {
+            "request_id": "chaos-hang-no-breaker-001001",
+            "kind": "chat",
+            "status": 200,
+            "client": "bench",
+            "feature": "default",
+            "route": "fast",
+            "reason": "requested",
+            "target": "secondary/small-b",
+            "cache": "skip",
+            "attempts": "primary/small-a=error, primary/small-a=error, secondary/small-b=ok",
+            "cost_usd": 6.56e-05,
+            "latency_ms": 2082.9
+          },
+          "spans": [
+            {
+              "trace_id": "056bcacd5f7452b67353106dd607ca48",
+              "span_id": "b59ff73eff5836ed",
+              "parent_id": null,
+              "name": "POST /v1/chat/completions",
+              "start_ns": 1796861072629959000,
+              "duration_ms": 2083.813,
+              "status": "UNSET",
+              "attributes": {
+                "server.address": "127.0.0.1",
+                "server.port": 8190,
+                "url.path": "/v1/chat/completions",
+                "url.scheme": "http",
+                "http.request.method": "POST",
+                "network.protocol.version": "1.1",
+                "http.route": "/v1/chat/completions",
+                "http.response.status_code": 200
+              },
+              "offset_ms": 0.0
+            },
+            {
+              "trace_id": "056bcacd5f7452b67353106dd607ca48",
+              "span_id": "ef36de67d6eef043",
+              "parent_id": "b59ff73eff5836ed",
+              "name": "fastapi.dependencies",
+              "start_ns": 1796861072630193000,
+              "duration_ms": 0.151,
+              "status": "UNSET",
+              "attributes": {
+                "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
+              },
+              "offset_ms": 0.234
+            },
+            {
+              "trace_id": "056bcacd5f7452b67353106dd607ca48",
+              "span_id": "e1dc5ed921e21aea",
+              "parent_id": "b59ff73eff5836ed",
+              "name": "fastapi.endpoint",
+              "start_ns": 1796861072630395000,
+              "duration_ms": 2083.223,
+              "status": "UNSET",
+              "attributes": {
+                "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
+              },
+              "offset_ms": 0.436
+            },
+            {
+              "trace_id": "056bcacd5f7452b67353106dd607ca48",
+              "span_id": "025c53ba0c9e7925",
+              "parent_id": "e1dc5ed921e21aea",
+              "name": "switchyard.chat_completion",
+              "start_ns": 1796861072630519000,
+              "duration_ms": 2082.905,
+              "status": "UNSET",
+              "attributes": {
+                "switchyard.request_id": "chaos-hang-no-breaker-001001",
+                "switchyard.client": "bench",
+                "switchyard.feature": "default",
+                "switchyard.route": "fast",
+                "switchyard.route_reason": "requested",
+                "switchyard.target": "secondary/small-b",
+                "switchyard.cache": "skip",
+                "switchyard.cost_usd": 6.56e-05,
+                "switchyard.attempts": 3
+              },
+              "offset_ms": 0.56
+            },
+            {
+              "trace_id": "056bcacd5f7452b67353106dd607ca48",
+              "span_id": "eb480e5982065a44",
+              "parent_id": "025c53ba0c9e7925",
+              "name": "switchyard.upstream_attempt",
+              "start_ns": 1796861072630579000,
+              "duration_ms": 1012.225,
+              "status": "ERROR",
+              "attributes": {
+                "switchyard.target": "primary/small-a",
+                "switchyard.attempt": 0,
+                "switchyard.fault_injected": false,
+                "switchyard.outcome": "error",
+                "switchyard.disposition": "retry"
+              },
+              "offset_ms": 0.62
+            },
+            {
+              "trace_id": "056bcacd5f7452b67353106dd607ca48",
+              "span_id": "634be4a0f617789b",
+              "parent_id": "025c53ba0c9e7925",
+              "name": "switchyard.upstream_attempt",
+              "start_ns": 1796861073656795000,
+              "duration_ms": 1000.735,
+              "status": "ERROR",
+              "attributes": {
+                "switchyard.target": "primary/small-a",
+                "switchyard.attempt": 1,
+                "switchyard.fault_injected": false,
+                "switchyard.outcome": "error",
+                "switchyard.disposition": "retry"
+              },
+              "offset_ms": 1026.836
+            },
+            {
+              "trace_id": "056bcacd5f7452b67353106dd607ca48",
+              "span_id": "740fecfdd15e2f11",
+              "parent_id": "025c53ba0c9e7925",
+              "name": "switchyard.upstream_attempt",
+              "start_ns": 1796861074657632000,
+              "duration_ms": 55.725,
+              "status": "UNSET",
+              "attributes": {
+                "switchyard.target": "secondary/small-b",
+                "switchyard.attempt": 0,
+                "switchyard.fault_injected": false,
+                "switchyard.outcome": "ok",
+                "gen_ai.usage.input_tokens": 56,
+                "gen_ai.usage.output_tokens": 120
+              },
+              "offset_ms": 2027.673
+            }
+          ]
+        },
+        {
+          "label": "Recovered: primary serving again",
+          "sample": {
+            "start_s": 27.000270541990176,
+            "latency_ms": 51.099208008963615,
+            "status": 200,
+            "request_id": "chaos-hang-no-breaker-002700",
+            "target": "primary/small-a",
+            "cache": "skip",
+            "prompt": "request 2700: summarize the quarterly report in one line"
+          },
+          "access_log": {
+            "request_id": "chaos-hang-no-breaker-002700",
+            "kind": "chat",
+            "status": 200,
+            "client": "bench",
+            "feature": "default",
+            "route": "fast",
+            "reason": "requested",
+            "target": "primary/small-a",
+            "cache": "skip",
+            "attempts": "primary/small-a=ok",
+            "cost_usd": 6.56e-05,
+            "latency_ms": 50.5
+          },
+          "spans": [
+            {
+              "trace_id": "abf042a4c3cec3fb47c2f0219aba544a",
+              "span_id": "db4f1e8f169a5748",
+              "parent_id": null,
+              "name": "POST /v1/chat/completions",
+              "start_ns": 1796861089617959000,
+              "duration_ms": 50.789,
+              "status": "UNSET",
+              "attributes": {
+                "server.address": "127.0.0.1",
+                "server.port": 8190,
+                "url.path": "/v1/chat/completions",
+                "url.scheme": "http",
+                "http.request.method": "POST",
+                "network.protocol.version": "1.1",
+                "http.route": "/v1/chat/completions",
+                "http.response.status_code": 200
+              },
+              "offset_ms": 0.0
+            },
+            {
+              "trace_id": "abf042a4c3cec3fb47c2f0219aba544a",
+              "span_id": "c75a638df7f3f5a9",
+              "parent_id": "db4f1e8f169a5748",
+              "name": "fastapi.dependencies",
+              "start_ns": 1796861089618034000,
+              "duration_ms": 0.056,
+              "status": "UNSET",
+              "attributes": {
+                "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
+              },
+              "offset_ms": 0.075
+            },
+            {
+              "trace_id": "abf042a4c3cec3fb47c2f0219aba544a",
+              "span_id": "8db5e80933fb311a",
+              "parent_id": "db4f1e8f169a5748",
+              "name": "fastapi.endpoint",
+              "start_ns": 1796861089618109000,
+              "duration_ms": 50.583,
+              "status": "UNSET",
+              "attributes": {
+                "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
+              },
+              "offset_ms": 0.15
+            },
+            {
+              "trace_id": "abf042a4c3cec3fb47c2f0219aba544a",
+              "span_id": "e8b79790acf407ab",
+              "parent_id": "8db5e80933fb311a",
+              "name": "switchyard.chat_completion",
+              "start_ns": 1796861089618156000,
+              "duration_ms": 50.482,
+              "status": "UNSET",
+              "attributes": {
+                "switchyard.request_id": "chaos-hang-no-breaker-002700",
+                "switchyard.client": "bench",
+                "switchyard.feature": "default",
+                "switchyard.route": "fast",
+                "switchyard.route_reason": "requested",
+                "switchyard.target": "primary/small-a",
+                "switchyard.cache": "skip",
+                "switchyard.cost_usd": 6.56e-05,
+                "switchyard.attempts": 1
+              },
+              "offset_ms": 0.197
+            },
+            {
+              "trace_id": "abf042a4c3cec3fb47c2f0219aba544a",
+              "span_id": "95bdc1b10e0c26b7",
+              "parent_id": "e8b79790acf407ab",
+              "name": "switchyard.upstream_attempt",
+              "start_ns": 1796861089618176000,
+              "duration_ms": 50.435,
+              "status": "UNSET",
+              "attributes": {
+                "switchyard.target": "primary/small-a",
+                "switchyard.attempt": 0,
+                "switchyard.fault_injected": false,
+                "switchyard.outcome": "ok",
+                "gen_ai.usage.input_tokens": 56,
+                "gen_ai.usage.output_tokens": 120
+              },
+              "offset_ms": 0.217
+            }
+          ]
+        }
+      ],
+      "files": {
+        "samples": "bench/results/raw/chaos-hang-no-breaker/samples.jsonl.gz",
+        "access": "bench/results/raw/chaos-hang-no-breaker/access.log.gz",
+        "config": "bench/results/raw/chaos-hang-no-breaker/gateway.yaml",
+        "spans": "bench/results/raw/chaos-hang-no-breaker/spans.jsonl.gz"
+      }
+    },
+    {
+      "id": "chaos-kill-breaker",
+      "shape": "kill",
+      "breaker": true,
+      "rate_rps": 100.0,
+      "command": "make bench-chaos  # run chaos-kill-breaker",
+      "events": [
+        {
+          "t": 10.0,
+          "event": "primary killed"
+        },
+        {
+          "t": 25.0,
+          "event": "primary recovers"
+        }
+      ],
+      "phases": {
+        "before": {
+          "requests": 1000,
+          "ok": 1000,
+          "error_rate": 0.0,
+          "throughput_rps": 100.0,
+          "p50_ms": 52.82,
+          "p95_ms": 55.89,
+          "p99_ms": 70.03,
+          "max_ms": 142.33
+        },
+        "outage": {
+          "requests": 1500,
+          "ok": 1500,
+          "error_rate": 0.0,
+          "throughput_rps": 100.0,
+          "p50_ms": 52.56,
+          "p95_ms": 55.38,
+          "p99_ms": 58.32,
+          "max_ms": 117.25
+        },
+        "after": {
+          "requests": 1500,
+          "ok": 1500,
+          "error_rate": 0.0,
+          "throughput_rps": 100.0,
+          "p50_ms": 52.26,
+          "p95_ms": 55.55,
+          "p99_ms": 60.85,
+          "max_ms": 72.76
+        }
+      },
+      "overall": {
+        "requests": 4000,
+        "ok": 4000,
+        "error_rate": 0.0,
+        "throughput_rps": 99.9,
+        "p50_ms": 52.46,
+        "p95_ms": 55.57,
+        "p99_ms": 61.45,
+        "max_ms": 142.33
+      },
+      "timeline": [
+        {
+          "t": 0.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 53.1,
+          "p99_ms": 70.4,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 1.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 51.3,
+          "p99_ms": 53.6,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 2.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 51.4,
+          "p99_ms": 54.7,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 3.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 53.7,
+          "p99_ms": 64.6,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 4.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 53.7,
+          "p99_ms": 59.1,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 5.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 50.8,
+          "p99_ms": 52.8,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 6.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 51.5,
+          "p99_ms": 55.5,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 7.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 53.7,
+          "p99_ms": 68.0,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 8.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 54.3,
+          "p99_ms": 67.1,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 9.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 54.0,
+          "p99_ms": 142.3,
+          "targets": {
+            "primary/small-a": 95,
+            "secondary/small-b": 5
+          }
+        },
+        {
+          "t": 10.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 53.7,
+          "p99_ms": 117.2,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 11.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 53.5,
+          "p99_ms": 63.1,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 12.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 54.0,
+          "p99_ms": 61.5,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 13.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 53.8,
+          "p99_ms": 58.5,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 14.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 53.2,
+          "p99_ms": 60.9,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 15.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 53.6,
+          "p99_ms": 71.1,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 16.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 52.9,
+          "p99_ms": 58.3,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 17.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 51.1,
+          "p99_ms": 53.0,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 18.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 51.4,
+          "p99_ms": 53.3,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 19.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 51.1,
+          "p99_ms": 53.0,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 20.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 51.2,
+          "p99_ms": 71.9,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 21.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 53.1,
+          "p99_ms": 59.9,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 22.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 54.1,
+          "p99_ms": 64.1,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 23.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 51.4,
+          "p99_ms": 55.7,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 24.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 51.5,
+          "p99_ms": 53.7,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 25.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 51.3,
+          "p99_ms": 72.3,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 26.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 53.8,
+          "p99_ms": 63.7,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 27.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 54.0,
+          "p99_ms": 60.8,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 28.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 53.5,
+          "p99_ms": 60.1,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 29.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 54.0,
+          "p99_ms": 57.6,
+          "targets": {
+            "secondary/small-b": 100
+          }
+        },
+        {
+          "t": 30.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 53.7,
+          "p99_ms": 66.6,
+          "targets": {
+            "secondary/small-b": 10,
+            "primary/small-a": 90
+          }
+        },
+        {
+          "t": 31.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 52.7,
+          "p99_ms": 59.4,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 32.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 51.5,
+          "p99_ms": 62.0,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 33.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 51.9,
+          "p99_ms": 72.8,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 34.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 52.5,
+          "p99_ms": 55.8,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 35.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 51.5,
+          "p99_ms": 55.2,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 36.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 51.4,
+          "p99_ms": 63.6,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 37.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 51.2,
+          "p99_ms": 53.2,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 38.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 51.6,
+          "p99_ms": 56.2,
+          "targets": {
+            "primary/small-a": 100
+          }
+        },
+        {
+          "t": 39.0,
+          "requests": 100,
+          "errors": 0,
+          "p50_ms": 51.9,
+          "p99_ms": 55.7,
+          "targets": {
+            "primary/small-a": 100
+          }
+        }
+      ],
+      "examples": [
+        {
+          "label": "Healthy: served by the primary on the first attempt",
+          "sample": {
+            "start_s": 3.987498348578811e-05,
+            "latency_ms": 54.59545800113119,
+            "status": 200,
+            "request_id": "chaos-kill-breaker-000000",
+            "target": "primary/small-a",
+            "cache": "skip",
+            "prompt": "request 0: summarize the quarterly report in one line"
+          },
+          "access_log": {
+            "request_id": "chaos-kill-breaker-000000",
+            "kind": "chat",
+            "status": 200,
+            "client": "bench",
+            "feature": "default",
+            "route": "fast",
+            "reason": "requested",
+            "target": "primary/small-a",
+            "cache": "skip",
+            "attempts": "primary/small-a=ok",
+            "cost_usd": 6.56e-05,
+            "latency_ms": 52.9
+          },
+          "spans": [
+            {
+              "trace_id": "cef33768816cbfc7518132c6bdd55e83",
+              "span_id": "61ee07be5e150870",
+              "parent_id": null,
+              "name": "POST /v1/chat/completions",
+              "start_ns": 1796861114102735000,
+              "duration_ms": 53.449,
+              "status": "UNSET",
+              "attributes": {
+                "server.address": "127.0.0.1",
+                "server.port": 8190,
+                "url.path": "/v1/chat/completions",
+                "url.scheme": "http",
+                "http.request.method": "POST",
+                "network.protocol.version": "1.1",
+                "http.route": "/v1/chat/completions",
+                "http.response.status_code": 200
+              },
+              "offset_ms": 0.0
+            },
+            {
+              "trace_id": "cef33768816cbfc7518132c6bdd55e83",
+              "span_id": "325291c02f21b5da",
+              "parent_id": "61ee07be5e150870",
+              "name": "fastapi.dependencies",
+              "start_ns": 1796861114102941000,
+              "duration_ms": 0.079,
+              "status": "UNSET",
+              "attributes": {
+                "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
+              },
+              "offset_ms": 0.206
+            },
+            {
+              "trace_id": "cef33768816cbfc7518132c6bdd55e83",
+              "span_id": "f5dc86ce8527696a",
+              "parent_id": "61ee07be5e150870",
+              "name": "fastapi.endpoint",
+              "start_ns": 1796861114103040000,
+              "duration_ms": 53.063,
+              "status": "UNSET",
+              "attributes": {
+                "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
+              },
+              "offset_ms": 0.305
+            },
+            {
+              "trace_id": "cef33768816cbfc7518132c6bdd55e83",
+              "span_id": "2cc56189c1ae5d65",
+              "parent_id": "f5dc86ce8527696a",
+              "name": "switchyard.chat_completion",
+              "start_ns": 1796861114103138000,
+              "duration_ms": 52.866,
+              "status": "UNSET",
+              "attributes": {
+                "switchyard.request_id": "chaos-kill-breaker-000000",
+                "switchyard.client": "bench",
+                "switchyard.feature": "default",
+                "switchyard.route": "fast",
+                "switchyard.route_reason": "requested",
+                "switchyard.target": "primary/small-a",
+                "switchyard.cache": "skip",
+                "switchyard.cost_usd": 6.56e-05,
+                "switchyard.attempts": 1
+              },
+              "offset_ms": 0.403
+            },
+            {
+              "trace_id": "cef33768816cbfc7518132c6bdd55e83",
+              "span_id": "c812d38388154c77",
+              "parent_id": "2cc56189c1ae5d65",
+              "name": "switchyard.upstream_attempt",
+              "start_ns": 1796861114103172000,
+              "duration_ms": 52.795,
+              "status": "UNSET",
+              "attributes": {
+                "switchyard.target": "primary/small-a",
+                "switchyard.attempt": 0,
+                "switchyard.fault_injected": false,
+                "switchyard.outcome": "ok",
+                "gen_ai.usage.input_tokens": 56,
+                "gen_ai.usage.output_tokens": 120
+              },
+              "offset_ms": 0.437
+            }
+          ]
+        },
+        {
+          "label": "Outage, circuit still closed: retried, then failed over",
+          "sample": {
+            "start_s": 9.950893540983088,
+            "latency_ms": 133.69708400568925,
+            "status": 200,
+            "request_id": "chaos-kill-breaker-000995",
+            "target": "secondary/small-b",
+            "cache": "skip",
+            "prompt": "request 995: summarize the quarterly report in one line"
+          },
+          "access_log": {
+            "request_id": "chaos-kill-breaker-000995",
+            "kind": "chat",
+            "status": 200,
+            "client": "bench",
+            "feature": "default",
+            "route": "fast",
+            "reason": "requested",
+            "target": "secondary/small-b",
+            "cache": "skip",
+            "attempts": "primary/small-a=error, primary/small-a=circuit_open, secondary/small-b=ok",
+            "cost_usd": 6.56e-05,
+            "latency_ms": 132.7
+          },
+          "spans": [
+            {
+              "trace_id": "f4bbc31960ae57ca9ddf31ebff83dbfd",
+              "span_id": "cbf314a9ac21a507",
+              "parent_id": null,
+              "name": "POST /v1/chat/completions",
+              "start_ns": 1796861124052946000,
+              "duration_ms": 133.231,
+              "status": "UNSET",
+              "attributes": {
+                "server.address": "127.0.0.1",
+                "server.port": 8190,
+                "url.path": "/v1/chat/completions",
+                "url.scheme": "http",
+                "http.request.method": "POST",
+                "network.protocol.version": "1.1",
+                "http.route": "/v1/chat/completions",
+                "http.response.status_code": 200
+              },
+              "offset_ms": 0.0
+            },
+            {
+              "trace_id": "f4bbc31960ae57ca9ddf31ebff83dbfd",
+              "span_id": "b4ed54e172434aeb",
+              "parent_id": "cbf314a9ac21a507",
+              "name": "fastapi.dependencies",
+              "start_ns": 1796861124053060000,
+              "duration_ms": 0.104,
+              "status": "UNSET",
+              "attributes": {
+                "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
+              },
+              "offset_ms": 0.114
+            },
+            {
+              "trace_id": "f4bbc31960ae57ca9ddf31ebff83dbfd",
+              "span_id": "fca7e5a4f28931ff",
+              "parent_id": "cbf314a9ac21a507",
+              "name": "fastapi.endpoint",
+              "start_ns": 1796861124053201000,
+              "duration_ms": 132.871,
+              "status": "UNSET",
+              "attributes": {
+                "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
+              },
+              "offset_ms": 0.255
+            },
+            {
+              "trace_id": "f4bbc31960ae57ca9ddf31ebff83dbfd",
+              "span_id": "963ec4afbaf06f00",
+              "parent_id": "fca7e5a4f28931ff",
+              "name": "switchyard.chat_completion",
+              "start_ns": 1796861124053290000,
+              "duration_ms": 132.706,
+              "status": "UNSET",
+              "attributes": {
+                "switchyard.request_id": "chaos-kill-breaker-000995",
+                "switchyard.client": "bench",
+                "switchyard.feature": "default",
+                "switchyard.route": "fast",
+                "switchyard.route_reason": "requested",
+                "switchyard.target": "secondary/small-b",
+                "switchyard.cache": "skip",
+                "switchyard.cost_usd": 6.56e-05,
+                "switchyard.attempts": 3
+              },
+              "offset_ms": 0.344
+            },
+            {
+              "trace_id": "f4bbc31960ae57ca9ddf31ebff83dbfd",
+              "span_id": "6b7fa9aa8e20a044",
+              "parent_id": "963ec4afbaf06f00",
+              "name": "switchyard.upstream_attempt",
+              "start_ns": 1796861124053331000,
+              "duration_ms": 61.399,
+              "status": "ERROR",
+              "attributes": {
+                "switchyard.target": "primary/small-a",
+                "switchyard.attempt": 0,
+                "switchyard.fault_injected": false,
+                "switchyard.outcome": "error",
+                "switchyard.disposition": "retry"
+              },
+              "offset_ms": 0.385
+            },
+            {
+              "trace_id": "f4bbc31960ae57ca9ddf31ebff83dbfd",
+              "span_id": "fe995b99928ab6fe",
+              "parent_id": "963ec4afbaf06f00",
+              "name": "switchyard.upstream_attempt",
+              "start_ns": 1796861124133584000,
+              "duration_ms": 52.38,
+              "status": "UNSET",
+              "attributes": {
+                "switchyard.target": "secondary/small-b",
+                "switchyard.attempt": 0,
+                "switchyard.fault_injected": false,
+                "switchyard.outcome": "ok",
+                "gen_ai.usage.input_tokens": 56,
+                "gen_ai.usage.output_tokens": 120
+              },
+              "offset_ms": 80.638
+            }
+          ]
+        },
+        {
+          "label": "Outage, circuit open: primary skipped without waiting",
+          "sample": {
+            "start_s": 9.950893540983088,
+            "latency_ms": 133.69708400568925,
+            "status": 200,
+            "request_id": "chaos-kill-breaker-000995",
+            "target": "secondary/small-b",
+            "cache": "skip",
+            "prompt": "request 995: summarize the quarterly report in one line"
+          },
+          "access_log": {
+            "request_id": "chaos-kill-breaker-000995",
+            "kind": "chat",
+            "status": 200,
+            "client": "bench",
+            "feature": "default",
+            "route": "fast",
+            "reason": "requested",
+            "target": "secondary/small-b",
+            "cache": "skip",
+            "attempts": "primary/small-a=error, primary/small-a=circuit_open, secondary/small-b=ok",
+            "cost_usd": 6.56e-05,
+            "latency_ms": 132.7
+          },
+          "spans": [
+            {
+              "trace_id": "f4bbc31960ae57ca9ddf31ebff83dbfd",
+              "span_id": "cbf314a9ac21a507",
+              "parent_id": null,
+              "name": "POST /v1/chat/completions",
+              "start_ns": 1796861124052946000,
+              "duration_ms": 133.231,
+              "status": "UNSET",
+              "attributes": {
+                "server.address": "127.0.0.1",
+                "server.port": 8190,
+                "url.path": "/v1/chat/completions",
+                "url.scheme": "http",
+                "http.request.method": "POST",
+                "network.protocol.version": "1.1",
+                "http.route": "/v1/chat/completions",
+                "http.response.status_code": 200
+              },
+              "offset_ms": 0.0
+            },
+            {
+              "trace_id": "f4bbc31960ae57ca9ddf31ebff83dbfd",
+              "span_id": "b4ed54e172434aeb",
+              "parent_id": "cbf314a9ac21a507",
+              "name": "fastapi.dependencies",
+              "start_ns": 1796861124053060000,
+              "duration_ms": 0.104,
+              "status": "UNSET",
+              "attributes": {
+                "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
+              },
+              "offset_ms": 0.114
+            },
+            {
+              "trace_id": "f4bbc31960ae57ca9ddf31ebff83dbfd",
+              "span_id": "fca7e5a4f28931ff",
+              "parent_id": "cbf314a9ac21a507",
+              "name": "fastapi.endpoint",
+              "start_ns": 1796861124053201000,
+              "duration_ms": 132.871,
+              "status": "UNSET",
+              "attributes": {
+                "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
+              },
+              "offset_ms": 0.255
+            },
+            {
+              "trace_id": "f4bbc31960ae57ca9ddf31ebff83dbfd",
+              "span_id": "963ec4afbaf06f00",
+              "parent_id": "fca7e5a4f28931ff",
+              "name": "switchyard.chat_completion",
+              "start_ns": 1796861124053290000,
+              "duration_ms": 132.706,
+              "status": "UNSET",
+              "attributes": {
+                "switchyard.request_id": "chaos-kill-breaker-000995",
+                "switchyard.client": "bench",
+                "switchyard.feature": "default",
+                "switchyard.route": "fast",
+                "switchyard.route_reason": "requested",
+                "switchyard.target": "secondary/small-b",
+                "switchyard.cache": "skip",
+                "switchyard.cost_usd": 6.56e-05,
+                "switchyard.attempts": 3
+              },
+              "offset_ms": 0.344
+            },
+            {
+              "trace_id": "f4bbc31960ae57ca9ddf31ebff83dbfd",
+              "span_id": "6b7fa9aa8e20a044",
+              "parent_id": "963ec4afbaf06f00",
+              "name": "switchyard.upstream_attempt",
+              "start_ns": 1796861124053331000,
+              "duration_ms": 61.399,
+              "status": "ERROR",
+              "attributes": {
+                "switchyard.target": "primary/small-a",
+                "switchyard.attempt": 0,
+                "switchyard.fault_injected": false,
+                "switchyard.outcome": "error",
+                "switchyard.disposition": "retry"
+              },
+              "offset_ms": 0.385
+            },
+            {
+              "trace_id": "f4bbc31960ae57ca9ddf31ebff83dbfd",
+              "span_id": "fe995b99928ab6fe",
+              "parent_id": "963ec4afbaf06f00",
+              "name": "switchyard.upstream_attempt",
+              "start_ns": 1796861124133584000,
+              "duration_ms": 52.38,
+              "status": "UNSET",
+              "attributes": {
+                "switchyard.target": "secondary/small-b",
+                "switchyard.attempt": 0,
+                "switchyard.fault_injected": false,
+                "switchyard.outcome": "ok",
+                "gen_ai.usage.input_tokens": 56,
+                "gen_ai.usage.output_tokens": 120
+              },
+              "offset_ms": 80.638
+            }
+          ]
+        },
+        {
+          "label": "Recovered: primary serving again",
+          "sample": {
+            "start_s": 30.050961874978384,
+            "latency_ms": 57.535250001819804,
+            "status": 200,
+            "request_id": "chaos-kill-breaker-003005",
+            "target": "primary/small-a",
+            "cache": "skip",
+            "prompt": "request 3005: summarize the quarterly report in one line"
+          },
+          "access_log": {
+            "request_id": "chaos-kill-breaker-003005",
+            "kind": "chat",
+            "status": 200,
+            "client": "bench",
+            "feature": "default",
+            "route": "fast",
+            "reason": "requested",
+            "target": "primary/small-a",
+            "cache": "skip",
+            "attempts": "primary/small-a=ok",
+            "cost_usd": 6.56e-05,
+            "latency_ms": 56.1
+          },
+          "spans": [
+            {
+              "trace_id": "8d358852e397c18b0b871731579f428e",
+              "span_id": "d586510be8525be2",
+              "parent_id": null,
+              "name": "POST /v1/chat/completions",
+              "start_ns": 1796861144153009000,
+              "duration_ms": 56.884,
+              "status": "UNSET",
+              "attributes": {
+                "server.address": "127.0.0.1",
+                "server.port": 8190,
+                "url.path": "/v1/chat/completions",
+                "url.scheme": "http",
+                "http.request.method": "POST",
+                "network.protocol.version": "1.1",
+                "http.route": "/v1/chat/completions",
+                "http.response.status_code": 200
+              },
+              "offset_ms": 0.0
+            },
+            {
+              "trace_id": "8d358852e397c18b0b871731579f428e",
+              "span_id": "af275d061cae0c33",
+              "parent_id": "d586510be8525be2",
+              "name": "fastapi.dependencies",
+              "start_ns": 1796861144153135000,
+              "duration_ms": 0.113,
+              "status": "UNSET",
+              "attributes": {
+                "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
+              },
+              "offset_ms": 0.126
+            },
+            {
+              "trace_id": "8d358852e397c18b0b871731579f428e",
+              "span_id": "f43d18265c382c07",
+              "parent_id": "d586510be8525be2",
+              "name": "fastapi.endpoint",
+              "start_ns": 1796861144153288000,
+              "duration_ms": 56.392,
+              "status": "UNSET",
+              "attributes": {
+                "code.function.name": "switchyard.app.create_app.<locals>.chat_completions"
+              },
+              "offset_ms": 0.279
+            },
+            {
+              "trace_id": "8d358852e397c18b0b871731579f428e",
+              "span_id": "04ae93e9c0abf8d2",
+              "parent_id": "f43d18265c382c07",
+              "name": "switchyard.chat_completion",
+              "start_ns": 1796861144153382000,
+              "duration_ms": 56.08,
+              "status": "UNSET",
+              "attributes": {
+                "switchyard.request_id": "chaos-kill-breaker-003005",
+                "switchyard.client": "bench",
+                "switchyard.feature": "default",
+                "switchyard.route": "fast",
+                "switchyard.route_reason": "requested",
+                "switchyard.target": "primary/small-a",
+                "switchyard.cache": "skip",
+                "switchyard.cost_usd": 6.56e-05,
+                "switchyard.attempts": 1
+              },
+              "offset_ms": 0.373
+            },
+            {
+              "trace_id": "8d358852e397c18b0b871731579f428e",
+              "span_id": "dc6bc7c43cd834f0",
+              "parent_id": "04ae93e9c0abf8d2",
+              "name": "switchyard.upstream_attempt",
+              "start_ns": 1796861144153432000,
+              "duration_ms": 55.931,
+              "status": "UNSET",
+              "attributes": {
+                "switchyard.target": "primary/small-a",
+                "switchyard.attempt": 0,
+                "switchyard.fault_injected": false,
+                "switchyard.outcome": "ok",
+                "gen_ai.usage.input_tokens": 56,
+                "gen_ai.usage.output_tokens": 120
+              },
+              "offset_ms": 0.423
+            }
+          ]
+        }
+      ],
+      "files": {
+        "samples": "bench/results/raw/chaos-kill-breaker/samples.jsonl.gz",
+        "access": "bench/results/raw/chaos-kill-breaker/access.log.gz",
+        "config": "bench/results/raw/chaos-kill-breaker/gateway.yaml",
+        "spans": "bench/results/raw/chaos-kill-breaker/spans.jsonl.gz"
+      }
+    }
+  ]
+}
