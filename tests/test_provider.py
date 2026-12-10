@@ -144,6 +144,16 @@ async def test_200_without_choices_is_retryable(
             "https://openrouter.ai/x",
             None,
         ),
+        (  # Port-qualified exclusion.
+            {"HTTP_PROXY": "http://proxy:3128", "NO_PROXY": "localhost:8190"},
+            "http://localhost:8190/v1/chat/completions",
+            None,
+        ),
+        (  # A different port is still proxied.
+            {"HTTP_PROXY": "http://proxy:3128", "NO_PROXY": "localhost:8190"},
+            "http://localhost:9000/v1/chat/completions",
+            "http://proxy:3128",
+        ),
     ],
 )
 def test_env_proxy_follows_the_standard_variables(

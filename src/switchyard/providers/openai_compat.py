@@ -105,7 +105,11 @@ def env_proxy(url: str) -> str | None:
     """The proxy for `url` from HTTP(S)_PROXY / ALL_PROXY, honoring NO_PROXY (as httpx does)."""
     parsed = urlparse(url)
     proxies = getproxies_environment()
-    if not proxies or _proxy_bypass(parsed.hostname or "", proxies):
+    # Pass the port too: NO_PROXY entries like "localhost:8190" only match host:port.
+    host = parsed.hostname or ""
+    if parsed.port:
+        host = f"{host}:{parsed.port}"
+    if not proxies or _proxy_bypass(host, proxies):
         return None
     return proxies.get(parsed.scheme) or proxies.get("all")
 
