@@ -8,7 +8,7 @@
 | src/switchyard/app.py                      |      170 |       14 |       20 |        4 |     89% |48-49, 63, 70-73, 168-169, 219, 270-271, 315-316 |
 | src/switchyard/auth.py                     |       41 |        3 |       20 |        3 |     90% |40, 46, 56 |
 | src/switchyard/cache.py                    |       56 |        1 |       12 |        0 |     99% |        88 |
-| src/switchyard/cli.py                      |       53 |        5 |       14 |        3 |     88% |44-\>46, 48-52, 70 |
+| src/switchyard/cli.py                      |       61 |        1 |       16 |        2 |     96% |51-\>53, 86 |
 | src/switchyard/config.py                   |      102 |        3 |       26 |        3 |     95% |35, 155, 161 |
 | src/switchyard/engine.py                   |      174 |        2 |       32 |        1 |     99% |   83, 320 |
 | src/switchyard/limits.py                   |       68 |        0 |       14 |        2 |     98% |89-\>98, 98-\>exit |
@@ -18,7 +18,7 @@
 | src/switchyard/router.py                   |       53 |        7 |       20 |        5 |     81% |50, 56, 58, 71, 87-89 |
 | src/switchyard/state.py                    |      127 |        6 |       16 |        1 |     92% |89, 132-\>142, 211-215 |
 | src/switchyard/telemetry.py                |       52 |       16 |        8 |        2 |     63% |40-57, 93-94 |
-| **TOTAL**                                  | **1245** |   **65** |  **254** |   **28** | **93%** |           |
+| **TOTAL**                                  | **1253** |   **61** |  **256** |   **27** | **93%** |           |
 
 5 files skipped due to complete coverage.
 
