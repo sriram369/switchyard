@@ -36,6 +36,9 @@ Generated from the commit history by [git-cliff](https://git-cliff.org). Do not 
 ### Documentation
 
 - Design doc covering failure classes and serverless state
+- Architecture decision records 0001-0006
+- Contributing guide
+- README with measured results, evals and quickstart
 
 ### Tests
 
@@ -50,4 +53,6 @@ Generated from the commit history by [git-cliff](https://git-cliff.org). Do not 
 - **deploy:** Vercel Python function entry point with pinned requirements
 - One-command setup with make, docker compose and pre-commit
 - Lint, types, tests with Redis and Postgres, and benchmark gates
+- Use the ruff-check pre-commit hook id
+- Leave the generated changelog to git-cliff in pre-commit
 
