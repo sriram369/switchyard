@@ -27,6 +27,7 @@ class Sample:
     start_s: float  # Seconds since the run began.
     latency_ms: float
     status: int  # 0 for a client-side failure (connection error, client timeout).
+    request_id: str
     target: str
     cache: str
     prompt: str = ""
@@ -60,10 +61,11 @@ async def _one(
     headers: dict[str, str],
     body: dict[str, Any],
     t0: float,
+    rid: str,
 ) -> Sample:
     started = time.perf_counter()
     try:
-        async with client.post(url, json=body, headers=headers) as r:
+        async with client.post(url, json=body, headers={**headers, "x-request-id": rid}) as r:
             await r.read()
             status = r.status
             target = r.headers.get("x-switchyard-target", "")
@@ -72,7 +74,7 @@ async def _one(
         status, target, cache = 0, "", ""
     done = time.perf_counter()
     prompt = str(body["messages"][-1]["content"])
-    return Sample(started - t0, (done - started) * 1000, status, target, cache, prompt)
+    return Sample(started - t0, (done - started) * 1000, status, rid, target, cache, prompt)
 
 
 async def run(
@@ -88,6 +90,7 @@ async def run(
     distinct_prompts: int | None = None,
     client_timeout_s: float = 30.0,
     seed: int = 0,
+    label: str = "req",
 ) -> list[Sample]:
     rng = random.Random(seed)
     headers = {"Authorization": f"Bearer {key}"} if key else {}
@@ -112,7 +115,9 @@ async def run(
 
             async def worker() -> None:
                 for i in counter:
-                    samples.append(await _one(client, url, headers, body(i), t0))
+                    samples.append(
+                        await _one(client, url, headers, body(i), t0, f"{label}-{i:06d}")
+                    )
 
             await asyncio.gather(*(worker() for _ in range(concurrency)))
             return samples
@@ -124,7 +129,9 @@ async def run(
             delay = t0 + i / rate - time.perf_counter()
             if delay > 0:
                 await asyncio.sleep(delay)
-            tasks.append(asyncio.create_task(_one(client, url, headers, body(i), t0)))
+            tasks.append(
+                asyncio.create_task(_one(client, url, headers, body(i), t0, f"{label}-{i:06d}"))
+            )
         return list(await asyncio.gather(*tasks))
 
 
