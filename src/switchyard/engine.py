@@ -294,7 +294,20 @@ class Engine:
                         status=503,
                         disposition=Disposition.RETRY,
                     )
-                result = await provider.chat(payload, model=target.model, timeout_s=timeout_s)
+                # The provider's own timeout bounds network waits, but a response that keeps
+                # trickling in, or a client that rounds timeouts up, could still run past it.
+                # This hard cap is what keeps an attempt inside the request deadline.
+                try:
+                    async with asyncio.timeout(timeout_s):
+                        result = await provider.chat(
+                            payload, model=target.model, timeout_s=timeout_s
+                        )
+                except TimeoutError:
+                    raise ProviderError(
+                        f"{target.provider}: timed out after {timeout_s:.1f}s",
+                        status=None,
+                        disposition=Disposition.FAILOVER,
+                    ) from None
             except ProviderError as exc:
                 span.set_attribute("switchyard.outcome", "error")
                 span.set_attribute("switchyard.disposition", exc.disposition.value)

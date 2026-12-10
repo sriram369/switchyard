@@ -40,6 +40,7 @@ class OpenAICompatProvider:
             self._session = aiohttp.ClientSession(
                 connector=aiohttp.TCPConnector(limit=0, ttl_dns_cache=300),
                 headers=self._headers,
+                trust_env=True,  # Honor HTTP(S)_PROXY like most HTTP clients do.
             )
         return self._session
 
@@ -47,7 +48,10 @@ class OpenAICompatProvider:
         body = {**payload, "model": model}
         try:
             async with self._client().post(
-                self._url, json=body, timeout=aiohttp.ClientTimeout(total=timeout_s)
+                self._url,
+                json=body,
+                # aiohttp rounds timeouts of 5 s or more up to the next second by default.
+                timeout=aiohttp.ClientTimeout(total=timeout_s, ceil_threshold=float("inf")),
             ) as response:
                 status = response.status
                 raw = await response.read()
