@@ -4,6 +4,11 @@
 #   - "simulate outage" in the demo is fault injection in the engine, not a fake provider
 auth:
   required: true
+  # Clients that may read everyone's usage. Every other key sees only its own.
+  admin_clients: [sriram]
+  # ClaimBench's live demo calls this gateway with its own key, capped here (ADR 0006).
+  client_limits:
+    claimbench-demo: {per_minute: 30, daily_budget_usd: 0.50}
 
 state:
   require_shared: true
@@ -49,4 +54,6 @@ demo:
   global_per_minute: 60
   daily_budget_usd: 1.00
   extra_params: {reasoning: {effort: low}}
-  allowed_origins: []  # Filled in once the site URL exists.
+  allowed_origins:
+    - https://switchyard-llm.vercel.app
+    - http://localhost:3000

@@ -5,6 +5,7 @@ import { Frame, gutter } from "@/components/frame";
 import { ButtonLink } from "@/components/ui/button";
 import { CopyCommand } from "@/components/copy-command";
 import { AgentPrompt } from "@/components/agent-prompt";
+import { Quickstart } from "@/components/quickstart";
 import { RequestPath } from "@/components/request-path";
 import { FeatureBlock } from "@/components/feature-block";
 import { BreakerCard, CacheCard, FailoverCard, LedgerCard, RouteCard } from "@/components/feature-cards";
@@ -28,8 +29,6 @@ import {
 import { benchTabs, methodology } from "@/lib/bench-build";
 import { date, int, ms, pct, rps, usd } from "@/lib/format";
 import { prettyModel } from "@/lib/models";
-
-const INSTALL = "pip install llm-switchyard";
 
 /* ---------- Building blocks ---------- */
 
@@ -104,8 +103,8 @@ export default function Home() {
           <ButtonLink href={GITHUB} variant="secondary" size="md" icon={<GithubLogo />}>
             View on GitHub
           </ButtonLink>
-          <CopyCommand command={INSTALL} className="w-full sm:w-auto sm:min-w-[240px] sm:flex-1" />
         </div>
+        <Quickstart className="mt-5" />
         <AgentPrompt className="mt-3" />
         <div className="mt-14 sm:mt-16">
           <RequestPath models={fast.map((t) => t.model)} />
@@ -323,7 +322,7 @@ export default function Home() {
             View on GitHub
           </ButtonLink>
         </div>
-        <CopyCommand command={INSTALL} className="mx-auto mt-4 w-full max-w-[420px] text-left sm:max-w-[560px]" />
+        <Quickstart className="mx-auto mt-4 max-w-[560px]" />
         <AgentPrompt className="mx-auto mt-3 max-w-[420px] text-left sm:max-w-[560px]" />
       </section>
     </Frame>
