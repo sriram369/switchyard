@@ -12,10 +12,22 @@ from switchyard.auth import AuthError
 KEY = "sk-test-0123456789abcdef"
 
 
+BOB = "sk-test-bbbbbbbbbbbbbbbb"
+OPS = "sk-test-oooooooooooooooo"
+
+
 @pytest.fixture
 def harness(monkeypatch: pytest.MonkeyPatch) -> Harness:
-    monkeypatch.setenv("SWITCHYARD_API_KEYS", f"alice:{KEY}")
-    return Harness(make_config(auth={"required": True}))
+    monkeypatch.setenv("SWITCHYARD_API_KEYS", f"alice:{KEY},bob:{BOB},ops:{OPS}")
+    return Harness(
+        make_config(
+            auth={
+                "required": True,
+                "admin_clients": ["ops"],
+                "client_limits": {"bob": {"per_minute": 2, "daily_budget_usd": 0.003}},
+            }
+        )
+    )
 
 
 @pytest.fixture
@@ -74,6 +86,45 @@ async def test_spend_is_attributed_to_the_key_not_the_header(
     assert list(by_user) == ["alice"]
     by_feature = (await client.get("/v1/usage", headers=AUTH)).json()["data"]
     assert by_feature["search"]["requests"] == 1
+
+
+async def test_clients_see_only_their_own_usage_and_admins_see_all(
+    client: httpx.AsyncClient,
+) -> None:
+    await client.post("/v1/chat/completions", json=chat(), headers=AUTH)
+    await client.post(
+        "/v1/chat/completions", json=chat(), headers={"Authorization": f"Bearer {BOB}"}
+    )
+    alice = (await client.get("/v1/usage?group_by=user", headers=AUTH)).json()
+    assert (alice["scope"], list(alice["data"])) == ("alice", ["alice"])
+    ops = (
+        await client.get("/v1/usage?group_by=user", headers={"Authorization": f"Bearer {OPS}"})
+    ).json()
+    assert (ops["scope"], sorted(ops["data"])) == ("all", ["alice", "bob"])
+
+
+async def test_client_rate_limit(client: httpx.AsyncClient) -> None:
+    bob = {"Authorization": f"Bearer {BOB}"}
+    body = chat(temperature=0)  # Cache hits still count against the rate.
+    codes = [(await client.post("/v1/chat/completions", json=body, headers=bob)).status_code
+             for _ in range(3)]  # fmt: skip
+    assert codes == [200, 200, 429]
+    limited = await client.post("/v1/chat/completions", json=body, headers=bob)
+    assert limited.json()["error"]["code"] == "client_rate_limited"
+    alice = await client.post("/v1/chat/completions", json=body, headers=AUTH)
+    assert alice.status_code == 200  # Limits are per client.
+
+
+async def test_client_daily_budget(client: httpx.AsyncClient) -> None:
+    bob = {"Authorization": f"Bearer {BOB}"}
+    # Each uncached call costs $0.002 at the test prices; bob's budget is $0.003.
+    first = await client.post("/v1/chat/completions", json=chat(text="a"), headers=bob)
+    second = await client.post("/v1/chat/completions", json=chat(text="b"), headers=bob)
+    assert (first.status_code, second.status_code) == (200, 200)
+    # The budget is checked before the rate, so this is the budget, not the 2/min limit.
+    over = await client.post("/v1/chat/completions", json=chat(text="c"), headers=bob)
+    assert over.status_code == 429
+    assert over.json()["error"]["code"] == "client_budget_exhausted"
 
 
 async def test_unknown_fields_pass_through(client: httpx.AsyncClient, harness: Harness) -> None:

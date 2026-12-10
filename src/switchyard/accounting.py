@@ -59,24 +59,35 @@ class UsageTotals:
             self.cost_usd += record.cost_usd
 
 
+GROUPINGS = ("user", "feature", "route", "target")
+
+
 class Ledger(Protocol):
     async def record(self, record: UsageRecord, *, original_cost: float) -> None: ...
-    async def totals(self, group_by: str) -> dict[str, UsageTotals]: ...
+
+    async def totals(self, group_by: str, *, user: str | None = None) -> dict[str, UsageTotals]:
+        """Aggregate by `group_by`; with `user`, only that client's requests."""
+        ...
+
+
+def _groups() -> dict[str, defaultdict[str, UsageTotals]]:
+    return {key: defaultdict(UsageTotals) for key in GROUPINGS}
 
 
 @dataclass
 class MemoryLedger:
-    _by: dict[str, defaultdict[str, UsageTotals]] = field(
-        default_factory=lambda: {
-            key: defaultdict(UsageTotals) for key in ("user", "feature", "route", "target")
-        }
+    _all: dict[str, defaultdict[str, UsageTotals]] = field(default_factory=_groups)
+    _by_user: defaultdict[str, dict[str, defaultdict[str, UsageTotals]]] = field(
+        default_factory=lambda: defaultdict(_groups)
     )
 
     async def record(self, record: UsageRecord, *, original_cost: float) -> None:
-        for key, groups in self._by.items():
-            groups[getattr(record, key)].add(record, original_cost=original_cost)
+        for scope in (self._all, self._by_user[record.user]):
+            for key, groups in scope.items():
+                groups[getattr(record, key)].add(record, original_cost=original_cost)
 
-    async def totals(self, group_by: str) -> dict[str, UsageTotals]:
-        if group_by not in self._by:
-            raise ValueError(f"group_by must be one of {sorted(self._by)}")
-        return dict(self._by[group_by])
+    async def totals(self, group_by: str, *, user: str | None = None) -> dict[str, UsageTotals]:
+        if group_by not in GROUPINGS:
+            raise ValueError(f"group_by must be one of {list(GROUPINGS)}")
+        scope = self._all if user is None else self._by_user.get(user, _groups())
+        return dict(scope[group_by])

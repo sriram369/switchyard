@@ -79,12 +79,21 @@ class ResilienceConfig(_Strict):
     request_deadline_s: float = Field(default=60.0, gt=0)
 
 
+class ClientLimit(_Strict):
+    per_minute: int | None = Field(default=None, gt=0)
+    daily_budget_usd: float | None = Field(default=None, gt=0)
+
+
 class AuthConfig(_Strict):
     """Client keys come from an env var as "name:key,name2:key2". The name becomes the user that
     spend is attributed to, so attribution can't be spoofed with a header."""
 
     required: bool = True
     keys_env: str = "SWITCHYARD_API_KEYS"
+    # Clients that may read everyone's usage; every other client sees only its own.
+    admin_clients: tuple[str, ...] = ()
+    # Optional per-client request rate and daily spend cap, enforced across instances.
+    client_limits: dict[str, ClientLimit] = Field(default_factory=dict)
 
 
 class StateConfig(_Strict):

@@ -14,13 +14,14 @@ from __future__ import annotations
 import datetime as dt
 import time
 from collections.abc import Callable
-from typing import Any, Literal, Protocol
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from switchyard.cache import CacheMode
 from switchyard.config import DemoConfig
 from switchyard.engine import Attempt, Engine, GatewayError, RequestContext
+from switchyard.limits import Counters
 
 
 class DemoRequest(BaseModel):
@@ -30,57 +31,6 @@ class DemoRequest(BaseModel):
     route: Literal["auto", "fast", "smart"] = "auto"
     simulate_outage: bool = False
     use_cache: bool = True
-
-
-class Counters(Protocol):
-    async def incr(self, key: str, ttl_s: int) -> int: ...
-    async def add(self, key: str, amount: float, ttl_s: int) -> float: ...
-    async def get(self, key: str) -> float: ...
-
-
-class MemoryCounters:
-    def __init__(self, clock: Callable[[], float] = time.time) -> None:
-        self._clock = clock
-        self._values: dict[str, tuple[float, float]] = {}  # key -> (value, expires_at)
-
-    async def get(self, key: str) -> float:
-        value, expires_at = self._values.get(key, (0.0, 0.0))
-        return value if self._clock() < expires_at else 0.0
-
-    async def add(self, key: str, amount: float, ttl_s: int) -> float:
-        value = await self.get(key) + amount
-        expires_at = self._values.get(key, (0.0, 0.0))[1]
-        if self._clock() >= expires_at:
-            expires_at = self._clock() + ttl_s
-        self._values[key] = (value, expires_at)
-        return value
-
-    async def incr(self, key: str, ttl_s: int) -> int:
-        return int(await self.add(key, 1, ttl_s))
-
-
-class RedisCounters:
-    def __init__(self, client: Any, *, prefix: str) -> None:
-        self._redis = client
-        self._prefix = f"{prefix}:demo:"
-
-    async def get(self, key: str) -> float:
-        raw = await self._redis.get(self._prefix + key)
-        return float(raw or 0)
-
-    async def add(self, key: str, amount: float, ttl_s: int) -> float:
-        async with self._redis.pipeline(transaction=True) as pipe:
-            pipe.incrbyfloat(self._prefix + key, amount)
-            pipe.expire(self._prefix + key, ttl_s, nx=True)
-            value, _ = await pipe.execute()
-        return float(value)
-
-    async def incr(self, key: str, ttl_s: int) -> int:
-        async with self._redis.pipeline(transaction=True) as pipe:
-            pipe.incr(self._prefix + key)
-            pipe.expire(self._prefix + key, ttl_s, nx=True)
-            value, _ = await pipe.execute()
-        return int(value)
 
 
 class Demo:

@@ -161,7 +161,7 @@ class PostgresLedger:
                 ),
             )
 
-    async def totals(self, group_by: str) -> dict[str, UsageTotals]:
+    async def totals(self, group_by: str, *, user: str | None = None) -> dict[str, UsageTotals]:
         if group_by not in _COLUMN:
             raise ValueError(f"group_by must be one of {sorted(_COLUMN)}")
         column = _COLUMN[group_by]  # Whitelisted above, so safe to interpolate.
@@ -174,7 +174,9 @@ class PostgresLedger:
                 " coalesce(sum(completion_tokens) FILTER (WHERE NOT cache_hit), 0),"
                 " coalesce(sum(cost_usd), 0),"
                 " coalesce(sum(original_cost_usd) FILTER (WHERE cache_hit), 0)"
-                f" FROM usage_events GROUP BY {column}"
+                " FROM usage_events WHERE (%s::text IS NULL OR client = %s)"
+                f" GROUP BY {column}",
+                (user, user),
             )
             rows = await cursor.fetchall()
         return {

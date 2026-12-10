@@ -186,6 +186,15 @@ async def test_postgres_ledger_aggregates(ledger: PostgresLedger) -> None:
 
 
 @needs_postgres
+async def test_postgres_ledger_scopes_to_one_client(ledger: PostgresLedger) -> None:
+    await ledger.record(record("alice", "search", 0.01), original_cost=0.01)
+    await ledger.record(record("bob", "chat", 0.02), original_cost=0.02)
+    assert set(await ledger.totals("feature", user="alice")) == {"search"}
+    assert set(await ledger.totals("user", user="bob")) == {"bob"}
+    assert await ledger.totals("user", user="nobody") == {}
+
+
+@needs_postgres
 async def test_postgres_ledger_rejects_unknown_grouping(ledger: PostgresLedger) -> None:
     with pytest.raises(ValueError):
         await ledger.totals("cost_usd; DROP TABLE usage_events")
@@ -201,10 +210,10 @@ async def test_postgres_ledger_survives_a_new_instance(ledger: PostgresLedger) -
 
 @needs_redis
 async def test_redis_demo_counters_are_shared_and_expire(redis_client: Any, prefix: str) -> None:
-    from switchyard.demo import RedisCounters
+    from switchyard.limits import RedisCounters
 
-    one = RedisCounters(redis_client, prefix=prefix)
-    two = RedisCounters(redis_client, prefix=prefix)  # A second serverless instance.
+    one = RedisCounters(redis_client, prefix=prefix, namespace="demo")
+    two = RedisCounters(redis_client, prefix=prefix, namespace="demo")  # A second instance.
     assert await one.incr("ip:1.1.1.1:1", 1) == 1
     assert await two.incr("ip:1.1.1.1:1", 1) == 2
     assert await one.add("spend:20261209", 0.25, 60) == pytest.approx(0.25)
