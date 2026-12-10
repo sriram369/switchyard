@@ -45,6 +45,7 @@ from bench.loadgen import Sample, dump, run, summarize, timeline
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "bench" / "results"
 RAW = RESULTS / "raw"
+QUICK = False  # --quick: smaller runs for CI regression gates; results are not published.
 PY = sys.executable
 PRIMARY, SECONDARY, GATEWAY = 9101, 9102, 8190
 UPSTREAM_LATENCY_MS = 50.0
@@ -199,16 +200,20 @@ def save_raw(run_id: str, samples: list[Sample], gw: Gateway | None) -> dict[str
     def gz(name: str, lines: list[str]) -> None:
         with gzip.open(folder / name, "wt") as f:
             f.write("\n".join(lines) + "\n")
-        files[name.split(".")[0]] = str((folder / name).relative_to(ROOT))
+        files[name.split(".")[0]] = _rel(folder / name)
 
     gz("samples.jsonl.gz", [json.dumps(asdict(s), separators=(",", ":")) for s in samples])
     if gw is not None:
         gz("access.log.gz", [json.dumps(x, separators=(",", ":")) for x in access_lines(gw.log)])
         (folder / "gateway.yaml").write_text(yaml.safe_dump(gw.config, sort_keys=False))
-        files["config"] = str((folder / "gateway.yaml").relative_to(ROOT))
+        files["config"] = _rel(folder / "gateway.yaml")
         if gw.spans and gw.spans.exists():
             gz("spans.jsonl.gz", gw.spans.read_text().splitlines())
     return files
+
+
+def _rel(path: Path) -> str:
+    return str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path)
 
 
 Predicate = Callable[[Sample, dict[str, Any]], bool]
@@ -246,7 +251,7 @@ def example_traces(gw: Gateway, samples: list[Sample]) -> list[dict[str, Any]]:
         ),
         (
             "Recovered: primary serving again",
-            lambda s, line: s.start_s > 27 and "primary" in s.target,
+            lambda s, line: s.start_s > (16 if QUICK else 27) and "primary" in s.target,
         ),
     ]
     out = []
@@ -282,6 +287,8 @@ def example_traces(gw: Gateway, samples: list[Sample]) -> list[dict[str, Any]]:
 def overhead(shared: bool) -> dict[str, Any]:
     """Latency through the gateway vs straight to the upstream, at several concurrency levels."""
     levels, total = [1, 32, 128], {1: 600, 32: 6000, 128: 12000}
+    if QUICK:
+        levels, total = [1, 32], {1: 100, 32: 2000}
     rows: list[dict[str, Any]] = []
     variants: list[tuple[str, str, bool | None]] = [
         ("direct", "direct", None),
@@ -327,7 +334,7 @@ def cache() -> dict[str, Any]:
         samples = asyncio.run(
             run(
                 GW_URL,
-                total=5000,
+                total=1000 if QUICK else 5000,
                 concurrency=32,
                 key=gw.key,
                 temperature=0,
@@ -370,6 +377,8 @@ def cache() -> dict[str, Any]:
 def chaos(shape: str, breaker: bool) -> dict[str, Any]:
     """Fixed-rate load; the primary upstream fails at t=10 s and recovers at t=25 s."""
     rate, duration, fail_at, recover_at = 100.0, 40.0, 10.0, 25.0
+    if QUICK:
+        rate, duration, fail_at, recover_at = 50.0, 24.0, 5.0, 14.0
     run_id = f"chaos-{shape}-{'breaker' if breaker else 'no-breaker'}"
     events: list[dict[str, Any]] = []
 
@@ -445,10 +454,17 @@ def chaos(shape: str, breaker: bool) -> dict[str, Any]:
 
 
 def main() -> None:
+    global QUICK, RESULTS, RAW
     parser = argparse.ArgumentParser()
     parser.add_argument("--only", default="overhead,cache,chaos")
+    parser.add_argument("--quick", action="store_true", help="small runs for CI gates")
+    parser.add_argument("--out", type=Path, help="results directory (default bench/results)")
     args = parser.parse_args()
     only = set(args.only.split(","))
+    QUICK = args.quick
+    if args.out:
+        RESULTS = args.out.resolve()
+        RAW = RESULTS / "raw"
     RESULTS.mkdir(parents=True, exist_ok=True)
     env = environment()
     shared = bool(os.environ.get("REDIS_URL") and os.environ.get("DATABASE_URL"))
