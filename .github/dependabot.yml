@@ -12,6 +12,13 @@ updates:
     groups:
       site:
         patterns: ["*"]
+    ignore:
+      # typescript-eslint (via eslint-config-next) doesn't accept TypeScript 7 yet.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      # Types track the Node runtime (22 on Vercel and in CI), not the newest Node.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule: {interval: weekly}

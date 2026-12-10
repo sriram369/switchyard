@@ -5,6 +5,9 @@ name: Release
 on:
   push:
     tags: ["v*.*.*"]
+  # Manual runs build and smoke-test only. Publishing needs a tag push, even if a manual run
+  # targets a tag.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -14,14 +17,15 @@ jobs:
     name: Build sdist and wheel
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
       - name: Tag matches the package version
+        if: startsWith(github.ref, 'refs/tags/')
         run: |
           version=$(grep -m1 '^version' pyproject.toml | cut -d'"' -f2)
           test "v$version" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME != v$version"; exit 1; }
       - run: uv build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
@@ -31,8 +35,8 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - uses: astral-sh/setup-uv@v5
-      - uses: actions/download-artifact@v4
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/download-artifact@v8
         with:
           name: dist
           path: dist/
@@ -53,6 +57,9 @@ jobs:
   publish:
     name: Publish to PyPI
     needs: smoke
+    # PyPI publishing is opt-in: set the repository variable PUBLISH_TO_PYPI=true once a trusted
+    # publisher is configured on pypi.org. Until then releases ship on GitHub only.
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') && vars.PUBLISH_TO_PYPI == 'true'
     runs-on: ubuntu-latest
     environment:
       name: pypi
@@ -60,7 +67,7 @@ jobs:
     permissions:
       id-token: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: dist
           path: dist/
@@ -68,15 +75,17 @@ jobs:
 
   github-release:
     name: GitHub Release
-    needs: publish
+    needs: [smoke, publish]
+    # Runs whether PyPI publishing ran or was skipped, but never after it failed.
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') && !failure() && !cancelled()
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: dist
           path: dist/
