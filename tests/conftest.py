@@ -1,0 +1,142 @@
+from __future__ import annotations
+
+from collections import deque
+from typing import Any
+
+import pytest
+
+from switchyard.accounting import MemoryLedger
+from switchyard.cache import MemoryCache
+from switchyard.config import GatewayConfig
+from switchyard.engine import Engine
+from switchyard.providers.base import (
+    ChatResult,
+    ProviderError,
+    Usage,
+    classify_status,
+)
+
+
+class FakeClock:
+    def __init__(self) -> None:
+        self.now = 1000.0
+
+    def __call__(self) -> float:
+        return self.now
+
+    def advance(self, seconds: float) -> None:
+        self.now += seconds
+
+
+class ScriptedProvider:
+    """Plays back a script per model: an int is an HTTP error status, "timeout" is a timeout,
+    a dict is extra usage fields for a success. An empty script means success."""
+
+    def __init__(self, name: str, clock: FakeClock | None = None, latency_s: float = 0.0) -> None:
+        self.name = name
+        self.scripts: dict[str, deque[Any]] = {}
+        self.calls: list[tuple[str, dict[str, Any], float]] = []
+        self._clock = clock
+        self._latency = latency_s
+
+    def script(self, model: str, *steps: Any) -> None:
+        self.scripts.setdefault(model, deque()).extend(steps)
+
+    async def chat(self, payload: dict[str, Any], *, model: str, timeout_s: float) -> ChatResult:
+        self.calls.append((model, payload, timeout_s))
+        if self._clock is not None:
+            self._clock.advance(self._latency)
+        step = self.scripts.get(model, deque()).popleft() if self.scripts.get(model) else None
+        if step == "timeout":
+            raise ProviderError(
+                f"{self.name}: timeout", status=None, disposition=classify_status(504)
+            )
+        if isinstance(step, int):
+            raise ProviderError(
+                f"{self.name}: HTTP {step}", status=step, disposition=classify_status(step)
+            )
+        usage: dict[str, Any] = {"prompt_tokens": 1000, "completion_tokens": 500}
+        if isinstance(step, dict):
+            usage.update(step)
+        body = {
+            "id": f"{model}-{len(self.calls)}",
+            "object": "chat.completion",
+            "model": model,
+            "choices": [{"index": 0, "message": {"role": "assistant", "content": "hi"}}],
+            "usage": usage,
+        }
+        return ChatResult(
+            body=body, usage=Usage(usage["prompt_tokens"], usage["completion_tokens"])
+        )
+
+    async def aclose(self) -> None:
+        return None
+
+
+def make_config(**overrides: Any) -> GatewayConfig:
+    data: dict[str, Any] = {
+        "auth": {"required": False},
+        "providers": {"a": {"kind": "mock"}, "b": {"kind": "mock"}},
+        "routes": {
+            "fast": {
+                "targets": [
+                    {"provider": "a", "model": "m1", "input_per_mtok": 1.0, "output_per_mtok": 2.0},
+                    {"provider": "b", "model": "m2", "input_per_mtok": 3.0, "output_per_mtok": 4.0},
+                ]
+            },
+            "smart": {
+                "targets": [
+                    {
+                        "provider": "b",
+                        "model": "big",
+                        "input_per_mtok": 10.0,
+                        "output_per_mtok": 20.0,
+                    }
+                ]
+            },
+        },
+        "auto": {"simple": "fast", "complex": "smart", "threshold": 0.5},
+        "resilience": {
+            "attempts_per_target": 2,
+            "backoff_base_s": 0.1,
+            "backoff_max_s": 1.0,
+            "breaker_failure_threshold": 3,
+            "breaker_reset_s": 30,
+            "request_deadline_s": 60,
+        },
+    }
+    data.update(overrides)
+    return GatewayConfig.model_validate(data)
+
+
+class Harness:
+    def __init__(self, config: GatewayConfig | None = None, latency_s: float = 0.0) -> None:
+        self.config = config or make_config()
+        self.clock = FakeClock()
+        self.sleeps: list[float] = []
+        self.a = ScriptedProvider("a", self.clock, latency_s)
+        self.b = ScriptedProvider("b", self.clock, latency_s)
+        self.cache = MemoryCache(max_entries=100, ttl_s=60, clock=self.clock)
+        self.ledger = MemoryLedger()
+
+        async def sleep(seconds: float) -> None:
+            self.sleeps.append(seconds)
+            self.clock.advance(seconds)
+
+        self.engine = Engine(
+            self.config,
+            {"a": self.a, "b": self.b},
+            cache=self.cache,
+            ledger=self.ledger,
+            clock=self.clock,
+            sleep=sleep,
+        )
+
+
+@pytest.fixture
+def harness() -> Harness:
+    return Harness()
+
+
+def chat(model: str = "fast", text: str = "hello", **extra: Any) -> dict[str, Any]:
+    return {"model": model, "messages": [{"role": "user", "content": text}], **extra}
