@@ -1,6 +1,6 @@
 # Switchyard
 
-> An OpenAI-compatible LLM gateway: routing across models and vendors, an exact-match cache, retry and failover, per-model circuit breakers, and cost per client key and feature. Python 3.12, MIT licensed. Install with `pip install llm-switchyard`; point any OpenAI client's base_url at it.
+> An OpenAI-compatible LLM gateway: routing across models and vendors, an exact-match cache, retry and failover, per-model circuit breakers, and cost per client key and feature. Python 3.12, MIT licensed. Install with `pip install "git+https://github.com/sriram369/switchyard"` (or try it with `uvx --from git+https://github.com/sriram369/switchyard switchyard serve --mock`); point any OpenAI client's base_url at it.
 
 Model names sent to Switchyard are routes (`fast`, `smart`, `auto`), not provider model IDs. Every response carries `x-switchyard-*` headers that explain the route, every upstream attempt, cache status and cost.
 

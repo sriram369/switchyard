@@ -12,6 +12,7 @@ Protection, from cheapest check to most expensive:
 from __future__ import annotations
 
 import datetime as dt
+import secrets
 import time
 from collections.abc import Callable
 from typing import Any, Literal
@@ -33,6 +34,11 @@ class DemoRequest(BaseModel):
     use_cache: bool = True
 
 
+# One id per process. On serverless each warm instance has its own, so the site can show which
+# instance answered: with in-memory state, a cache hit only happens on the instance that stored it.
+INSTANCE_ID = secrets.token_hex(3)
+
+
 class Demo:
     def __init__(
         self,
@@ -40,11 +46,14 @@ class Demo:
         engine: Engine,
         counters: Counters,
         clock: Callable[[], float] = time.time,
+        *,
+        state: str = "memory",
     ) -> None:
         self.config = config
         self.engine = engine
         self.counters = counters
         self._clock = clock
+        self.state = state
 
     def _day(self) -> str:
         return dt.datetime.fromtimestamp(self._clock(), dt.UTC).strftime("%Y%m%d")
@@ -119,6 +128,8 @@ class Demo:
             "cost_usd": completion.cost_usd,
             "cost_source": completion.cost_source,
             "latency_ms": latency_ms,
+            "instance": INSTANCE_ID,
+            "state": self.state,
             "budget": {
                 "spent_today_usd": round(spent, 6),
                 "cap_usd": cfg.daily_budget_usd,
@@ -133,6 +144,9 @@ class Demo:
             "cache_hits_today": int(await self.counters.get(f"hits:{day}")),
             "spent_today_usd": round(await self.counters.get(f"spend:{day}"), 6),
             "cap_usd": self.config.daily_budget_usd,
+            "routes": list(self.config.routes),
+            "instance": INSTANCE_ID,
+            "state": self.state,
         }
 
 

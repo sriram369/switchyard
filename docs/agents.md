@@ -21,16 +21,18 @@ Model names the app sends are Switchyard **routes**, not provider model IDs: `fa
 
 Requires Python 3.12 or newer.
 
+Switchyard installs from its GitHub repository (it is not on PyPI):
+
 ```shell
 python3 -m venv .venv
-.venv/bin/pip install llm-switchyard
+.venv/bin/pip install "git+https://github.com/sriram369/switchyard"
 .venv/bin/switchyard --help
 ```
 
 Check: the last command prints usage listing `init`, `serve` and `check`.
 
-If the project already uses `uv`, `uv add llm-switchyard` is fine instead. Use the project's own
-virtual environment if it has one.
+If the project already uses `uv`, `uv add "llm-switchyard @ git+https://github.com/sriram369/switchyard"` is fine instead. Use the
+project's own virtual environment if it has one.
 
 ## 2. Decide: real models or mock upstreams
 

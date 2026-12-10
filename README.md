@@ -22,7 +22,7 @@
 <p align="center">
   <a href="https://github.com/sriram369/switchyard/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/sriram369/switchyard/ci.yml?branch=main&style=flat-square&label=CI" alt="CI" /></a>
   <a href="https://github.com/sriram369/switchyard/tree/python-coverage-comment-action-data"><img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/sriram369/switchyard/python-coverage-comment-action-data/endpoint.json&style=flat-square" alt="coverage" /></a>
-  <a href="https://pypi.org/project/llm-switchyard/"><img src="https://img.shields.io/pypi/v/llm-switchyard?style=flat-square&color=e8541c" alt="PyPI" /></a>
+  <a href="https://github.com/sriram369/switchyard/releases"><img src="https://img.shields.io/github/v/release/sriram369/switchyard?style=flat-square&color=e8541c" alt="release" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green?style=flat-square" alt="MIT license" /></a>
   <a href="pyproject.toml"><img src="https://img.shields.io/badge/python-3.12%2B-3776ab?style=flat-square" alt="Python 3.12+" /></a>
 </p>
@@ -73,7 +73,7 @@ field pass through.
 
 <h3>🛠️ Run it myself</h3>
 
-`pip install llm-switchyard`, `switchyard init`, `switchyard serve`. Mock upstreams need no keys;
+One `uvx` command runs it from GitHub with mock upstreams: no install, no keys. `switchyard init` writes a config you own;
 Docker Compose adds Redis and Postgres.
 
 **[→ Quickstart](#quickstart)**
@@ -96,16 +96,17 @@ client at it and verifies with a real request.
 
 ## Quickstart
 
-Requires Python 3.12+. Try it without installing anything or holding any key:
+Requires Python 3.12+ and [uv](https://docs.astral.sh/uv/). Try it without installing anything
+or holding any key:
 
 ```shell
-uvx --from llm-switchyard switchyard serve --mock    # mock upstreams: no keys, no spend
+uvx --from git+https://github.com/sriram369/switchyard switchyard serve --mock    # mock upstreams: no keys, no spend
 ```
 
-Or install it and write a config you can edit:
+Or install the `switchyard` command and write a config you can edit:
 
 ```shell
-pip install llm-switchyard
+uv tool install git+https://github.com/sriram369/switchyard      # or: pip install "git+https://github.com/sriram369/switchyard"
 switchyard init --mock          # writes switchyard.yaml
 switchyard serve --port 8080
 ```
@@ -191,8 +192,14 @@ DATABASE_URL=postgresql://switchyard:switchyard@localhost:5432/switchyard \
   .venv/bin/switchyard serve --config switchyard.yaml
 ```
 
-Deploy targets: Vercel (`api/index.py`, `vercel.json`, [`deploy/vercel.yaml`](deploy/vercel.yaml))
-or any container platform (`Dockerfile`, `docker compose --profile gateway up`).
+Deploy targets: Vercel (`api/index.py`, `vercel.json`, `deploy/deploy.sh`) with shared state
+([`deploy/vercel-shared.yaml`](deploy/vercel-shared.yaml)), or any container platform
+(`Dockerfile`, `docker compose --profile gateway up`).
+
+The [hosted demo](https://switchyard-llm.vercel.app/#demo) runs on serverless instances with
+in-memory state ([`deploy/vercel.yaml`](deploy/vercel.yaml)), so its cache, breakers and spend
+caps are per warm instance; [DESIGN.md section 5.2](DESIGN.md#52-the-hosted-demo-runs-without-shared-state)
+lists exactly what that changes. Routing, retries, failover and per-request cost behave the same.
 
 ## How a request flows
 
@@ -226,7 +233,8 @@ Upstream failures are classified before anything is retried
 Every number below comes from commands in this repo, run against the real gateway process. Raw
 requests, access logs and OpenTelemetry traces for each run are in
 [`bench/results/raw/`](bench/results/raw/), and the [site](https://switchyard-llm.vercel.app) has
-a drill-down page per run.
+a drill-down page per run. They measure the shared-state setup (Redis and Postgres), not the
+in-memory hosted demo.
 
 Measured 2026-12-10 on an Apple M4 (10 cores, 16 GB), all suites at commit
 [`a22183e`](https://github.com/sriram369/switchyard/commit/a22183e). The gateway, a mock

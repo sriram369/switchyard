@@ -63,7 +63,12 @@ def create_app(config: GatewayConfig, engine: Engine | None = None) -> FastAPI:
         return RedisCounters(redis_client, prefix=config.state.key_prefix, namespace=namespace)
 
     limiter = ClientLimiter(dict(config.auth.client_limits), counters("limits"))
-    demo = Demo(config.demo, engine, counters("demo")) if config.demo.enabled else None
+    shared = redis_client is not None
+    demo = (
+        Demo(config.demo, engine, counters("demo"), state="shared" if shared else "memory")
+        if config.demo.enabled
+        else None
+    )
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
