@@ -20,6 +20,11 @@ def main(argv: list[str] | None = None) -> int:
     serve.add_argument("--config", default="switchyard.yaml")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8080)
+    serve.add_argument(
+        "--mock",
+        action="store_true",
+        help="use the built-in mock upstreams (no config file, no keys, no spend)",
+    )
     check = sub.add_parser("check", help="validate a config file and print its routes")
     check.add_argument("--config", default="switchyard.yaml")
     init = sub.add_parser("init", help="write a starter switchyard.yaml")
@@ -30,6 +35,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "init":
         return _init(Path(args.config), mock=args.mock, force=args.force)
+    if args.command == "serve" and args.mock:
+        args.config = str(_bundled("mock.yaml"))
 
     try:
         config = load_config(args.config)
@@ -50,6 +57,15 @@ def main(argv: list[str] | None = None) -> int:
     os.environ["SWITCHYARD_CONFIG"] = args.config
     uvicorn.run("switchyard.app:app_from_env", factory=True, host=args.host, port=args.port)
     return 0
+
+
+def _bundled(template: str) -> Path:
+    """A packaged template as a real file path (installed packages may be zipped)."""
+    import tempfile
+
+    target = Path(tempfile.gettempdir()) / f"switchyard-{template}"
+    target.write_text(files("switchyard.templates").joinpath(template).read_text())
+    return target
 
 
 def _init(path: Path, *, mock: bool, force: bool) -> int:
