@@ -1,0 +1,68 @@
+"""The CLI's config check and the in-process mock provider."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+from conftest import chat
+
+from switchyard.cli import main
+from switchyard.config import load_config
+from switchyard.providers import (
+    Disposition,
+    MockProvider,
+    OpenAICompatProvider,
+    ProviderError,
+    build_providers,
+)
+
+
+def test_check_prints_each_route_chain(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["check", "--config", "examples/mock.yaml"]) == 0
+    out = capsys.readouterr().out
+    assert "fast: flaky/tiny -> steady/tiny-backup" in out
+    assert "auto: fast | smart at 0.5" in out
+
+
+def test_check_reports_invalid_config(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    bad = tmp_path / "bad.yaml"
+    bad.write_text("providers: {}\nroutes: {}\n")
+    assert main(["check", "--config", str(bad)]) == 2
+    assert "invalid config" in capsys.readouterr().err
+
+
+def test_check_reports_missing_file(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["check", "--config", "nope.yaml"]) == 2
+
+
+def test_build_providers_makes_one_instance_per_provider() -> None:
+    providers = build_providers(load_config("switchyard.yaml"))
+    assert isinstance(providers["openrouter"], OpenAICompatProvider)
+    providers = build_providers(load_config("examples/mock.yaml"))
+    assert isinstance(providers["flaky"], MockProvider)
+
+
+async def test_mock_provider_answers_with_usage() -> None:
+    provider = MockProvider("m")
+    result = await provider.chat(chat(text="one two three"), model="tiny", timeout_s=1)
+    assert result.body["model"] == "tiny"
+    assert result.usage.prompt_tokens == 3
+    assert "one two three" in result.body["choices"][0]["message"]["content"]
+    assert provider.calls == ["tiny"]
+
+
+async def test_mock_provider_injects_failures() -> None:
+    provider = MockProvider("m", failure_rate=1.0, failure_status=429)
+    with pytest.raises(ProviderError) as err:
+        await provider.chat(chat(), model="tiny", timeout_s=1)
+    assert err.value.disposition is Disposition.RETRY
+
+
+async def test_mock_provider_counts_multipart_content() -> None:
+    provider = MockProvider("m", latency_ms=1)
+    payload = {
+        "messages": [{"role": "user", "content": [{"type": "text", "text": "a b"}, {"type": "x"}]}]
+    }
+    result = await provider.chat(payload, model="tiny", timeout_s=1)
+    assert result.usage.prompt_tokens == 2
