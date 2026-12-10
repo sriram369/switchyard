@@ -1,19 +1,21 @@
-# The public deployment on Vercel. Differences from switchyard.yaml:
-#   - shared state is required: serverless instances share nothing in memory (DESIGN.md section 5)
-#   - the live demo is on, with per-IP and global rate limits and a $1/day spend cap
-#   - "simulate outage" in the demo is fault injection in the engine, not a fake provider
+# The hosted demo gateway (switchyard-gateway.vercel.app): serverless, IN-MEMORY state.
+#
+# There is no Redis or Postgres behind this deployment, so the cache, circuit breakers, rate
+# limits, spend caps and ledger are all per warm serverless instance. What that means, and the
+# spend guarantee that does hold, is in DESIGN.md section 5.2. Every limit here is sized so that
+# one instance is cheap, because the number of instances is up to Vercel.
+#
+# The production setup with shared state is deploy/vercel-shared.yaml.
 auth:
   required: true
   # Clients that may read everyone's usage. Every other key sees only its own.
   admin_clients: [sriram]
   # ClaimBench's live demo calls this gateway with its own key, capped here (ADR 0006).
-  client_limits:
+  client_limits:  # Per instance on this deployment.
     claimbench-demo: {per_minute: 30, daily_budget_usd: 0.50}
 
 state:
-  require_shared: true
-  redis_url_env: REDIS_URL
-  database_url_env: DATABASE_URL
+  require_shared: false  # In-memory on purpose; see the header.
 
 providers:
   openrouter:
@@ -47,12 +49,12 @@ resilience:
 
 demo:
   enabled: true
-  routes: [auto, fast, smart]
+  routes: [auto, fast]       # auto can pick Sonnet; the dollar cap below still bounds it.
   max_prompt_chars: 500
   max_tokens: 300
-  per_ip_per_minute: 6
-  global_per_minute: 60
-  daily_budget_usd: 1.00
+  per_ip_per_minute: 4       # Per instance.
+  global_per_minute: 20      # Per instance.
+  daily_budget_usd: 0.25     # Per instance; the OpenRouter key's own limit is the global stop.
   extra_params: {reasoning: {effort: low}}
   trust_forwarded_for: true  # Vercel sets X-Forwarded-For and drops client-sent values.
   allowed_origins:

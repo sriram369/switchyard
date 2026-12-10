@@ -1,0 +1,62 @@
+# Serverless deployment WITH shared state (Redis + Postgres), the production setup that the
+# benchmarks measure. Requires REDIS_URL and DATABASE_URL; the process refuses to start without
+# them. Use it with SWITCHYARD_CONFIG=deploy/vercel-shared.yaml.
+#
+# Here every limit below is global across instances. The hosted demo at switchyard-gateway
+# currently runs deploy/vercel.yaml (in-memory state) instead; see DESIGN.md section 5.2.
+auth:
+  required: true
+  # Clients that may read everyone's usage. Every other key sees only its own.
+  admin_clients: [sriram]
+  # ClaimBench's live demo calls this gateway with its own key, capped here (ADR 0006).
+  client_limits:
+    claimbench-demo: {per_minute: 30, daily_budget_usd: 0.50}
+
+state:
+  require_shared: true
+  redis_url_env: REDIS_URL
+  database_url_env: DATABASE_URL
+
+providers:
+  openrouter:
+    kind: openai
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+    timeout_s: 10
+
+routes:
+  fast:
+    targets:
+      - {provider: openrouter, model: anthropic/claude-haiku-5.5, input_per_mtok: 0.10, output_per_mtok: 0.50}
+      - {provider: openrouter, model: google/gemini-3.1-flash-lite, input_per_mtok: 0.25, output_per_mtok: 1.50}
+      - {provider: openrouter, model: deepseek/deepseek-v3.2, input_per_mtok: 0.28, output_per_mtok: 0.42}
+  smart:
+    targets:
+      - {provider: openrouter, model: anthropic/claude-sonnet-5.5, input_per_mtok: 2.00, output_per_mtok: 10.00}
+      - {provider: openrouter, model: openai/gpt-4.1, input_per_mtok: 2.00, output_per_mtok: 8.00}
+
+auto: {simple: fast, complex: smart, threshold: 0.5}
+
+cache: {enabled: true, ttl_s: 86400}
+
+resilience:
+  attempts_per_target: 2
+  backoff_base_s: 0.2
+  backoff_max_s: 1.0
+  breaker_failure_threshold: 5
+  breaker_reset_s: 30
+  request_deadline_s: 28
+
+demo:
+  enabled: true
+  routes: [auto, fast, smart]
+  max_prompt_chars: 500
+  max_tokens: 300
+  per_ip_per_minute: 6
+  global_per_minute: 60
+  daily_budget_usd: 1.00
+  extra_params: {reasoning: {effort: low}}
+  trust_forwarded_for: true  # Vercel sets X-Forwarded-For and drops client-sent values.
+  allowed_origins:
+    - https://switchyard-llm.vercel.app
+    - http://localhost:3000
