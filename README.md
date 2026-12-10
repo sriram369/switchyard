@@ -28,7 +28,7 @@
 </p>
 
 <p align="center">
-  <strong>0 client errors while the primary model hung for 15 s under load, at 52 ms p50 (2,078 ms without the breaker).</strong><br/>
+  <strong>0 client errors while the primary model hung for 15 s under load, at 52 ms p50 (1,053 ms without the breaker).</strong><br/>
   <strong>+0.6 to 2.3 ms p50 overhead · 77% of upstream spend saved by the cache on a Zipf workload.</strong><br/>
   <a href="#benchmarks">Every number, with its raw data and the command that reproduces it →</a>
 </p>
@@ -223,7 +223,7 @@ requests, access logs and OpenTelemetry traces for each run are in
 a drill-down page per run.
 
 Measured 2026-12-10 on an Apple M4 (10 cores, 16 GB): overhead and cache at commit `d763529`,
-chaos at `0ab4e00`. The gateway, a mock
+chaos at `f961191`. The gateway, a mock
 upstream with a fixed 50 ms latency, and the load generator share the machine. Reproduce with
 `make bench`.
 
@@ -265,12 +265,12 @@ both go upstream; there is no request coalescing yet. Source:
 
 | Outage | Breaker | Client errors | p50 during outage | p99 during outage |
 |---|---|---|---|---|
-| Primary hangs (accepts, never answers) | on | 0 of 1,500 | 51.9 ms | 1,101 ms |
-| Primary hangs | off | 0 of 1,500 | **2,078 ms** | 2,119 ms |
-| Primary process killed | on | 0 of 1,500 | 51.5 ms | 56.2 ms |
+| Primary hangs (accepts, never answers) | on | 0 of 1,500 | 52.3 ms | 1,054 ms |
+| Primary hangs | off | 0 of 1,500 | **1,053 ms** | 1,085 ms |
+| Primary process killed | on | 0 of 1,500 | 52.0 ms | 56.3 ms |
 
-A hung upstream is the worst case: without the breaker, every request waits out two timeouts
-before failing over. With it, only the requests that trip the breaker, and one probe every 5 s,
+A hung upstream is the worst case: without the breaker, every request waits out a timeout before
+failing over (a timeout is never retried on the same model). With it, only the requests that trip the breaker, and one probe every 5 s,
 pay that. Source: [`chaos.json`](bench/results/chaos.json).
 
 CI runs a shorter version of all three on every push and fails on regressions
