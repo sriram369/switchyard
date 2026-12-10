@@ -194,9 +194,14 @@ async def test_demo_http_contract(client: httpx.AsyncClient) -> None:
         "cost_source",
         "latency_ms",
         "budget",
+        "instance",
+        "state",
     }
+    assert body["state"] == "memory"
     stats = (await client.get("/demo/stats")).json()
     assert stats["requests_today"] == 1
+    assert stats["routes"] == ["auto", "fast"]
+    assert stats["instance"] == body["instance"]
 
 
 async def test_demo_rejects_unknown_fields_and_other_origins(client: httpx.AsyncClient) -> None:
