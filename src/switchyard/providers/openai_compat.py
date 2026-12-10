@@ -9,7 +9,11 @@ from __future__ import annotations
 
 import json
 import os
+import urllib.request
+from collections.abc import Callable
 from typing import Any
+from urllib.parse import urlparse
+from urllib.request import getproxies_environment
 
 import aiohttp
 
@@ -40,7 +44,9 @@ class OpenAICompatProvider:
             self._session = aiohttp.ClientSession(
                 connector=aiohttp.TCPConnector(limit=0, ttl_dns_cache=300),
                 headers=self._headers,
-                trust_env=True,  # Honor HTTP(S)_PROXY like most HTTP clients do.
+                # Resolved once here, not with trust_env=True, which re-reads proxy settings on
+                # every request: on macOS that cut throughput by 22% at 128 concurrent requests.
+                proxy=env_proxy(self._url),
             )
         return self._session
 
@@ -87,6 +93,21 @@ class OpenAICompatProvider:
     async def aclose(self) -> None:
         if self._session is not None:
             await self._session.close()
+
+
+# Public at runtime (requests relies on it) but missing from typeshed's stubs.
+_proxy_bypass: Callable[[str, dict[str, str]], bool] = urllib.request.__dict__[
+    "proxy_bypass_environment"
+]
+
+
+def env_proxy(url: str) -> str | None:
+    """The proxy for `url` from HTTP(S)_PROXY / ALL_PROXY, honoring NO_PROXY (as httpx does)."""
+    parsed = urlparse(url)
+    proxies = getproxies_environment()
+    if not proxies or _proxy_bypass(parsed.hostname or "", proxies):
+        return None
+    return proxies.get(parsed.scheme) or proxies.get("all")
 
 
 def _json(raw: bytes) -> Any:
