@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   lint:
     name: Lint and types
@@ -21,10 +25,49 @@ jobs:
       - run: .venv/bin/mypy
 
   test:
-    name: Tests
+    name: Tests (unit, Redis/Postgres integration, end-to-end)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write        # coverage badge data branch
+      pull-requests: write   # coverage comment on PRs
+    services:
+      redis:
+        image: redis:7.4-alpine
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 2s --health-retries 15
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: switchyard
+          POSTGRES_PASSWORD: switchyard
+          POSTGRES_DB: switchyard
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U switchyard" --health-interval 2s --health-retries 15
+    env:
+      SWITCHYARD_TEST_REDIS_URL: redis://localhost:6379/15
+      SWITCHYARD_TEST_DATABASE_URL: postgresql://switchyard:switchyard@localhost:5432/switchyard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv venv -p 3.12 .venv && uv pip install -p .venv -e '.[dev]'
+      - run: .venv/bin/python -m pytest --cov --cov-report=term
+      - name: Coverage badge and PR comment
+        uses: py-cov-action/python-coverage-comment-action@v3
+        with:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  bench:
+    name: Benchmark regression gates
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
       - run: uv venv -p 3.12 .venv && uv pip install -p .venv -e '.[dev]'
-      - run: .venv/bin/python -m pytest
+      - run: .venv/bin/python -m bench.run_all --quick --out .bench-quick
+      - run: .venv/bin/python -m bench.check .bench-quick
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bench-quick
+          path: .bench-quick
+          retention-days: 14

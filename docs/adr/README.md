@@ -1,0 +1,13 @@
+# Architecture decision records
+
+Each record states one decision, the context that forced it, and its consequences, including the
+ones we don't like. Format: [Michael Nygard's ADRs](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions).
+
+| # | Decision | Date |
+|---|---|---|
+| [0001](0001-classify-upstream-failures.md) | Classify upstream failures into retry, failover and rejected | 2026-12-09 |
+| [0002](0002-shared-state-redis-and-postgres.md) | Redis for cache and breakers, Postgres for the ledger | 2026-12-09 |
+| [0003](0003-aiohttp-for-upstream-calls.md) | aiohttp, not httpx, for upstream calls | 2026-12-09 |
+| [0004](0004-rule-based-auto-router.md) | A rule-based auto router, measured against outcomes | 2026-12-09 |
+| [0005](0005-exact-cache-deterministic-only.md) | Exact-match cache for deterministic requests only | 2026-12-09 |
+| [0006](0006-public-demo-protection.md) | Protecting a public demo that spends real money | 2026-12-09 |

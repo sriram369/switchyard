@@ -1,10 +1,12 @@
-"""`switchyard serve` runs the gateway; `switchyard check` validates a config file."""
+"""`switchyard init` writes a starter config, `serve` runs the gateway, `check` validates."""
 
 from __future__ import annotations
 
 import argparse
 import os
 import sys
+from importlib.resources import files
+from pathlib import Path
 
 from pydantic import ValidationError
 
@@ -20,7 +22,14 @@ def main(argv: list[str] | None = None) -> int:
     serve.add_argument("--port", type=int, default=8080)
     check = sub.add_parser("check", help="validate a config file and print its routes")
     check.add_argument("--config", default="switchyard.yaml")
+    init = sub.add_parser("init", help="write a starter switchyard.yaml")
+    init.add_argument("--config", default="switchyard.yaml")
+    init.add_argument("--mock", action="store_true", help="mock upstreams: no keys, no spend")
+    init.add_argument("--force", action="store_true", help="overwrite an existing file")
     args = parser.parse_args(argv)
+
+    if args.command == "init":
+        return _init(Path(args.config), mock=args.mock, force=args.force)
 
     try:
         config = load_config(args.config)
@@ -40,6 +49,20 @@ def main(argv: list[str] | None = None) -> int:
 
     os.environ["SWITCHYARD_CONFIG"] = args.config
     uvicorn.run("switchyard.app:app_from_env", factory=True, host=args.host, port=args.port)
+    return 0
+
+
+def _init(path: Path, *, mock: bool, force: bool) -> int:
+    if path.exists() and not force:
+        print(f"switchyard: {path} exists; pass --force to overwrite", file=sys.stderr)
+        return 1
+    template = "mock.yaml" if mock else "openrouter.yaml"
+    path.write_text(files("switchyard.templates").joinpath(template).read_text())
+    print(f"wrote {path} ({'mock upstreams' if mock else 'OpenRouter models'})")
+    if not mock:
+        print("set OPENROUTER_API_KEY and SWITCHYARD_API_KEYS, then: switchyard serve")
+    else:
+        print(f"next: switchyard serve --config {path}")
     return 0
 
 

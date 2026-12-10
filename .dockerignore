@@ -1,0 +1,9 @@
+.venv
+.git
+bench
+evals
+site
+tests
+docs
+.env
+.env.*

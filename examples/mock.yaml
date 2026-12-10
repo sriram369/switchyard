@@ -1,6 +1,10 @@
-# Offline config: no keys, no spend. "flaky" fails half its calls so fallback is visible.
+# Switchyard config with mock upstreams: no keys, no spend. Good for trying the gateway out.
+# Docs: https://github.com/sriram369/switchyard
+#
+# "flaky" fails half its calls, so the x-switchyard-attempts response header shows retries and
+# failover to "steady". Switch to real models with: switchyard init --force
 auth:
-  required: false
+  required: false   # Real configs require client keys; see SWITCHYARD_API_KEYS.
 
 providers:
   flaky: {kind: mock, latency_ms: 20, failure_rate: 0.5}

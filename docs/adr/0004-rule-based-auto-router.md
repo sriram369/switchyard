@@ -1,0 +1,38 @@
+# 0004. A rule-based auto router, measured against outcomes
+
+Date: 2026-12-09. Status: accepted, with a known weakness.
+
+## Context
+
+`model: "auto"` should send easy requests to a cheap model and hard ones to an expensive model.
+Asking a model to decide adds latency and cost to every request, the two things routing exists to
+reduce.
+
+## Decision
+
+Score five transparent signals (long prompt 0.4, code 0.3, reasoning words 0.3, tools 0.3, long
+conversation 0.2) and route to `complex` at a threshold of 0.5. Return the score and signals in
+`x-switchyard-route-reason`.
+
+Evaluate it on outcomes, not on our own labels (`evals/router_eval.py`): answer each of 60 prompts
+with both Haiku 5.5 and Sonnet 5.5 through the gateway, have GPT-4.1 compare the answers blind in
+random order, and say a prompt "needs smart" only if the judge prefers Sonnet's answer.
+
+## Consequences
+
+Measured (evals/results/router.json, 58 scored prompts, 2 excluded for truncated answers):
+
+| Policy | Quality (as good as Sonnet) | Cost vs always Sonnet |
+|---|---|---|
+| Always Haiku | 93.1% | 4.5% |
+| Auto (this router) | 94.8% | 13.7% |
+| Always Sonnet | 100% | 100% |
+
+- Most of the saving comes from defaulting to the cheap model: Haiku 5.5 matched Sonnet 5.5 on
+  54 of 58 prompts, and in all 4 losses the judge called both answers correct.
+- The rules do not predict which prompts need Sonnet (precision and recall 25%). We ship them
+  because they are cheap and explainable, and say so. The next step is a learned router trained on
+  these outcome labels, validated on a held-out set.
+- The eval found a real deployment hazard: Claude 5.5 models spend `max_tokens` on reasoning
+  first; at 600 tokens 25 of 60 answers were truncated or empty. Requests now set low reasoning
+  effort and truncated rows are excluded, never scored.
