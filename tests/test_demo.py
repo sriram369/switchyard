@@ -139,6 +139,10 @@ def test_demo_routes_are_validated() -> None:
         make_config(demo={"enabled": True, "routes": ["nope"]})
 
 
+def test_disabled_demo_does_not_constrain_the_config() -> None:
+    make_config(auto=None)  # The demo's default routes include "auto"; it is off, so this is fine.
+
+
 # --- over HTTP, as the website calls it -------------------------------------------------------
 
 

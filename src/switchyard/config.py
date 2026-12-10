@@ -129,7 +129,7 @@ class GatewayConfig(_Strict):
             for target in route.targets:
                 if target.provider not in self.providers:
                     raise ValueError(f"route {name!r} uses unknown provider {target.provider!r}")
-        for name in self.demo.routes:
+        for name in self.demo.routes if self.demo.enabled else ():
             if name == "auto" and self.auto is None:
                 raise ValueError('demo allows "auto" but auto routing is not configured')
             if name != "auto" and name not in self.routes:
