@@ -5,9 +5,13 @@
 #   deploy/deploy.sh site [--prod]
 #
 # Never deploys the working directory: a CLI upload ignores .gitignore, so a local .env or cache
-# could be published. `git archive HEAD` contains only committed files. Each deploy is built with
-# `vercel build` locally first, and only the prebuilt output is uploaded, so a broken build never
-# reaches Vercel.
+# could be published. `git archive HEAD` contains only committed files.
+#
+# `vercel build` runs locally first as a gate, so a broken build stops here instead of becoming
+# a failed deployment. The deployment itself is then built by Vercel on Linux. Uploading the
+# local build (--prebuilt) is not an option on a Mac: it vendors macOS wheels (aiohttp,
+# pydantic-core, uvloop ...) that cannot load in Vercel's Linux runtime, which crashed the first
+# gateway deployment with FUNCTION_INVOCATION_FAILED.
 set -euo pipefail
 
 target=${1:?usage: deploy/deploy.sh gateway|site [--prod]}
@@ -32,5 +36,6 @@ environment=preview
 [ "$prod" = "--prod" ] && environment=production
 vercel link --yes --project "$project" >/dev/null
 vercel pull --yes --environment="$environment" >/dev/null
-vercel build ${prod:+--prod}
-vercel deploy --prebuilt ${prod:+--prod}
+vercel build ${prod:+--prod} >build.log 2>&1 || { tail -40 build.log; echo "local build failed; nothing deployed" >&2; exit 1; }
+rm -rf .vercel/output build.log
+vercel deploy ${prod:+--prod}
