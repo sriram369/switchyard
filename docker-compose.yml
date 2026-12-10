@@ -1,0 +1,39 @@
+# Local shared state: the same stores the serverless deployment uses.
+#   make up      start Redis and Postgres
+#   make down    stop them (data is kept in named volumes)
+services:
+  redis:
+    image: redis:7.4-alpine
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      retries: 15
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: switchyard
+      POSTGRES_PASSWORD: switchyard
+      POSTGRES_DB: switchyard
+    ports: ["5432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "switchyard"]
+      interval: 2s
+      retries: 15
+
+  gateway:
+    profiles: ["gateway"]  # docker compose --profile gateway up
+    build: .
+    ports: ["8080:8080"]
+    env_file: .env
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      DATABASE_URL: postgresql://switchyard:switchyard@postgres:5432/switchyard
+    depends_on:
+      redis: {condition: service_healthy}
+      postgres: {condition: service_healthy}
+
+volumes:
+  pgdata:
