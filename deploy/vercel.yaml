@@ -54,6 +54,7 @@ demo:
   global_per_minute: 60
   daily_budget_usd: 1.00
   extra_params: {reasoning: {effort: low}}
+  trust_forwarded_for: true  # Vercel sets X-Forwarded-For and drops client-sent values.
   allowed_origins:
     - https://switchyard-llm.vercel.app
     - http://localhost:3000

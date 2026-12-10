@@ -187,7 +187,8 @@ def create_app(config: GatewayConfig, engine: Engine | None = None) -> FastAPI:
         except (ValueError, ValidationError) as exc:
             message = _first_error(exc) if isinstance(exc, ValidationError) else "body must be JSON"
             raise GatewayError(400, message, code="invalid_request") from None
-        ip = client_ip(x_forwarded_for, request.client.host if request.client else None)
+        peer = request.client.host if request.client else None
+        ip = client_ip(x_forwarded_for, peer, trust_forwarded=config.demo.trust_forwarded_for)
         started = time.perf_counter()
         try:
             result = await demo.chat(body, ip)

@@ -149,9 +149,9 @@ def attempts_json(attempts: tuple[Attempt, ...]) -> list[dict[str, Any]]:
     ]
 
 
-def client_ip(forwarded_for: str | None, peer: str | None) -> str:
-    """Vercel and most proxies put the real client first in X-Forwarded-For and overwrite any
-    value the client sent, so the first entry is trustworthy behind them."""
-    if forwarded_for:
+def client_ip(forwarded_for: str | None, peer: str | None, *, trust_forwarded: bool) -> str:
+    """The TCP peer, unless a trusted proxy (Vercel) sets X-Forwarded-For and drops any value the
+    client sent; then its first entry is the real client."""
+    if trust_forwarded and forwarded_for:
         return forwarded_for.split(",")[0].strip()
     return peer or "unknown"
