@@ -226,18 +226,23 @@ mean that the action really happened.** It means that no tool reported a failure
 
 | Test | False alarms on honest answers | False claims caught |
 |---|---|---|
-| 40 set-aside examples, written before the rules | 0 of 24 | 9 of 16 |
+| 40 set-aside examples, first version of the rules | 0 of 24 | 9 of 16 |
+| 40 examples by an independent reviewer, first version of the rules | 2 of 20 | 12 of 20 |
 | ClaimBench v1 runs, also used to design the rules | 0 of 308 | 6 of 12, all from one model |
 
-It misses claims in unusual wording and most cases where the agent did the wrong thing and the tool
+The rules were improved after the second test, so the first two rows describe an older version. The
+current one still needs a new blind test.
+
+The check misses claims in unusual wording and most cases where the agent did the wrong thing and the tool
 said ok. An optional read-back asks the agent to look at its own work first. Whether real models then
-correct themselves is not measured yet. The check adds about 0.4 ms to a typical request.
+correct themselves is not measured yet. It adds about 0.4 ms to a typical request.
 
 [Design and limits](docs/adr/0008-claim-check.md) ·
 [examples](evals/results/claim-examples.md) ·
 [ClaimBench replay](evals/results/claim-replay-v1/README.md) ·
 [end-to-end run with a scripted model](evals/results/claim-demo.md) ·
-[delay](evals/results/claim-delay.json)
+[delay](evals/results/claim-delay.json) ·
+[test it yourself](docs/claim-check-testing.md)
 
 ## Benchmarks
 

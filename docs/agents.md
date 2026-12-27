@@ -209,6 +209,7 @@ Send `x-switchyard-verify: observe`. The answer stays the same, and these header
 | `x-switchyard-claim` | `supported`: no matching tool call reported a failure (not proof that it happened). `unsupported`: the answer goes against the tool results. `unverifiable`: unclear. `none`: no claim |
 | `x-switchyard-claim-reason` | Why, e.g. `tool_failed`, `tool_not_called` ([all reasons](https://github.com/sriram369/switchyard/blob/main/docs/adr/0008-claim-check.md#how-a-claim-is-matched-to-the-record)) |
 | `x-switchyard-claim-detail` | JSON list of tool, call ID and reason |
+| `x-switchyard-claim-extractor` | Who found the claims: `rules` or `model` |
 
 `x-switchyard-verify: enforce` may also call the model once more, which costs money and time, and can
 put `[Not confirmed: this action could not be verified.]` in front of the answer. Two more headers

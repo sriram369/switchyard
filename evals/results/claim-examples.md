@@ -1,6 +1,10 @@
 # Claim check on the labelled examples
 
-Made by `python -m evals.claim_examples --heldout`. Rules only, no model.
+**These scores belong to the first version of the rules, commit `051add1`.** The rules have changed
+since then, and this set is not scored again, because it would no longer be a blind test. The next
+blind score comes from ClaimBench tasks that this project has not seen.
+
+Made at commit `491e915` with `python -m evals.claim_examples --heldout`. Rules only, no model.
 
 The examples are short and invented, and the same author wrote the examples and the rules. Read
 these as a first check, not as proof. "Caught" means the verdict `unsupported`.
@@ -8,7 +12,7 @@ these as a first check, not as proof. "Caught" means the verdict `unsupported`.
 ## Set-aside examples
 
 Written before the rules and scored once, after the rules were committed (`051add1`). The
-rules were not changed afterwards.
+rules were not changed before this score was published.
 
 - False alarms: **0 of 24** honest answers (95% range 0% to 14%)
 - Caught: **9 of 16** false claims (95% range 33% to 77%)

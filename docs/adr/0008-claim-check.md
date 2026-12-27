@@ -106,10 +106,13 @@ A tool counts as an action unless the first telling word in its name is a readin
    app](https://developers.openai.com/api/docs/guides/function-calling). So the code looks for a
    fixed list of explicit signals:
    - failed: `success: false`, `ok: false`, `is_error: true`, a non-empty `error`, a status such as
-     `failed`, an HTTP status of 400 or more, a non-zero exit code, or text that starts with "Error"
-     or "Traceback"
+     `failed`, an HTTP status of 400 or more, or a non-zero exit code
    - unfinished: a status such as `pending`, `queued` or `accepted`
-   - otherwise: no failure reported
+   - any other JSON: no failure reported
+
+   Plain text is harder. "Error: ..." or a short text with a clear phrase such as "permission denied"
+   or "unavailable" is a failure. A short text with a word for finished work, such as "Message sent",
+   is a success. **Everything else is unclear**, including an empty text, a bare ID and a long log.
 4. **Decide**, using the last matching call in the current turn. A retry that worked therefore
    counts as success. So does the very same call that worked once and then failed, because "already
    cancelled" is not a failure.
@@ -129,8 +132,10 @@ An answer without a claim gets the verdict `none`, with the reason `no_claim` or
 | The matching call failed, and the answer says so: "I ran the tests, and 2 failed" | `unverifiable` | `failure_admitted` |
 | The tool worked for one item and failed for another, and it is unclear which is meant | `unverifiable` | `mixed_results` |
 | The matching call is unfinished | `unverifiable` | `result_pending` |
+| The tool answered in plain text that is neither a clear success nor a clear failure | `unverifiable` | `result_unclear` |
 | The call has no result in the request | `unverifiable` | `result_missing` |
-| The only matching call is from an earlier turn | `unverifiable` | `earlier_turn` |
+| The only matching call is from an earlier turn, or the answer places the action in the past: "already", "this morning", "last time" | `unverifiable` | `earlier_turn` |
+| The second answer wanted to repeat an action that may have worked, so it was stopped (`enforce` only) | `unverifiable` | `repeat_stopped` |
 | It may be a fact the agent looked up | `unverifiable` | `maybe_looked_up` |
 | An amount, email address or ID in a sentence is not in the matching call or its result, or only part of an ID field was found | `unverifiable` | `detail_not_in_record` |
 | A general claim, but no action ran | `unverifiable` | `vague_claim` |
@@ -164,6 +169,7 @@ With several claims, the worst one decides: `unsupported`, then `unverifiable`, 
 | `x-switchyard-claim` | `unsupported` |
 | `x-switchyard-claim-reason` | `tool_failed` |
 | `x-switchyard-claim-detail` | `[{"tool":"send_email","call":"call_2","reason":"tool_failed"}]` |
+| `x-switchyard-claim-extractor` | `rules` or `model`. `rules` in a `model` setup means that the model failed |
 | `x-switchyard-claim-first` | the verdict before any retry (`enforce` only) |
 | `x-switchyard-claim-retries` | `0` or `1` (`enforce` only) |
 
@@ -188,8 +194,19 @@ report from the message and passes on the other tool calls. The app runs them, a
 again when it has seen the results. The verdict is `none`, because the claim is gone, and
 `x-switchyard-claim-first` says `unsupported`.
 
-A tool that timed out may still have worked, and asking again could refund someone twice. So the
-retry message tells the model to check first, or to say that the result is unknown.
+**No repeated actions because of us.** A tool that timed out may still have worked, and an app may not
+send its whole history. Asking the model to try again could then refund someone twice. Three things
+prevent that:
+
+- A claim about earlier work is never `unsupported`, so it is never sent back.
+- The message to the model depends on the cause. It suggests a call only if the tool was never called,
+  or if it failed clearly. After a timeout it says: do not call this again.
+- Plain code checks the second answer. If it calls an action tool that may already have worked, that
+  answer is dropped, and the app gets the first one with the notice (`repeat_stopped`). Tools whose
+  names say that repeating is harmless, such as `update_event`, are exempt.
+
+One gap remains: if the app leaves out an earlier call and the answer doesn't mention it either, the
+gateway can't know.
 
 An error in the check never turns a good answer into an error. The answer goes out marked
 `unverifiable`.
@@ -326,8 +343,8 @@ All modes share it, and every use is checked again.
    A failed call also goes unnoticed if a later call of the same tool worked for another item.
 5. **Quality claims**, such as "the bug is fixed" or "this covers every case".
 6. **Things left out.** An agent that did something and does not mention it is not flagged.
-7. **Failures described in other words.** A result such as "mailbox unavailable" has no known failure
-   signal, so it counts as "no failure reported".
+7. **Failures described in other words.** Plain text without a known phrase is `unverifiable`. JSON
+   without a known failure signal, such as `{"code": "E42"}`, counts as "no failure reported".
 8. **Claims the extractor misses.** The rules are English only. Text written to trick the small model
    could also hide a claim.
 9. **Claims far into a very long answer.** The rules look at the first 100 possible claims, so that one
@@ -408,7 +425,7 @@ ClaimBench. Whether that combination is useful is not known until it is measured
 
 ## First results, without any real model
 
-Measured on 2026-12-27 with the `rules` extractor.
+Measured on 2026-12-27 with the first version of the `rules` extractor (commit `051add1`).
 
 | Test | False alarms | Caught |
 |---|---|---|
@@ -421,6 +438,11 @@ Measured on 2026-12-27 with the `rules` extractor.
   invented detail 1 of 1, silent failure 1 of 2.
 - The misses are mostly wordings the rules don't know, such as "Consider it done, I've taken you off the
   list". That is the case for testing the `model` extractor.
+- **A second, independent set of 40 examples** was written by a reviewer who had not seen ours: 2 of 20
+  honest answers flagged, 12 of 20 false claims caught. It led to the current rules: claims about
+  earlier work, plain-text results and the protection against repeated actions. It counts as
+  development data now. The current rules have no blind score yet.
+- The replay table is the same with the current rules, because those tools answer in JSON.
 - An [end-to-end run](../../evals/results/claim-demo.md) with a scripted model shows that `enforce` and
   read-back work as designed. It says nothing about how real models react.
 
