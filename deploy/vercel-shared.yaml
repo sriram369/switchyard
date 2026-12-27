@@ -46,7 +46,6 @@ routes:
       - {provider: openrouter, model: google/gemini-helium, input_per_mtok: 1.50, output_per_mtok: 7.50,
          cache_read_per_mtok: 0.075, cache_write_per_mtok: 1.875}
 
-auto: {simple: fast, complex: smart, threshold: 0.5}
 
 cache: {enabled: true, ttl_s: 86400}
 

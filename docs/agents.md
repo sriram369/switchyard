@@ -14,8 +14,8 @@ and fails over when a provider errors, skips models whose circuit breaker is ope
 the cost of every request per client key and per feature. Every response carries headers that
 say what happened.
 
-Model names the app sends are Switchyard **routes**, not provider model IDs: `fast`, `smart`, or
-`auto` (Switchyard picks one).
+Model names the app sends are Switchyard **routes**, not provider model IDs: `fast`, `smart` or
+`best`.
 
 ## 1. Install
 
@@ -66,7 +66,6 @@ This writes `switchyard.yaml` (annotated) with three routes through OpenRouter:
 - `smart`: Claude Sonnet 5.6, falling back to GPT-6.2 Sol, then Gemini Helium
 - `best`: Claude Opus 5.6, falling back to Gemini 4 Carbon, then GPT-6.3 Astra. Twice the price of
   `smart` or more, so use it only if the user asks for the strongest model
-- `auto`: scores each request and picks `fast` or `smart`
 
 Real configs require client keys: the keys your app uses to call Switchyard (not provider keys).
 Generate one and keep it in the environment, never in source:
@@ -152,7 +151,7 @@ client = OpenAI(
     api_key=os.environ["SWITCHYARD_KEY"],
 )
 reply = client.chat.completions.create(
-    model="fast",  # or "smart" or "auto"
+    model="fast",  # or "smart", or "best"
     messages=[{"role": "user", "content": "hello"}],
     extra_headers={"x-switchyard-feature": "chat"},  # optional: groups spend by feature
 )
@@ -194,7 +193,7 @@ Response headers on every call:
 | Header | Meaning |
 |---|---|
 | `x-switchyard-route` | Route used: `fast` or `smart` |
-| `x-switchyard-route-reason` | `requested`, or for `auto` the score and signals, e.g. `auto score=0.60 (code+reasoning)` |
+| `x-switchyard-route-reason` | `requested`. If the owner turned on the [`auto` experiment](https://github.com/sriram369/switchyard/blob/main/docs/adr/0013-no-auto-router.md), its score and signals |
 | `x-switchyard-target` | Provider and model that answered |
 | `x-switchyard-attempts` | Every attempt in order, e.g. `a=error:503, a=ok`; `circuit_open` means skipped |
 | `x-switchyard-cache` | `hit`, `miss` (stored now), or `skip` (not cacheable: temperature above 0) |
@@ -266,7 +265,7 @@ Tell the user, briefly:
 | `each API key entry must be name:key with a key of 16+ characters` | `SWITCHYARD_API_KEYS` is malformed. Use `name:` followed by 16 or more characters. |
 | `429 client_rate_limited` or `client_budget_exhausted` | The client key has a per-minute or daily limit in `auth.client_limits`. Wait, or raise the limit. |
 | `401 invalid_api_key` | The request's `Authorization: Bearer` value is not one of the keys in `SWITCHYARD_API_KEYS`. |
-| `404 model_not_found` | The request used a provider model ID. Use `fast`, `smart` or `auto`. |
+| `404 model_not_found` | The request used a provider model ID. Use `fast`, `smart` or `best`. `auto` is off unless the config turns it on. |
 | `502 all_targets_failed` with `error:401` in attempts | `OPENROUTER_API_KEY` is missing or wrong in the gateway's environment. |
 | `502` with `error:402` | The OpenRouter account is out of credit. |
 | `402 spending_cap_reached` | The daily cap of `switchyard start` is used up. Only the user should raise it: `switchyard cap 5`. |

@@ -139,11 +139,21 @@ export type Chaos = { environment: Environment; upstream_latency_ms?: number; ru
 
 export type RouterEval = Record<string, unknown> & { environment?: Environment };
 
+type RuleScore = { sent_to_expensive: number; found: number; as_good: number; cost_usd: number; chance: number };
+
+/** evals/router_options.py: simple rules for picking a model, scored on prompts they had not seen. */
+export type RouterOptions = {
+  prompts: number;
+  need_expensive: { count: number };
+  options: Record<string, { label: string; held_back: RuleScore; on_its_own_prompts: RuleScore }>;
+};
+
 export const files = {
   overhead: "bench/results/overhead.json",
   cache: "bench/results/cache.json",
   chaos: "bench/results/chaos.json",
   router: "evals/results/router.json",
+  routerOptions: "evals/results/router-options.json",
 } as const;
 
 // Read once per build, at module scope, so every page sees the same numbers.
@@ -151,6 +161,7 @@ export const overhead = readJson<Overhead>(files.overhead);
 export const cache = readJson<CacheResult>(files.cache);
 export const chaos = readJson<Chaos>(files.chaos);
 export const routerEval = readJson<RouterEval>(files.router);
+export const routerOptions = readJson<RouterOptions>(files.routerOptions);
 
 /* ---------- Drill-down catalogue ---------- */
 
@@ -240,7 +251,6 @@ export function gatewayConfig() {
   };
   return {
     targets,
-    threshold: num("threshold"),
     breakerThreshold: num("breaker_failure_threshold"),
     breakerResetS: num("breaker_reset_s"),
     attemptsPerTarget: num("attempts_per_target"),
@@ -249,16 +259,6 @@ export function gatewayConfig() {
     deadlineS: num("request_deadline_s"),
     cacheTtlS: num("ttl_s"),
   };
-}
-
-/* ---------- Auto-router weights (src/switchyard/router.py) ---------- */
-
-export function routerWeights(): Record<string, number> {
-  const src = read("src/switchyard/router.py") ?? "";
-  const block = src.match(/WEIGHTS\s*=\s*\{([\s\S]*?)\}/)?.[1] ?? "";
-  const out: Record<string, number> = {};
-  for (const m of block.matchAll(/"(\w+)":\s*([\d.]+)/g)) out[m[1]] = Number(m[2]);
-  return out;
 }
 
 /* ---------- Bench config and reproduce command ---------- */

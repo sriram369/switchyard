@@ -119,12 +119,10 @@ client.chat.completions.create(
 )
 ```
 
-Every response explains itself. Real headers from an `auto` request asking to debug a Python
-snippet:
+Every response explains itself. Some real headers of a request to debug a Python snippet:
 
 ```http
 x-switchyard-route: smart
-x-switchyard-route-reason: auto score=0.60 (code+reasoning)
 x-switchyard-target: openrouter/anthropic/claude-sonnet-5.5
 x-switchyard-cache: skip
 x-switchyard-cost-usd: 0.00065934
@@ -212,7 +210,7 @@ an OpenAI library switches over by changing its address (`base_url`), key and mo
 
 | | |
 |---|---|
-| **Routes** | `fast` and `smart` are ordered lists of models across vendors. `auto` picks between them with a simple rule, which [does not work well yet](#evals). |
+| **Routes** | `fast`, `smart` and `best` are ordered lists of models across vendors. Your app picks one by name. A rule that picks for you [did not work](#evals). |
 | **Exact cache** | Requests with temperature 0 are answered from cache for $0 in under a millisecond. |
 | **Prompt cache** | Providers charge less for the start of a prompt that they still know. Switchyard turns this on for Claude, keeps the start of a conversation unchanged and shows what was reused ([why and when](docs/adr/0012-prompt-caching.md), [how to spend less](docs/spend-less.md)). The saving is not measured yet. |
 | **Retry and failover** | Errors are classified: transient ones retry with full-jitter backoff, then move to the next model, all under a deadline. |
@@ -226,7 +224,7 @@ an OpenAI library switches over by changing its address (`base_url`), key and mo
 ```mermaid
 flowchart LR
     C[Client<br/>any OpenAI SDK] -->|Bearer key| A[Auth]
-    A --> R[Router<br/>named or auto]
+    A --> R[Router<br/>by name]
     R --> K{Exact cache}
     K -->|hit, $0| C
     K -->|miss| E[Executor<br/>retry, backoff, deadline]
@@ -358,24 +356,25 @@ CI runs a shorter version of all three on every push and fails on regressions
 
 ## Evals
 
-**Does `auto` route the right requests to the expensive model?** The labels come from outcomes,
-not opinions: 60 prompts, each answered by Claude Haiku 5.5 and Claude Sonnet 5.5 through the
+**Can a simple rule pick the cheap or the expensive model for you? We tested it, and no.** The labels
+come from outcomes: 60 prompts, each answered by Claude Haiku 5.5 and Claude Sonnet 5.5 through the
 gateway and compared blind by GPT-4.1. A prompt "needs smart" only if the judge prefers Sonnet's
-answer.
+answer. That was true for 3 of the 58 prompts that could be scored.
 
-| Policy (58 scored prompts) | Quality: as good as Sonnet | Cost vs always Sonnet |
+| Policy, 58 prompts | As good as Sonnet | Cost |
 |---|---|---|
-| Always Haiku | 94.8% | 4.5% |
-| `auto` | 96.6% | 14.2% |
-| Always Sonnet | 100% | 100% |
+| **Always Haiku** | 55 | $0.011 |
+| `auto`, our rule from v1 | 56 | $0.034 |
+| Kind of task, learned and held back | 55 | $0.080 |
+| Always Sonnet | 58 | $0.242 |
 
-The honest reading: Haiku 5.5 matched Sonnet 5.5 on 55 of 58 prompts, and in 2 of the 3 it lost
-the judge called both answers correct. Most of the saving comes from defaulting to the cheap model;
-the rule-based router does not yet predict which prompts need Sonnet (precision 25%, recall 33%),
-and a learned router trained on these labels is next
-([ADR 0004](docs/adr/0004-rule-based-auto-router.md)). Two prompts were excluded for truncated
-answers. Source: [`router.json`](evals/results/router.json); reproduce with `make eval-router`
-(about $0.40).
+`auto` found 1 of the 3 hard prompts by paying for 4. Random picks do that in 1 of 5 tries. Four other
+simple rules did no better on prompts they had not seen, although two of them found all 3 on the prompts
+they were made from. So `auto` is off in the shipped configs, and the app names its route. 58 short
+questions are too few to prove that no rule can work
+([ADR 0013](docs/adr/0013-no-auto-router.md)). Sources:
+[`router.json`](evals/results/router.json) (`make eval-router`, about $0.40) and
+[`router-options.json`](evals/results/router-options.json) (`python -m evals.router_options`, free).
 
 The eval also caught a deployment hazard: Claude 5.5 models spend `max_tokens` on reasoning
 first, and at 600 tokens 25 of 60 answers came back truncated or empty.
@@ -415,7 +414,7 @@ v1 is release 0.1.0 (2026-12-10). v2 is the work happening now, planned as relea
 |---|---|---|
 | **First screen** | Opened with shell commands and technical terms | Opens with the problem, one picture and three results |
 | **Trying it** | A live demo that spent the author's key | Recorded requests on the site, and your own key on your computer |
-| **Cheap or expensive model** | `auto` was as good as the expensive model on 56 of 58 prompts. Always using the cheap one: 55, at a third of the cost | Same rule, now described as weak |
+| **Cheap or expensive model** | `auto` was as good as the expensive model on 56 of 58 prompts. Always using the cheap one: 55, at a third of the cost | Tested against four other rules. None clearly beat the cheap model, so `auto` is off |
 | **Streaming** (answers sent piece by piece) | No | Yes, with a backup model until the first piece. Tested with simulated models only |
 | **Different from other gateways** | No: backup models and saved answers already existed elsewhere | Not yet |
 
@@ -424,9 +423,9 @@ The benchmark and eval numbers in this README are v1 numbers and stay as they ar
 
 ## Status
 
-The latest release is 0.1.0 (v1). Everything above works and is measured, but the `auto` rule is
-weak. Streaming is newer than that release and was tested with simulated models only. Still missing:
-one shared call for identical questions that arrive together, and a better router
+The latest release is 0.1.0 (v1). Streaming, `switchyard start`, the claim
+check and prompt caching are newer than that release and were tested with simulated models only. Still
+missing: one shared call for identical questions that arrive together
 ([DESIGN.md section 8](DESIGN.md#8-future-work)).
 
 ## Contributing

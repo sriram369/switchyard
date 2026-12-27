@@ -221,7 +221,7 @@ async def test_the_page_shows_what_happened_but_no_messages(gateway: Running) ->
     assert (hit["cache"], hit["cost_usd"]) == ("hit", 0)
     assert checked["claim"] == "none"
     assert unknown["status"] == 404
-    assert "auto, best, fast, smart" in unknown["problem"]
+    assert "best, fast, smart" in unknown["problem"]
     assert data["since_start"] == {
         "answers": 3, "saved_answers": 1, "saved_usd": 0.002, "cost_usd": 0.004, "failed": 1,
         "prompt_cache": {"read_tokens": None, "of_tokens": 0, "saved_usd": None},

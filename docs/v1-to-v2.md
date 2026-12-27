@@ -49,7 +49,7 @@ when one failed, reused answers to exact repeats, recorded the cost of each requ
 |---|---|---|
 | Hard to understand | The README and the site open with the problem, one picture and three results | the pictures above |
 | Visitors spent the author's key | The demo is gone. The site replays recorded requests, and users run Switchyard with their own key | [ADR 0007](adr/0007-no-hosted-demo.md) |
-| The router barely helped | The rule is the same. The README and the site now say that it is weak | [Evals](../README.md#evals) |
+| The router barely helped | We tested it against four other simple rules. None clearly beat always using the cheap model, so `auto` is off and the result is published | [ADR 0013](adr/0013-no-auto-router.md) |
 | Same features as other gateways | Not solved yet | |
 | Setup took a config file and two environment variables | `switchyard start` asks for the key, keeps it in the keychain and stops at $1.00 a day. Tested from an installed package with a simulated OpenRouter, not yet with the real one | [ADR 0010](adr/0010-local-start.md), [tests](../tests/e2e/test_start_process.py) |
 | No streaming | Answers can arrive piece by piece, and a backup model can take over until the first piece. Tested with simulated models, not yet with real ones | [ADR 0009](adr/0009-streaming.md), [tests](../tests/test_streaming.py) |

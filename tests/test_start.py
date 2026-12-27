@@ -304,6 +304,7 @@ def test_an_old_model_list_is_kept_and_the_new_one_is_named(tmp_path: Path) -> N
         return start_module.welcome(config, path, ["saved"], book, port=8080, simulated=False)
 
     assert start_module.NEWER_MODELS not in greeting()
+    assert '"model":"fast"' in greeting()  # The first try uses the cheapest route.
     new = path.read_text()
     for older in ("# Model list 1", "# My own list"):
         mine = new.replace("# Model list 2", older)

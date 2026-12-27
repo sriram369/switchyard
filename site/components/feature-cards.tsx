@@ -1,11 +1,10 @@
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { usd, int, pct, date } from "@/lib/format";
-import type { CacheResult } from "@/lib/data";
+import type { CacheResult, RouterOptions } from "@/lib/data";
 
 /*
- * Cards that show one real behavior each, in the exact shape the gateway emits it: response
- * headers (DESIGN.md section 6), breaker keys, and GET /v1/usage. Weights, thresholds and targets come from the repo at build time.
+ * Cards that show one real behavior each: breaker keys, GET /v1/usage and a test result. Thresholds and targets come from the repo at build time.
  */
 
 export function Card({ children, label }: { children: ReactNode; label: string }) {
@@ -29,67 +28,51 @@ function CardHead({ left, right }: { left: ReactNode; right?: ReactNode }) {
   );
 }
 
-function Header({ name, value, accent }: { name: string; value: ReactNode; accent?: boolean }) {
-  return (
-    <div className="flex min-w-0 flex-wrap gap-x-2 font-mono text-[11.5px] leading-5 sm:text-[12px]">
-      <span className="text-muted">{name}:</span>
-      <span className={accent ? "[overflow-wrap:anywhere] text-accent-ink" : "[overflow-wrap:anywhere] text-ink"}>{value}</span>
-    </div>
-  );
-}
-
-function Headers({ children }: { children: ReactNode }) {
-  return <div className="space-y-1 border-t border-line bg-tray px-4 py-3 sm:px-5">{children}</div>;
-}
-
 /* ---------- Routing ---------- */
 
-export function RouteCard({ weights, threshold }: { weights: Record<string, number>; threshold: number | null }) {
-  const matched = ["code", "reasoning"];
-  const score = matched.reduce((s, k) => s + (weights[k] ?? 0), 0);
-  const limit = threshold ?? 0.5;
-  const route = score >= limit ? "smart" : "fast";
-  const order = Object.keys(weights);
+/** The rules that we tested, and how often each picked well enough on prompts it had not seen. */
+export function RuleTestCard({ result }: { result: RouterOptions | null }) {
+  const rows = ["always_cheap", "auto", "kind", "always_expensive"].flatMap((id) => {
+    const option = result?.options[id];
+    return option ? [{ id, name: RULES[id], ...option.held_back }] : [];
+  });
   return (
-    <Card label="Auto routing decision">
-      <CardHead left="POST /v1/chat/completions" right={<Badge tone="neutral">model: auto</Badge>} />
-      <div className="px-4 py-4 sm:px-5">
-        <p className="truncate font-mono text-[12px] text-ink-2">
-          &quot;Why does this loop never exit? def drain(q): while q: ...&quot;
-        </p>
-        <ul className="mt-4 grid grid-cols-1 gap-x-6 gap-y-1.5 sm:grid-cols-2" aria-label="Routing signals">
-          {order.map((k) => {
-            const on = matched.includes(k);
-            return (
-              <li key={k} className="flex items-center justify-between gap-3 font-mono text-[12px]">
-                <span className={on ? "text-ink" : "text-faint"}>{k}</span>
-                <span className={on ? "tabular text-ink" : "tabular text-faint"}>
-                  {on ? "+" : ""}
-                  {(weights[k] ?? 0).toFixed(2)}
-                  <span className="sr-only">{on ? " matched" : " not matched"}</span>
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-        <p className="mt-4 flex items-baseline justify-between border-t border-dashed border-line pt-3 font-mono text-[12px]">
-          <span className="text-muted">score vs threshold</span>
-          <span className="tabular text-ink">
-            {score.toFixed(2)} &ge; {limit.toFixed(2)}
-          </span>
-        </p>
-      </div>
-      <Headers>
-        <Header name="x-switchyard-route" value={route} />
-        <Header
-          name="x-switchyard-route-reason"
-          value={`auto score=${score.toFixed(2)} (${matched.join("+")})`}
-          accent
-        />
-      </Headers>
+    <Card label="Test of rules that pick a model">
+      <CardHead left={`${result?.prompts ?? 0} test prompts`} right={<Badge tone="neutral">real models</Badge>} />
+      <table className="w-full text-[13px] leading-5">
+        <thead>
+          <tr className="text-left text-[12px] text-muted">
+            <th className="py-2.5 pl-4 pr-2 align-bottom font-normal sm:pl-5">Who picks</th>
+            <th className="text-balance px-2 py-2.5 text-right font-normal">As good as the expensive one</th>
+            <th className="py-2.5 pl-2 pr-4 text-right align-bottom font-normal sm:pr-5">Cost</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line border-t border-line">
+          {rows.map((r) => (
+            <tr key={r.id} className={r.id === "always_cheap" ? "text-ink" : "text-ink-2"}>
+              <th scope="row" className="py-2.5 pl-4 pr-2 text-left font-normal sm:pl-5">
+                {r.name}
+              </th>
+              <td className="tabular px-2 py-2.5 text-right">
+                {r.as_good} <span className="text-muted">of {result?.prompts}</span>
+              </td>
+              <td className={`tabular py-2.5 pl-2 pr-4 text-right sm:pr-5 ${r.id === "always_cheap" ? "text-accent-ink" : ""}`}>
+                ${r.cost_usd.toFixed(3)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </Card>
   );
 }
+
+const RULES: Record<string, string> = {
+  always_cheap: "Always cheap",
+  auto: "Our rule from v1",
+  kind: "By kind of task",
+  always_expensive: "Always expensive",
+};
 
 /* ---------- Circuit breaker ---------- */
 

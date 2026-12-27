@@ -9,7 +9,7 @@ import { AgentPrompt } from "@/components/agent-prompt";
 import { Quickstart } from "@/components/quickstart";
 import { RequestPath } from "@/components/request-path";
 import { FailoverScene } from "@/components/failover-scene";
-import { BreakerCard, LedgerCard, RouteCard } from "@/components/feature-cards";
+import { BreakerCard, LedgerCard, RuleTestCard } from "@/components/feature-cards";
 import { Replays } from "@/components/replays";
 import { Benchmarks } from "@/components/benchmarks";
 import {
@@ -26,7 +26,7 @@ import {
   overhead,
   reproduceCommand,
   routerEval,
-  routerWeights,
+  routerOptions,
   runHref,
   tree,
 } from "@/lib/data";
@@ -158,10 +158,10 @@ export default function Home() {
           </Part>
           <Part
             title="Choosing a model"
-            lead="Name a route, fast or smart, and you get its list of models in order. Or ask for auto, and a simple rule picks the route."
+            lead="Your app names a route, such as fast or smart, and gets that list of models in order."
             rest={routerVerdict()}
           >
-            <RouteCard weights={routerWeights()} threshold={cfg.threshold} />
+            <RuleTestCard result={routerOptions} />
           </Part>
         </div>
         <h3 className="mt-12 text-[14px] leading-6 text-ink">
@@ -459,7 +459,7 @@ function VersionStory() {
       v1: router
         ? `The automatic choice was as good as the expensive model on ${matched(router.policies.auto)} of ${router.scored} prompts. Always using the cheap one: ${matched(router.policies.always_fast)}, at ${pct(router.policies.always_fast.cost_usd / router.policies.auto.cost_usd, 0)} of the cost.`
         : "An automatic choice that was not measured.",
-      v2: "The same rule, now described as weak.",
+      v2: "Tested against four other simple rules. None clearly beat the cheap model, so your app picks.",
     },
     {
       topic: "Answers sent piece by piece",
@@ -516,20 +516,16 @@ function routerSummary() {
   return routerEval?.summary as
     | {
         scored: number;
-        needs_smart: number;
-        router: { confusion: { tp: number; fp: number } };
         policies: Record<"always_fast" | "auto", { quality: number; cost_usd: number }>;
       }
     | undefined;
 }
 
-/** What the router eval found, stated as counts so a weak result reads as one. */
+/** What the test of the rules found, as counts, so that a negative result reads as one. */
 function routerVerdict(): string {
-  const summary = routerSummary();
-  if (!summary) return "The score and its reasons come back in a response header.";
-  const { tp, fp } = summary.router.confusion;
-  const { always_fast: cheap, auto } = summary.policies;
-  return `The rule is weak: of the ${tp + fp} times it paid for the expensive model, only ${tp} needed it. On ${summary.scored} test prompts, always using the cheap model matched the expensive one ${pct(cheap.quality, 0)} of the time, against ${pct(auto.quality, 0)} for the rule, at ${pct(cheap.cost_usd / auto.cost_usd, 0)} of the rule's cost.`;
+  const auto = routerOptions?.options.auto?.held_back;
+  if (!routerOptions || !auto) return "";
+  return `We also tested if a simple rule can pick for you. It can't yet: our rule found ${auto.found} of the ${routerOptions.need_expensive.count} questions that needed the expensive model, which random picks do in 1 of ${Math.round(1 / auto.chance)} tries. So it is off.`;
 }
 
 /** The bug the overhead benchmark found: the before and after runs saved with ADR 0003. */

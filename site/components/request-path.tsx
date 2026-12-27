@@ -77,7 +77,7 @@ export function RequestPath({ models }: { models: string[] }) {
   // ---- Wide layout (sm and up). Captions keep at least 10 px to the box edge. ----
   const H = { client: { x: 0, y: 78, w: 62, h: 40, label: "client", sub: "any SDK" } } as Record<string, Box>;
   H.auth = { x: 80, y: 78, w: 82, h: 40, label: "auth", sub: "app's key" };
-  H.router = { x: 180, y: 78, w: 98, h: 40, label: "router", sub: "named or auto" };
+  H.router = { x: 180, y: 78, w: 98, h: 40, label: "router", sub: "route by name" };
   H.cache = { x: 296, y: 78, w: 88, h: 40, label: "cache", sub: "exact match" };
   H.exec = { x: 402, y: 78, w: 104, h: 40, label: "executor", sub: "retry, backup" };
   H.ledger = { x: 395, y: 170, w: 118, h: 40, label: "cost ledger", sub: "client + feature" };
@@ -97,7 +97,7 @@ export function RequestPath({ models }: { models: string[] }) {
   const V: Box[] = [
     { x: cx, y: 0, w: bw, h: 46, label: "client", sub: "any OpenAI SDK" },
     { x: cx, y: 68, w: bw, h: 46, label: "auth", sub: "app's key" },
-    { x: cx, y: 136, w: bw, h: 46, label: "router", sub: "named or auto" },
+    { x: cx, y: 136, w: bw, h: 46, label: "router", sub: "route by name" },
     { x: cx, y: 204, w: bw, h: 46, label: "cache", sub: "exact match" },
     { x: cx, y: 272, w: bw, h: 46, label: "executor", sub: "retry, backup" },
   ];

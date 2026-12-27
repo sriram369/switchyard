@@ -44,7 +44,7 @@ Non-goals for 0.1.0:
 ```mermaid
 flowchart LR
     C[Client<br/>any OpenAI SDK] -->|Bearer key| A[Auth<br/>key to client name]
-    A --> R[Router<br/>named route or auto]
+    A --> R[Router<br/>by name]
     R --> K{Exact cache}
     K -->|hit, $0| C
     K -->|miss| E[Executor]
@@ -61,7 +61,7 @@ The request path lives in one function, `Engine.complete` (`src/switchyard/engin
 
 1. **Authenticate.** The bearer key maps to a client name. That name, not a header, is who the
    spend is charged to, so attribution can't be spoofed.
-2. **Route.** A request names a route (`fast`, `smart`) or asks for `auto`.
+2. **Route.** A request names a route (`fast`, `smart` or `best`).
 3. **Cache.** Deterministic requests are looked up by a hash of the semantic request.
 4. **Execute.** Targets are tried in order, each guarded by a circuit breaker, with retries,
    backoff and a deadline.
@@ -127,13 +127,12 @@ OpenRouter reports the billed cost of each request (`usage.cost`), which include
 prompt-caching credits that a price table can't know. The gateway uses it when present and
 falls back to `tokens * price` from config. The `x-switchyard-cost-source` header says which.
 
-### 4.7 Auto routing is rules, not a model call
+### 4.7 The app names its route
 
-`auto` scores the request on five transparent signals (long prompt, code, reasoning words,
-tools, long conversation) and sends it to `simple` or `complex` at a threshold. A second model
-call to decide would add latency and cost to every request, the two things routing exists to
-reduce. The score and signals are returned in `x-switchyard-route-reason`, and the router is
-evaluated on a labeled prompt set (`evals/`).
+v1 had a rule that guessed how hard a request is, `auto`. We compared it with four other simple rules
+on 58 saved outcomes. On prompts they had not seen, none clearly beat always using the cheap model. So
+`auto` is off in the shipped configs. The code stays, and an owner can turn it on
+([ADR 0013](docs/adr/0013-no-auto-router.md)).
 
 ### 4.8 The gateway never runs open
 
@@ -247,7 +246,7 @@ Every response carries:
 | Header | Example |
 |---|---|
 | `x-switchyard-route` | `smart` |
-| `x-switchyard-route-reason` | `auto score=0.60 (code+reasoning)` |
+| `x-switchyard-route-reason` | `requested` |
 | `x-switchyard-target` | `openrouter/anthropic/claude-sonnet-5.5` |
 | `x-switchyard-attempts` | `openrouter/nonexistent/model=error:400, openrouter/google/gemini-3.1-flash-lite=ok` |
 | `x-switchyard-cache` | `hit`, `miss` or `skip` |
@@ -275,4 +274,5 @@ savings per group. For the providers' own prompt cache it adds `cached_tokens`, 
 
 - OpenTelemetry spans per attempt.
 - Semantic cache behind an eval gate.
-- Learned router trained on ClaimBench and production outcomes.
+- Cheap model first, and the expensive one only if a check fails, once that is measured
+  ([ADR 0013](docs/adr/0013-no-auto-router.md)).

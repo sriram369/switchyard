@@ -49,11 +49,6 @@ routes:
          long_prompt: {from_tokens: 272000, input_per_mtok: 16.00, output_per_mtok: 60.00,
                        cache_read_per_mtok: 0.80, cache_write_per_mtok: 20.00, cache_write_long_per_mtok: 40.00}}
 
-auto:
-  simple: fast
-  complex: smart
-  threshold: 0.5
-
 cache:
   enabled: true
   ttl_s: 3600

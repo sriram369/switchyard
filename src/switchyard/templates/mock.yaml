@@ -18,5 +18,3 @@ routes:
   smart:
     targets:
       - {provider: steady, model: big, input_per_mtok: 2.0, output_per_mtok: 10.0}
-
-auto: {simple: fast, complex: smart}

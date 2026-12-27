@@ -253,9 +253,10 @@ def welcome(
     cap = "off" if today.cap_usd is None else f"{dollars(today.cap_usd)} a day"
     used = f"{dollars(today.counted_usd)} used today" + (" (simulated)" if simulated else "")
     names = available_models(config)
+    first_route = next(iter(config.routes))  # Not sorted: "best" is the dearest.
     question = (
         f"curl -i {url}/v1/chat/completions -H 'content-type: application/json' -d"
-        f""" '{{"model":"{names[0]}","messages":[{{"role":"user","content":"Say hello"}}]}}'"""
+        f""" '{{"model":"{first_route}","messages":[{{"role":"user","content":"Say hello"}}]}}'"""
     )
     rows = [
         ("Status page", url),

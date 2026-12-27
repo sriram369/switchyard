@@ -1,0 +1,204 @@
+{
+  "source": "evals/results/router.json",
+  "command": "python -m evals.router_options",
+  "models": {
+    "fast": "openrouter/anthropic/claude-haiku-5.5",
+    "smart": "openrouter/anthropic/claude-sonnet-5.5",
+    "judge": "openrouter/openai/gpt-4.1"
+  },
+  "prompts": 58,
+  "need_expensive": {
+    "count": 3,
+    "interval": [
+      0.0108,
+      0.1438
+    ],
+    "ids": [
+      "p40",
+      "p53",
+      "p55"
+    ]
+  },
+  "judge_preferred": {
+    "smart": 3,
+    "fast": 6,
+    "tie": 49
+  },
+  "options": {
+    "always_cheap": {
+      "label": "Always the cheap model",
+      "held_back": {
+        "sent_to_expensive": 0,
+        "found": 0,
+        "as_good": 55,
+        "as_good_interval": [
+          0.8562,
+          0.9892
+        ],
+        "cost_usd": 0.010812,
+        "chance": 1.0
+      },
+      "on_its_own_prompts": {
+        "sent_to_expensive": 0,
+        "found": 0,
+        "as_good": 55,
+        "as_good_interval": [
+          0.8562,
+          0.9892
+        ],
+        "cost_usd": 0.010812,
+        "chance": 1.0
+      }
+    },
+    "auto": {
+      "label": "The `auto` rule as shipped, limit 0.5",
+      "held_back": {
+        "sent_to_expensive": 4,
+        "found": 1,
+        "as_good": 56,
+        "as_good_interval": [
+          0.8809,
+          0.9958
+        ],
+        "cost_usd": 0.034224,
+        "chance": 0.1961
+      },
+      "on_its_own_prompts": {
+        "sent_to_expensive": 4,
+        "found": 1,
+        "as_good": 56,
+        "as_good_interval": [
+          0.8809,
+          0.9958
+        ],
+        "cost_usd": 0.034224,
+        "chance": 0.1961
+      }
+    },
+    "score": {
+      "label": "The score of `auto`, limit learned",
+      "held_back": {
+        "sent_to_expensive": 3,
+        "found": 0,
+        "as_good": 55,
+        "as_good_interval": [
+          0.8562,
+          0.9892
+        ],
+        "cost_usd": 0.02813,
+        "chance": 1.0
+      },
+      "on_its_own_prompts": {
+        "sent_to_expensive": 4,
+        "found": 1,
+        "as_good": 56,
+        "as_good_interval": [
+          0.8809,
+          0.9958
+        ],
+        "cost_usd": 0.034224,
+        "chance": 0.1961
+      }
+    },
+    "length": {
+      "label": "Length of the prompt, limit learned",
+      "held_back": {
+        "sent_to_expensive": 4,
+        "found": 1,
+        "as_good": 56,
+        "as_good_interval": [
+          0.8809,
+          0.9958
+        ],
+        "cost_usd": 0.036325,
+        "chance": 0.1961
+      },
+      "on_its_own_prompts": {
+        "sent_to_expensive": 4,
+        "found": 1,
+        "as_good": 56,
+        "as_good_interval": [
+          0.8809,
+          0.9958
+        ],
+        "cost_usd": 0.036325,
+        "chance": 0.1961
+      }
+    },
+    "kind": {
+      "label": "Kind of task, labeled by hand",
+      "held_back": {
+        "sent_to_expensive": 20,
+        "found": 0,
+        "as_good": 55,
+        "as_good_interval": [
+          0.8562,
+          0.9892
+        ],
+        "cost_usd": 0.08045,
+        "chance": 1.0
+      },
+      "on_its_own_prompts": {
+        "sent_to_expensive": 23,
+        "found": 3,
+        "as_good": 58,
+        "as_good_interval": [
+          0.9384,
+          1.0
+        ],
+        "cost_usd": 0.090083,
+        "chance": 0.0574
+      }
+    },
+    "neighbor": {
+      "label": "Same as the most similar known prompt",
+      "held_back": {
+        "sent_to_expensive": 3,
+        "found": 0,
+        "as_good": 55,
+        "as_good_interval": [
+          0.8562,
+          0.9892
+        ],
+        "cost_usd": 0.034565,
+        "chance": 1.0
+      },
+      "on_its_own_prompts": {
+        "sent_to_expensive": 3,
+        "found": 3,
+        "as_good": 58,
+        "as_good_interval": [
+          0.9384,
+          1.0
+        ],
+        "cost_usd": 0.020445,
+        "chance": 0.0
+      }
+    },
+    "always_expensive": {
+      "label": "Always the expensive model",
+      "held_back": {
+        "sent_to_expensive": 58,
+        "found": 3,
+        "as_good": 58,
+        "as_good_interval": [
+          0.9384,
+          1.0
+        ],
+        "cost_usd": 0.241744,
+        "chance": 1.0
+      },
+      "on_its_own_prompts": {
+        "sent_to_expensive": 58,
+        "found": 3,
+        "as_good": 58,
+        "as_good_interval": [
+          0.9384,
+          1.0
+        ],
+        "cost_usd": 0.241744,
+        "chance": 1.0
+      }
+    }
+  }
+}

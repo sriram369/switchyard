@@ -91,7 +91,9 @@ class Route(_Strict):
 
 
 class AutoRouting(_Strict):
-    """Requests for model "auto" go to `simple` or `complex` based on a difficulty score."""
+    """Requests for model "auto" go to `simple` or `complex` based on a difficulty score. Not
+    recommended: always using the cheap route was about as good for a third of the cost (ADR 0013).
+    """
 
     simple: str
     complex: str
