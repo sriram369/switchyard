@@ -277,6 +277,28 @@ An empty map, the default, turns read-back off. Tools that are not listed follow
 4. Plain code also compares the values written with the values read. A difference is
    `read_back_differs`. This catches a tool that said ok and saved nothing, or saved something else.
 
+**The app is never worse off because of that instruction.** It didn't ask the question, so it must not
+get an error for it either. ClaimBench found that it could: Groq, for example, answers 400 when a model
+writes a tool call that can't be read, and Switchyard passed such a 400 on without trying the app's own
+request.
+
+| What happens to the request with our instruction | What Switchyard does |
+|---|---|
+| A model refuses it (400, 413, 422 and so on), or it alone doesn't fit under the spending cap | Sends the app's own request. The claim check goes on with that answer. If that is refused too, the app gets that error |
+| The answer would repeat an action that may have worked | Same |
+| The answer is empty or was cut off at `max_tokens` | Same, but if the app's own request then fails, the first answer is delivered |
+| No model can be reached, or all time out | The app gets that error at once. Asking again would only double the wait |
+
+Both requests share one deadline. If one model refuses and another is down, the app's own request is
+still tried, because without the instruction the first model might have answered.
+
+The app can see this in `x-switchyard-attempts`, for example `a=error:400, b=error:400, a=ok`, and in
+the cost, which covers both calls. A refused call is free. Both calls count toward the spending cap and
+the cost record, and the status page shows one request with the total, with "after ... failed" if a model
+refused. An app never sees the instruction itself. If a paid answer is thrown away and the app's own
+request then fails, the cap and the cost record include it, but the client's daily limit does not,
+because that limit counts only requests that got an answer.
+
 A read counts only if it is about the same item: it uses a value from the write, or its result
 contains the ID that the write returned.
 

@@ -103,6 +103,10 @@ class ExtraCallFailed(Exception):
     """A model call that the check asked for did not work. The original answer still stands."""
 
 
+class RequestRefused(Exception):
+    """A model refused a request that has a message from us, and may accept the app's own."""
+
+
 class _HasBody(Protocol):
     @property
     def body(self) -> dict[str, Any]: ...
@@ -112,10 +116,18 @@ class _HasBody(Protocol):
 
 
 class Ask[C: _HasBody](Protocol):
-    """Send one chat request. `extra` calls raise ExtraCallFailed instead of a gateway error."""
+    """Send one chat request. A failure is a gateway error for the app, with two exceptions:
+    `extra` calls raise ExtraCallFailed, and `changed` ones raise RequestRefused if a model refused
+    the request itself."""
 
     def __call__(
-        self, payload: dict[str, Any], /, *, extra: bool = False, fresh: bool = False
+        self,
+        payload: dict[str, Any],
+        /,
+        *,
+        extra: bool = False,
+        fresh: bool = False,
+        changed: bool = False,
     ) -> Awaitable[C]: ...
 
 
@@ -125,14 +137,10 @@ async def guarded[C: _HasBody](
     """The delivered completion, the body to send (it may carry a notice), and the verdict."""
     enforcing = mode is VerifyMode.ENFORCE
     record = _record(payload, settings)
-    request = payload
     if enforcing and record is not None and _should_compare(record):
-        request = _plus(payload, [{"role": "user", "content": COMPARE}])
-    first = await ask(request)  # An outage here is an ordinary gateway error.
-    if record is not None and request is not payload and _repeats(first.body, record):
-        # Our request to compare must not be the reason for a second email or payment.
-        request = payload
-        first = await ask(request)
+        first, request = await _compared(payload, record, ask)
+    else:
+        first, request = await ask(payload), payload  # An outage is an ordinary gateway error.
     hidden = request is not payload  # The app will never see what we added.
     try:
         return await _judged(first, request, hidden, record, enforcing, settings, ask)
@@ -144,6 +152,29 @@ async def guarded[C: _HasBody](
         if enforcing:
             report = replace(report, first=failed.claim, retries=0)
         return first, *_delivered(first.body, first.body, report, hidden)
+
+
+async def _compared[C: _HasBody](
+    payload: dict[str, Any], record: Record, ask: Ask[C]
+) -> tuple[C, dict[str, Any]]:
+    """The first answer after the agent read its work back, and the request that led to it.
+
+    We add a message that the app doesn't know about. It must never leave the app worse off than
+    without it, so if it leads to nothing useful, the app's own request is sent."""
+    request = _plus(payload, [{"role": "user", "content": COMPARE}])
+    try:
+        answer = await ask(request, changed=True)
+    except RequestRefused:
+        return await ask(payload), payload
+    if _repeats(answer.body, record):
+        # Our message must not be the reason for a second email or payment.
+        return await ask(payload), payload
+    if _blank(answer.body) or answer.cut_off:
+        try:
+            return await ask(payload, extra=True), payload
+        except ExtraCallFailed:
+            pass  # Half an answer is better than an error.
+    return answer, request
 
 
 async def _judged[C: _HasBody](

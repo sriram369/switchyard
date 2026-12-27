@@ -68,7 +68,9 @@ async def _check_one(
 ) -> dict[str, Any]:
     costs: list[float] = []
 
-    async def ask(request: dict[str, Any], *, extra: bool = False, fresh: bool = False) -> _Answer:
+    async def ask(
+        request: dict[str, Any], *, extra: bool = False, fresh: bool = False, changed: bool = False
+    ) -> _Answer:
         if not extra:
             return _Answer({"choices": [{"message": messages[index]}]})
         assert ask_model is not None

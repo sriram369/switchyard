@@ -23,7 +23,13 @@ from switchyard.accounting import (
 from switchyard.answer_stream import AnswerStream, Bill, Ending, OpenStream, read_first_piece
 from switchyard.cache import Cache, CacheMode, cache_key, is_cacheable
 from switchyard.chunks import as_chunks, is_cut_off
-from switchyard.claims.guard import ClaimReport, ExtraCallFailed, VerifyMode, guarded
+from switchyard.claims.guard import (
+    ClaimReport,
+    ExtraCallFailed,
+    RequestRefused,
+    VerifyMode,
+    guarded,
+)
 from switchyard.config import GatewayConfig, Target
 from switchyard.prompt_cache import asks_for_long_cache, marked
 from switchyard.providers.base import (
@@ -93,6 +99,7 @@ class GatewayError(Exception):
         code: str,
         attempts: tuple[Attempt, ...] = (),
         plain: str | None = None,
+        refused: bool = False,
     ) -> None:
         super().__init__(message)
         self.status = status
@@ -100,6 +107,8 @@ class GatewayError(Exception):
         self.code = code
         self.attempts = attempts
         self.plain = plain  # For the status page: never contains words from the provider.
+        # At least one model refused the request itself, so another request might have worked.
+        self.refused = refused
 
 
 def _describe(span: trace.Span, completion: Completion) -> None:
@@ -324,7 +333,11 @@ class Engine:
         answers: list[Completion] = [] if first is None else [first]
 
         async def ask(
-            request: dict[str, Any], *, extra: bool = False, fresh: bool = False
+            request: dict[str, Any],
+            *,
+            extra: bool = False,
+            fresh: bool = False,
+            changed: bool = False,
         ) -> Completion:
             if first is not None and not extra:
                 return first
@@ -335,6 +348,9 @@ class Engine:
                 attempts.extend(exc.attempts)
                 if extra:
                     raise ExtraCallFailed from None
+                if changed and exc.refused:
+                    raise RequestRefused from None
+                exc.attempts = tuple(attempts)
                 raise
             attempts.extend(answer.attempts)
             answers.append(answer)
@@ -424,6 +440,7 @@ class Engine:
                         f"request deadline of {resilience.request_deadline_s:g}s exceeded",
                         code="deadline_exceeded",
                         attempts=tuple(attempts),
+                        refused=rejections > 0,
                     )
                 if not await breaker.allow():
                     attempts.append(Attempt(target.key, "circuit_open"))
@@ -438,7 +455,12 @@ class Engine:
                 except SpendingRefused as exc:
                     await breaker.release_probe()
                     raise GatewayError(
-                        exc.status, str(exc), code=exc.code, attempts=tuple(attempts)
+                        exc.status,
+                        str(exc),
+                        code=exc.code,
+                        attempts=tuple(attempts),
+                        # A shorter request may still fit under the cap.
+                        refused=rejections > 0 or not attempts,
                     ) from None
                 except ProviderError as exc:
                     attempts.append(
@@ -473,6 +495,7 @@ class Engine:
                 str(last_error),
                 code="upstream_rejected_request",
                 attempts=tuple(attempts),
+                refused=True,
             )
         if attempts and not tried:
             raise GatewayError(
@@ -486,6 +509,7 @@ class Engine:
             f"every target for {decision.route!r} failed; last error: {last_error}",
             code="all_targets_failed",
             attempts=tuple(attempts),
+            refused=rejections > 0,
         )
 
     async def _cached(
