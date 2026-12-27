@@ -34,6 +34,8 @@ import { benchTabs, methodology } from "@/lib/bench-build";
 import { outageWaits, replays } from "@/lib/replays";
 import { date, int, ms, pct, rps } from "@/lib/format";
 import { prettyModel } from "@/lib/models";
+import firstScreenV1 from "@/public/story/v1.png";
+import firstScreenV2 from "@/public/story/v2.png";
 
 /* ---------- Building blocks ---------- */
 
@@ -430,11 +432,13 @@ function Part({ title, lead, rest, children }: { title: string; lead: string; re
 const FIRST_SCREENS = [
   {
     version: "v1",
+    image: firstScreenV1,
     note: "Opened with shell commands",
     alt: "The v1 website: a headline, a paragraph of technical terms and a block of shell commands",
   },
   {
     version: "v2",
+    image: firstScreenV2,
     note: "Opens with the problem",
     alt: "The v2 website: a picture of one question answered by a backup model, above three measured results",
   },
@@ -470,10 +474,8 @@ function VersionStory() {
         {FIRST_SCREENS.map((s) => (
           <figure key={s.version}>
             <Image
-              src={`/story/${s.version}.png`}
+              src={s.image}
               alt={s.alt}
-              width={860}
-              height={800}
               sizes="(min-width: 640px) 420px, 100vw"
               className="h-auto w-full border border-line"
             />
