@@ -45,26 +45,51 @@ def classify_status(status: int) -> Disposition:
 
 @dataclass(frozen=True)
 class Usage:
-    prompt_tokens: int
+    prompt_tokens: int  # All of the input, also the parts below.
     completion_tokens: int
+    # Read from and written to the provider's prompt cache. None: the provider didn't say.
+    cached_tokens: int | None = None
+    cache_write_tokens: int | None = None
+
+    def __add__(self, other: Usage) -> Usage:
+        return Usage(
+            self.prompt_tokens + other.prompt_tokens,
+            self.completion_tokens + other.completion_tokens,
+            _both(self.cached_tokens, other.cached_tokens),
+            _both(self.cache_write_tokens, other.cache_write_tokens),
+        )
+
+
+def _both(one: int | None, other: int | None) -> int | None:
+    return None if one is None or other is None else one + other
 
 
 @dataclass(frozen=True)
 class ChatResult:
     body: dict[str, Any]
     usage: Usage
+    cut_off: bool = False  # It reached `max_tokens`. Set by the engine.
 
 
 def usage_from_body(body: dict[str, Any]) -> Usage:
     raw = body.get("usage") or {}
+    details = raw.get("prompt_tokens_details")
+    details = details if isinstance(details, dict) else {}
     return Usage(
         prompt_tokens=_count(raw.get("prompt_tokens")),
         completion_tokens=_count(raw.get("completion_tokens")),
+        cached_tokens=_reported(details.get("cached_tokens")),
+        cache_write_tokens=_reported(details.get("cache_write_tokens")),
     )
 
 
 def _count(value: Any) -> int:
     return int(value) if isinstance(value, int | float) and value > 0 else 0
+
+
+def _reported(value: Any) -> int | None:
+    is_number = isinstance(value, int | float) and not isinstance(value, bool)
+    return int(value) if is_number and value >= 0 else None
 
 
 class Provider(Protocol):

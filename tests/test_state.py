@@ -10,6 +10,7 @@ import asyncio
 import os
 import uuid
 from collections.abc import AsyncIterator
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -183,6 +184,36 @@ async def test_postgres_ledger_aggregates(ledger: PostgresLedger) -> None:
     assert search.cost_usd == pytest.approx(0.01)
     assert search.saved_usd == pytest.approx(0.01)
     assert set(await ledger.totals("user")) == {"alice", "bob"}
+
+
+@needs_postgres
+async def test_a_ledger_from_before_the_prompt_cache_is_extended(ledger: PostgresLedger) -> None:
+    pool = await ledger._ready()
+    async with pool.connection() as conn:
+        for column in ("cached_tokens", "cache_write_tokens", "prompt_cache_saved_usd"):
+            await conn.execute(f"ALTER TABLE usage_events DROP COLUMN {column}")
+        await conn.execute(
+            "INSERT INTO usage_events (client, feature, route, target, prompt_tokens,"
+            " completion_tokens, cost_usd, original_cost_usd, cache_hit)"
+            " VALUES ('alice', 'search', 'fast', 'a/m1', 100, 50, 0.01, 0.01, false)"
+        )
+    newer = [PostgresLedger(DATABASE_URL or "") for _ in range(3)]
+    await asyncio.gather(*(n.totals("user") for n in newer))  # Several start at once.
+    old = (await newer[0].totals("user"))["alice"]
+    assert (old.cached_tokens, old.prompt_cache_saved_usd) == (None, None)
+    told = replace(
+        record("alice", "search", 0.01),
+        cached_tokens=60,
+        cache_write_tokens=0,
+        prompt_cache_saved_usd=-0.001,
+    )
+    await newer[1].record(told, original_cost=0.01)
+    both = (await newer[2].totals("user"))["alice"]
+    assert (both.prompt_tokens, both.prompt_tokens_with_cache_report) == (200, 100)
+    assert (both.cached_tokens, both.cache_write_tokens) == (60, 0)
+    assert both.prompt_cache_saved_usd == pytest.approx(-0.001)
+    for n in newer:
+        await n.aclose()
 
 
 @needs_postgres

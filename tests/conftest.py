@@ -17,8 +17,8 @@ from switchyard.providers.base import (
     ChatResult,
     Disposition,
     ProviderError,
-    Usage,
     classify_status,
+    usage_from_body,
 )
 
 sys.path.insert(0, str(Path(__file__).parent / "fakes"))
@@ -86,9 +86,7 @@ class ScriptedProvider:
             "choices": [{"index": 0, "message": message}],
             "usage": usage,
         }
-        return ChatResult(
-            body=body, usage=Usage(usage["prompt_tokens"], usage["completion_tokens"])
-        )
+        return ChatResult(body=body, usage=usage_from_body(body))
 
     async def stream(
         self, payload: dict[str, Any], *, model: str

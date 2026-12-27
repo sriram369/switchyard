@@ -145,7 +145,11 @@ An answer without a claim gets the verdict `none`, with the reason `no_claim` or
 | The provider ran its own tools, which the gateway cannot see | `unverifiable` | `provider_tools` |
 | The claim could not be matched by the simple rules | `unverifiable` | `no_match_by_rules` |
 | The request asked for several answers at once | `unverifiable` | `multiple_answers` |
+| The answer stopped at `max_tokens`, so its end is missing. Without that it would be `supported` or `none` | `unverifiable` | `cut_off` |
 | The check itself broke | `unverifiable` | `check_failed` |
+
+An answer that was cut off can still be `unsupported`: a false claim stays false, whatever would have
+followed. A second answer that was cut off is thrown away, and the first one stands with its verdict.
 
 An invented ID is `unsupported` only in a report field, where the name says it is an ID. In sentences
 the same rule would be too risky. IDs from failed calls do not count as evidence, because an agent can

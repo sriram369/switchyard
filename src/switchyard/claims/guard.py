@@ -107,6 +107,9 @@ class _HasBody(Protocol):
     @property
     def body(self) -> dict[str, Any]: ...
 
+    @property
+    def cut_off(self) -> bool: ...
+
 
 class Ask[C: _HasBody](Protocol):
     """Send one chat request. `extra` calls raise ExtraCallFailed instead of a gateway error."""
@@ -159,7 +162,7 @@ async def _judged[C: _HasBody](
         return (await ask(question, extra=True)).body
 
     extractor = _extractor(settings, ask_claim_model)
-    verdict = await check(done.body, record, extractor)
+    verdict = await check(done.body, record, extractor, cut_off=done.cut_off)
     if not enforcing:
         report = ClaimReport(verdict.claim, verdict.reason, verdict.findings)
         return done, done.body, replace(report, extractor=extractor.name)
@@ -179,8 +182,8 @@ async def _judged[C: _HasBody](
             again = await ask(request, extra=True, fresh=True)
         except ExtraCallFailed:
             break
-        if _blank(again.body):
-            break
+        if _blank(again.body) or again.cut_off:
+            break  # Half a rewrite is worse than the whole first answer.
         repeated = _repeated_action(again.body, record)
         if repeated is not None:
             # A second email or payment is worse than an answer marked "not confirmed".

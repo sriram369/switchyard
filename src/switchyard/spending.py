@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from switchyard.config import Target
+from switchyard.prompt_cache import asks_for_long_cache
 from switchyard.providers.base import ProviderError
 
 log = logging.getLogger("switchyard.spending")
@@ -28,6 +29,9 @@ DEFAULT_CAP_USD = 1.00
 MAX_ANSWER_TOKENS = 16_000
 # A picture or a file. Its size in bytes says little about its tokens.
 ATTACHMENT_TOKENS = 5_000
+# Writing to a provider's prompt cache costs more than ordinary input, and GPT does it unasked. For
+# a model without these prices in the config: the most that any maker charges (ADR 0012).
+CACHE_WRITE_FACTOR, LONG_CACHE_WRITE_FACTOR = 1.25, 2.5
 
 
 class SpendingRefused(Exception):
@@ -238,9 +242,7 @@ class CappedPurse:
 
     def hold(self, target: Target, payload: dict[str, Any]) -> Hold:
         payload, answer_tokens = _limited(payload)
-        highest = (
-            prompt_ceiling(payload) * target.input_per_mtok + answer_tokens * target.output_per_mtok
-        ) / 1_000_000
+        highest = highest_cost_usd(target, payload, answer_tokens)
         try:
             return _BookedHold(payload, self.book, self.book.hold(highest))
         except sqlite3.Error as exc:
@@ -272,6 +274,19 @@ class _BookedHold:
             change()
         except sqlite3.Error as exc:
             log.error("could not write the spending record: %s", exc)
+
+
+def highest_cost_usd(target: Target, payload: dict[str, Any], answer_tokens: int) -> float:
+    prompt_tokens = prompt_ceiling(payload)
+    prices = target.prices(prompt_tokens)
+    write = prices.cache_write_per_mtok
+    if write is None:
+        write = prices.input_per_mtok * CACHE_WRITE_FACTOR
+    if asks_for_long_cache(payload):
+        long = prices.cache_write_long_per_mtok
+        write = prices.input_per_mtok * LONG_CACHE_WRITE_FACTOR if long is None else long
+    dearest = max(prices.input_per_mtok, write)
+    return (prompt_tokens * dearest + answer_tokens * prices.output_per_mtok) / 1_000_000
 
 
 def _limited(payload: dict[str, Any]) -> tuple[dict[str, Any], int]:

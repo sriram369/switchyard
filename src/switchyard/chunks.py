@@ -20,6 +20,22 @@ def has_piece(chunk: dict[str, Any]) -> bool:
     return False
 
 
+def is_cut_off(body: dict[str, Any], sent: dict[str, Any]) -> bool:
+    """Whether an answer stopped because it reached the `max_tokens` of the request that was sent.
+
+    `finish_reason` should say "length" then, but not every provider does: one stopped in the middle
+    of a list of tool calls and said "tool_calls". So the tokens are compared too."""
+    if any(c.get("finish_reason") == "length" for c in body.get("choices") or []):
+        return True
+    limits = [_whole(sent.get(k)) for k in ("max_tokens", "max_completion_tokens")]
+    limit = min(filter(None, limits), default=0) * max(1, _whole(sent.get("n")))
+    return 0 < limit <= _whole((body.get("usage") or {}).get("completion_tokens"))
+
+
+def _whole(value: Any) -> int:
+    return value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else 0
+
+
 def is_only_usage(chunk: dict[str, Any]) -> bool:
     return not chunk.get("choices") and bool(chunk.get("usage"))
 

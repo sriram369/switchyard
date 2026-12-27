@@ -110,6 +110,18 @@ CREATE TABLE IF NOT EXISTS usage_events (
 );
 CREATE INDEX IF NOT EXISTS usage_events_created_at ON usage_events (created_at);
 """
+# Added later. ALTER TABLE waits for every running query, even if it has nothing to do, so it runs
+# only when a column is missing.
+_HAS_PROMPT_CACHE = """
+SELECT count(*) = 3 FROM pg_attribute WHERE attrelid = 'usage_events'::regclass
+    AND attname IN ('cached_tokens', 'cache_write_tokens', 'prompt_cache_saved_usd');
+"""
+_ADD_PROMPT_CACHE = """
+ALTER TABLE usage_events
+    ADD COLUMN IF NOT EXISTS cached_tokens integer,
+    ADD COLUMN IF NOT EXISTS cache_write_tokens integer,
+    ADD COLUMN IF NOT EXISTS prompt_cache_saved_usd numeric(14, 8);
+"""
 
 # "user" is reserved in SQL, so the column is "client"; the API keeps the word "user".
 _COLUMN = {"user": "client", "feature": "feature", "route": "route", "target": "target"}
@@ -138,6 +150,12 @@ class PostgresLedger:
                 await pool.open(wait=True, timeout=10)
                 async with pool.connection() as conn:
                     await conn.execute(_SCHEMA)
+                    row = await (await conn.execute(_HAS_PROMPT_CACHE)).fetchone()
+                if row is None or not row[0]:
+                    # In its own transaction. After the query above, two gateways that start
+                    # together would each wait for the other's lock.
+                    async with pool.connection() as conn:
+                        await conn.execute(_ADD_PROMPT_CACHE)
                 self._pool = pool
         return self._pool
 
@@ -146,8 +164,9 @@ class PostgresLedger:
         async with pool.connection() as conn:
             await conn.execute(
                 "INSERT INTO usage_events (client, feature, route, target, prompt_tokens,"
-                " completion_tokens, cost_usd, original_cost_usd, cache_hit)"
-                " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                " completion_tokens, cost_usd, original_cost_usd, cache_hit, cached_tokens,"
+                " cache_write_tokens, prompt_cache_saved_usd)"
+                " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
                 (
                     record.user,
                     record.feature,
@@ -158,6 +177,9 @@ class PostgresLedger:
                     record.cost_usd,
                     original_cost,
                     record.cache_hit,
+                    record.cached_tokens,
+                    record.cache_write_tokens,
+                    record.prompt_cache_saved_usd,
                 ),
             )
 
@@ -173,7 +195,9 @@ class PostgresLedger:
                 " coalesce(sum(prompt_tokens) FILTER (WHERE NOT cache_hit), 0),"
                 " coalesce(sum(completion_tokens) FILTER (WHERE NOT cache_hit), 0),"
                 " coalesce(sum(cost_usd), 0),"
-                " coalesce(sum(original_cost_usd) FILTER (WHERE cache_hit), 0)"
+                " coalesce(sum(original_cost_usd) FILTER (WHERE cache_hit), 0),"
+                " sum(cached_tokens), sum(cache_write_tokens), sum(prompt_cache_saved_usd),"
+                " coalesce(sum(prompt_tokens) FILTER (WHERE cached_tokens IS NOT NULL), 0)"
                 " FROM usage_events WHERE (%s::text IS NULL OR client = %s)"
                 f" GROUP BY {column}",
                 (user, user),
@@ -187,8 +211,13 @@ class PostgresLedger:
                 completion_tokens=int(completion),
                 cost_usd=float(cost),
                 saved_usd=float(saved),
+                cached_tokens=None if read is None else int(read),
+                cache_write_tokens=None if written is None else int(written),
+                prompt_cache_saved_usd=None if cached_usd is None else float(cached_usd),
+                prompt_tokens_with_cache_report=int(reported),
             )
-            for name, requests, hits, prompt, completion, cost, saved in rows
+            for name, requests, hits, prompt, completion, cost, saved, *cached in rows
+            for read, written, cached_usd, reported in [cached]
         }
 
     async def aclose(self) -> None:

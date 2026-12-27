@@ -34,6 +34,7 @@ from switchyard.engine import (
 from switchyard.limits import ClientLimiter, Counters, MemoryCounters, RedisCounters
 from switchyard.local import Local, LocalOnlyMiddleware
 from switchyard.providers import build_providers
+from switchyard.providers.base import Usage
 from switchyard.router import available_models
 from switchyard.state import State, build_state
 from switchyard.telemetry import configure_tracing, log_access, request_id
@@ -254,6 +255,7 @@ async def _streamed(
             stream=True,
             ending=answer.ending,
             first_piece_ms=first_piece_ms,
+            **_tokens(None if known.cache == "hit" else answer.bill.usage, answer.cut_off),
             **({} if claim is None else {"claim": claim.claim, "claim_reason": claim.reason}),
         )
 
@@ -352,9 +354,18 @@ async def observed(
         attempts=_attempts_header(completion.attempts),
         cost_usd=completion.cost_usd,
         latency_ms=_since(started),
+        **_tokens(completion.usage, completion.cut_off),
         **({} if claim is None else {"claim": claim.claim, "claim_reason": claim.reason}),
     )
     return completion
+
+
+def _tokens(usage: Usage | None, cut_off: bool) -> dict[str, Any]:
+    """For the access log. No `cached_tokens` means that the provider didn't report them."""
+    found: dict[str, Any] = {"cut_off": True} if cut_off else {}
+    if usage is not None and usage.cached_tokens is not None:
+        found |= {"prompt_tokens": usage.prompt_tokens, "cached_tokens": usage.cached_tokens}
+    return found
 
 
 def _since(started: float) -> float:

@@ -585,7 +585,7 @@ async def test_the_model_is_not_paid_when_there_is_nothing_to_check() -> None:
 async def test_a_bug_in_the_check_never_breaks_an_answer(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, mode: str, part: str
 ) -> None:
-    def broken(*_: Any) -> None:
+    def broken(*_: Any, **__: Any) -> None:
         raise RuntimeError(FALSE_CLAIM)
 
     monkeypatch.setattr(guard, part, broken)

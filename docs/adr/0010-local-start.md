@@ -77,8 +77,8 @@ hold are in the way, it is 429 with `spending_cap_busy`, which the OpenAI librar
 **How far can it be passed?** Not by sending many requests at once. It can be passed by the difference
 between the highest cost we calculated and the real one:
 
-- the price in the config file is lower than the real price. Claude Haiku 5.5, for example, costs 5
-  times as much for prompts over 100,000 tokens;
+- the price in the config file is lower than the real price. (Higher prices for long prompts and for
+  writing to a prompt cache are part of the highest cost since [ADR 0012](0012-prompt-caching.md));
 - pictures and files, which are counted as 5,000 tokens each;
 - OpenRouter extras that the app asks for, such as web search or another list of models;
 - a provider that ignores `max_tokens`.

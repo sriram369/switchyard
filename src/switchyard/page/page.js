@@ -17,6 +17,12 @@ function price(usd) {
   return usd > 0.000001 && usd < 0.1 ? "$" + usd.toFixed(8).match(/^0\.0*\d{1,3}/)[0].replace(/0+$/, "") : dollars(usd);
 }
 
+// Never "100%" or "0%" for a part that isn't all or nothing.
+function share(part, whole) {
+  if (!part || !whole) return "0%";
+  return part >= whole ? "100%" : `${Math.min(99, Math.max(1, Math.round((part / whole) * 100)))}%`;
+}
+
 function seconds(ms) {
   if (ms < 1) return "under 1 ms";
   return ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`;
@@ -43,6 +49,8 @@ function whoCell(r) {
     const names = [...new Set(failed.map((a) => short(a.split("=")[0])))];
     notes.push(`after ${names.join(" and ")} failed`);
   } else if (skipped) notes.push("the first choice was skipped, it keeps failing");
+  if (r.cut_off) notes.push("cut off at the length limit (max_tokens)");
+  if (r.cached_tokens) notes.push(`${share(r.cached_tokens, r.prompt_tokens)} of the input was cached`);
   if (r.ending === "interrupted") notes.push("broke off in the middle");
   if (r.ending === "client_left") notes.push("the app hung up");
   if (r.feature && r.feature !== "default") notes.push(`for ${r.feature}`);
@@ -105,6 +113,11 @@ function show(d) {
   $("saved").textContent = s.saved_answers.toLocaleString();
   $("not-spent").textContent = dollars(s.saved_usd);
   $("failed").textContent = s.failed.toLocaleString();
+  // The provider's cache of prompts. Writing to it costs a little more, so this can be below zero.
+  const { read_tokens: read, of_tokens: of, saved_usd: usd } = s.prompt_cache;
+  $("cached").textContent = read === null ? "Not reported" : share(read, of);
+  $("cached-label").textContent = "Input at the lower prompt cache price" + (read === null ? "" : `, of ${of.toLocaleString()} tokens`);
+  $("cached-usd").textContent = usd === null ? "Not reported" : (usd < 0 ? "\u2212" : "") + price(Math.abs(usd));
 
   $("empty").hidden = d.recent.length > 0;
   $("table").hidden = d.recent.length === 0;

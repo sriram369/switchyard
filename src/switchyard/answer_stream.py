@@ -58,6 +58,7 @@ class AnswerStream:
         clock: Callable[[], float],
         price: Callable[[dict[str, Any]], Bill],
         settle: Callable[[Ending, dict[str, Any], Bill], Awaitable[None]],
+        is_cut_off: Callable[[dict[str, Any]], bool],
         judge: Callable[[dict[str, Any], Bill], Awaitable[tuple[ClaimReport, Bill]]] | None,
     ) -> None:
         self._opened = opened
@@ -67,12 +68,14 @@ class AnswerStream:
         self._clock = clock
         self._price = price
         self._settle = settle
+        self._is_cut_off = is_cut_off
         self._judge = judge
         self._answer = Assembler()
         self._events = self._run()
         self.ending: Ending = "client_left"
         self.claim: ClaimReport | None = None
         self.bill: Bill | None = None
+        self.cut_off = False
 
     def __aiter__(self) -> AsyncGenerator[str]:
         return self._events
@@ -141,6 +144,7 @@ class AnswerStream:
         await self._events.aclose()
         await self._opened.rest.aclose()
         body = self._answer.body()
+        self.cut_off = self._is_cut_off(body)
         own = self._price(body)
         self.bill = self.bill or own
         await self._settle(self.ending, body, own)

@@ -13,12 +13,19 @@ from typing import Any, Literal
 
 from opentelemetry import trace
 
-from switchyard.accounting import Ledger, UsageRecord, estimated_usage, request_cost_usd
+from switchyard.accounting import (
+    Ledger,
+    UsageRecord,
+    estimated_usage,
+    prompt_cache_saving_usd,
+    request_cost_usd,
+)
 from switchyard.answer_stream import AnswerStream, Bill, Ending, OpenStream, read_first_piece
 from switchyard.cache import Cache, CacheMode, cache_key, is_cacheable
-from switchyard.chunks import as_chunks
+from switchyard.chunks import as_chunks, is_cut_off
 from switchyard.claims.guard import ClaimReport, ExtraCallFailed, VerifyMode, guarded
 from switchyard.config import GatewayConfig, Target
+from switchyard.prompt_cache import asks_for_long_cache, marked
 from switchyard.providers.base import (
     ChatResult,
     Disposition,
@@ -64,6 +71,8 @@ class Completion:
     cost_usd: float
     cost_source: str
     claim: ClaimReport | None = None  # Only when the request asked for the claim check.
+    usage: Usage | None = None  # Of all model calls. None for a saved answer.
+    cut_off: bool = False  # The answer reached `max_tokens`, so its end is missing.
 
 
 @dataclass(frozen=True)
@@ -103,6 +112,23 @@ def _describe(span: trace.Span, completion: Completion) -> None:
     if completion.claim is not None:
         span.set_attribute("switchyard.claim", completion.claim.claim)
         span.set_attribute("switchyard.claim_reason", completion.claim.reason)
+
+
+def _saved(
+    body: dict[str, Any], target: Target, cost_usd: float, *, cut_off: bool
+) -> dict[str, Any]:
+    """An entry in the cache of whole answers."""
+    entry = {"body": body, "target": target.key, "cost_usd": cost_usd}
+    return {**entry, "cut_off": True} if cut_off else entry
+
+
+def _describe_usage(span: trace.Span, usage: Usage) -> None:
+    span.set_attribute("gen_ai.usage.input_tokens", usage.prompt_tokens)
+    span.set_attribute("gen_ai.usage.output_tokens", usage.completion_tokens)
+    if usage.cached_tokens is not None:
+        span.set_attribute("gen_ai.usage.cache_read.input_tokens", usage.cached_tokens)
+    if usage.cache_write_tokens is not None:
+        span.set_attribute("gen_ai.usage.cache_creation.input_tokens", usage.cache_write_tokens)
 
 
 def _describe_error(span: trace.Span, exc: GatewayError) -> None:
@@ -225,19 +251,31 @@ class Engine:
             cost_source="estimate",
         )
 
+        long_cache = asks_for_long_cache(request)
+
         def price(body: dict[str, Any]) -> Bill:
             if body.get("usage"):
                 usage = usage_from_body(body)
-                return Bill(*request_cost_usd(target, usage, body), usage)
+                cost = request_cost_usd(target, usage, body, long_cache=long_cache)
+                return Bill(*cost, usage)
+            # Cut off. Providers count what came from their cache only at the end, so OpenRouter
+            # bills the input at its full price then, and so do we.
             usage = estimated_usage(request, body)
             return Bill(request_cost_usd(target, usage, {})[0], "estimate", usage)
 
         async def judge(body: dict[str, Any], bill: Bill) -> tuple[ClaimReport, Bill]:
-            first = replace(known, body=body, cost_usd=bill.cost_usd, cost_source=bill.cost_source)
+            first = replace(
+                known,
+                body=body,
+                cost_usd=bill.cost_usd,
+                cost_source=bill.cost_source,
+                usage=bill.usage,
+                cut_off=is_cut_off(body, hold.payload),
+            )
             with trace.use_span(span):
                 done = await self._checked(request, ctx, first=first)
             assert done.claim is not None
-            return done.claim, Bill(done.cost_usd, done.cost_source, bill.usage)
+            return done.claim, Bill(done.cost_usd, done.cost_source, done.usage or bill.usage)
 
         async def settle(ending: Ending, body: dict[str, Any], bill: Bill) -> None:
             if bill.cost_source == "estimate":
@@ -253,9 +291,11 @@ class Engine:
                 await breaker.release_probe()
             if ending == "complete" and key is not None:
                 await self.cache.set(
-                    key, {"body": body, "target": target.key, "cost_usd": bill.cost_usd}
+                    key,
+                    _saved(body, target, bill.cost_usd, cut_off=is_cut_off(body, hold.payload)),
                 )
-            await self._record_call(ctx, decision, target, bill.usage, bill.cost_usd)
+            await self._record_call(ctx, decision, target, bill.usage, bill.cost_usd, long_cache)
+            _describe_usage(span, bill.usage)
             span.set_attribute("switchyard.ending", ending)
             assert answer.bill is not None
             _describe(span, replace(known, cost_usd=answer.bill.cost_usd, claim=answer.claim))
@@ -269,6 +309,7 @@ class Engine:
             clock=self._clock,
             price=price,
             settle=settle,
+            is_cut_off=lambda body: is_cut_off(body, hold.payload),
             judge=None if ctx.verify is VerifyMode.OFF else judge,
         )
         return StreamedCompletion(known, answer)
@@ -301,6 +342,7 @@ class Engine:
 
         final, body, claim = await guarded(payload, ctx.verify, self.config.claim_check, ask)
         paid = {a.cost_source for a in answers if a.cache != "hit"} or {final.cost_source}
+        usages = [a.usage for a in answers if a.usage is not None]
         return replace(
             final,
             body=body,
@@ -308,6 +350,7 @@ class Engine:
             cost_usd=sum(a.cost_usd for a in answers),
             cost_source=paid.pop() if len(paid) == 1 else "mixed",
             claim=claim,
+            usage=sum(usages[1:], usages[0]) if usages else None,
         )
 
     async def _complete(
@@ -324,10 +367,11 @@ class Engine:
 
         target, result, attempts = await self._first_working(decision, deadline, call)
         await self.breaker(target).record_success()
-        cost, source = request_cost_usd(target, result.usage, result.body)
+        long_cache = asks_for_long_cache(payload)
+        cost, source = request_cost_usd(target, result.usage, result.body, long_cache=long_cache)
         if key is not None:
-            await self.cache.set(key, {"body": result.body, "target": target.key, "cost_usd": cost})
-        await self._record_call(ctx, decision, target, result.usage, cost)
+            await self.cache.set(key, _saved(result.body, target, cost, cut_off=result.cut_off))
+        await self._record_call(ctx, decision, target, result.usage, cost, long_cache)
         return Completion(
             body=result.body,
             decision=decision,
@@ -336,6 +380,8 @@ class Engine:
             cache="miss" if key else "skip",
             cost_usd=cost,
             cost_source=source,
+            usage=result.usage,
+            cut_off=result.cut_off,
         )
 
     async def _look_up(
@@ -468,6 +514,7 @@ class Engine:
             cache="hit",
             cost_usd=0.0,
             cost_source="cache",
+            cut_off=cached.get("cut_off", False),
         )
 
     async def _call(
@@ -485,12 +532,14 @@ class Engine:
                 ),
             )
             if result.body.get("usage"):
-                hold.settle(request_cost_usd(target, result.usage, result.body)[0])
+                long_cache = asks_for_long_cache(payload)
+                hold.settle(
+                    request_cost_usd(target, result.usage, result.body, long_cache=long_cache)[0]
+                )
             else:
                 hold.unknown()
-            span.set_attribute("gen_ai.usage.input_tokens", result.usage.prompt_tokens)
-            span.set_attribute("gen_ai.usage.output_tokens", result.usage.completion_tokens)
-            return result
+            _describe_usage(span, result.usage)
+            return replace(result, cut_off=is_cut_off(result.body, hold.payload))
 
     async def _start(
         self, payload: dict[str, Any], target: Target, *, attempt_no: int, timeout_s: float
@@ -507,7 +556,8 @@ class Engine:
     @contextmanager
     def _held(self, target: Target, payload: dict[str, Any]) -> Iterator[Hold]:
         """Set the highest cost of one call aside, and settle it if the call fails."""
-        hold = self._purse.hold(target, payload)
+        provider = self.config.providers[target.provider]
+        hold = self._purse.hold(target, marked(payload, provider, target))
         try:
             yield hold
         except ProviderError as exc:
@@ -551,7 +601,11 @@ class Engine:
         target: Target,
         usage: Usage,
         cost: float,
+        long_cache: bool,
     ) -> None:
+        saved = None
+        if usage.cached_tokens is not None:
+            saved = prompt_cache_saving_usd(target, usage, long_cache=long_cache)
         await self._record(
             UsageRecord(
                 user=ctx.user,
@@ -562,6 +616,9 @@ class Engine:
                 completion_tokens=usage.completion_tokens,
                 cost_usd=cost,
                 cache_hit=False,
+                cached_tokens=usage.cached_tokens,
+                cache_write_tokens=usage.cache_write_tokens,
+                prompt_cache_saved_usd=saved,
             ),
             original_cost=cost,
         )
@@ -590,6 +647,7 @@ class Engine:
             clock=self._clock,
             price=lambda _: bill,
             settle=settle,
+            is_cut_off=lambda _: done.cut_off,
             judge=None if done.claim is None else judge,
         )
         return StreamedCompletion(done, answer)

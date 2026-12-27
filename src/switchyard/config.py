@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from pathlib import Path
 from typing import Literal, Self
+from urllib.parse import urlsplit
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -24,6 +25,9 @@ class ProviderConfig(_Strict):
     base_url: str | None = None
     api_key_env: str | None = None
     timeout_s: float = Field(default=20.0, gt=0)
+    # Turn on Claude's prompt cache in requests that have tools or earlier answers (ADR 0012).
+    # Unset means: if this is OpenRouter.
+    claude_cache_marks: bool | None = None
     # Mock-only knobs, used by tests and the no-key mock mode.
     latency_ms: float = Field(default=0.0, ge=0)
     failure_rate: float = Field(default=0.0, ge=0, le=1)
@@ -35,18 +39,46 @@ class ProviderConfig(_Strict):
             raise ValueError("openai providers need base_url")
         return self
 
+    @property
+    def marks_claude(self) -> bool:
+        if self.claude_cache_marks is not None:
+            return self.claude_cache_marks
+        host = urlsplit(self.base_url or "").hostname or ""
+        return host == "openrouter.ai" or host.endswith(".openrouter.ai")
 
-class Target(_Strict):
-    """One concrete model on one provider, with its price in USD per million tokens."""
+
+class Prices(_Strict):
+    """USD per million tokens. A cache price that is missing counts as the input price."""
+
+    input_per_mtok: float = Field(ge=0)
+    output_per_mtok: float = Field(ge=0)
+    # Input that the provider still knew from an earlier request, and input that it now remembers.
+    cache_read_per_mtok: float | None = Field(default=None, ge=0)
+    cache_write_per_mtok: float | None = Field(default=None, ge=0)
+    # For the longer lifetime that an app can ask for (1 hour with Claude, 12 hours with GPT).
+    cache_write_long_per_mtok: float | None = Field(default=None, ge=0)
+
+
+class LongPromptPrices(Prices):
+    """Some models charge more for the whole request if its prompt is long."""
+
+    from_tokens: int = Field(gt=0)
+
+
+class Target(Prices):
+    """One concrete model on one provider, with its prices."""
 
     provider: str
     model: str
-    input_per_mtok: float = Field(ge=0)
-    output_per_mtok: float = Field(ge=0)
+    long_prompt: LongPromptPrices | None = None
 
     @property
     def key(self) -> str:
         return f"{self.provider}/{self.model}"
+
+    def prices(self, prompt_tokens: int) -> Prices:
+        long = self.long_prompt
+        return long if long is not None and prompt_tokens >= long.from_tokens else self
 
 
 class Route(_Strict):

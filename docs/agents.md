@@ -211,6 +211,11 @@ curl -s "localhost:8080/v1/usage?group_by=feature" -H "Authorization: Bearer $SW
 Cache control per request: header `x-switchyard-cache: force` caches even sampled requests;
 `bypass` skips the cache.
 
+This is separate from the providers' prompt cache, which makes repeated input cheaper. Switchyard turns
+that on for Claude when a request has tools or earlier answers. If the project sends one long fixed
+instruction with a new question each time, mark the end of the instruction in the app
+([how](https://github.com/sriram369/switchyard/blob/main/docs/adr/0012-prompt-caching.md)).
+
 ### Optional: check "it's done" claims
 
 Only useful if the project is an agent that sends tool calls and `role: tool` results in the standard
@@ -270,6 +275,7 @@ Tell the user, briefly:
 | `timed out after 45.0s` in attempts | The model needed longer than `timeout_s` of the provider or route in the config. Raise it there, and keep it under half of `resilience.request_deadline_s`. |
 | `400 invalid_verify_mode` | `x-switchyard-verify` must be `off`, `observe` or `enforce`. |
 | A stream ends with `stream_interrupted` | The model stopped in the middle, was silent for longer than the provider's `timeout_s`, or took longer than `resilience.stream_max_s`. Ask again. |
-| Empty reply text with `finish_reason: length` | Claude 5.5 models spend `max_tokens` on reasoning first. Raise `max_tokens`, or send `"reasoning": {"effort": "low"}` in the request. |
+| The answer stops in the middle, or the last tool call is broken | It may have reached `max_tokens`, even if `finish_reason` says something else. The status page and the access log (`cut_off`) mark such answers. Raise `max_tokens`. |
+| Empty reply text with `finish_reason: length` | Thinking models spend `max_tokens` on reasoning first. Raise `max_tokens`, or send `"reasoning": {"effort": "low"}` in the request. |
 | `address already in use` | Port 8080 is taken: `--port 8081`, and use that port everywhere above. |
 | `invalid config ... extra inputs are not permitted` | A key in `switchyard.yaml` is misspelled. `switchyard check` names it. |

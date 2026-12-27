@@ -21,6 +21,8 @@ class FakeOpenRouter:
         self.wait_s = 0.0  # Before the answer, or between two pieces of a stream.
         self.think_s = 0.0  # Before the first piece of a stream.
         self.report_usage = True
+        self.prompt_cache: dict[str, int] | None = None  # What it says about its prompt cache.
+        self.finish = "stop"
         self.app = web.Application()
         self.app.router.add_get("/api/v1/key", self.key)
         self.app.router.add_post("/api/v1/chat/completions", self.chat)
@@ -52,11 +54,13 @@ class FakeOpenRouter:
         asked = await request.json()
         self.requests.append(asked)
         usage = {"prompt_tokens": 10, "completion_tokens": 5, "cost": self.cost_usd}
+        if self.prompt_cache is not None:
+            usage |= {"prompt_tokens": 10_000, "prompt_tokens_details": self.prompt_cache}
         about = {"id": "gen-1", "model": asked["model"], "created": 1}
         if not asked.get("stream"):
             await asyncio.sleep(self.wait_s)
             message = {"role": "assistant", "content": "Hello from the fake OpenRouter."}
-            choice = {"index": 0, "message": message, "finish_reason": "stop"}
+            choice = {"index": 0, "message": message, "finish_reason": self.finish}
             return web.json_response({**about, "choices": [choice], "usage": usage})
         response = web.StreamResponse(headers={"content-type": "text/event-stream"})
         await response.prepare(request)
@@ -70,7 +74,7 @@ class FakeOpenRouter:
             choice = {"index": 0, "delta": {"content": word}, "finish_reason": None}
             await send({**about, "choices": [choice]})
             await asyncio.sleep(self.wait_s)
-        await send({**about, "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}]})
+        await send({**about, "choices": [{"index": 0, "delta": {}, "finish_reason": self.finish}]})
         if self.report_usage:
             await send({**about, "choices": [], "usage": usage})
         await response.write(b"data: [DONE]\n\n")

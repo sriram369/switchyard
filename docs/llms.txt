@@ -13,6 +13,7 @@ Model names sent to Switchyard are routes (`fast`, `smart`, `auto`), not provide
 
 - [DESIGN.md](https://github.com/sriram369/switchyard/blob/main/DESIGN.md): architecture, failure classes, serverless state
 - [Architecture decision records](https://github.com/sriram369/switchyard/tree/main/docs/adr)
+- [How to spend less](https://github.com/sriram369/switchyard/blob/main/docs/spend-less.md): what is automatic and what the user can choose
 - [Example config](https://github.com/sriram369/switchyard/blob/main/switchyard.yaml)
 
 ## Results

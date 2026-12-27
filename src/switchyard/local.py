@@ -25,7 +25,8 @@ KEEP = 100  # Requests on the status page.
 # Fields of the access log that the page shows. The log never has messages or answers in it.
 SHOWN = (
     "status", "code", "feature", "route", "target", "cache", "attempts", "cost_usd", "cost_source",
-    "latency_ms", "stream", "ending", "claim", "claim_reason", "problem",
+    "latency_ms", "stream", "ending", "claim", "claim_reason", "problem", "prompt_tokens",
+    "cached_tokens", "cut_off",
 )  # fmt: skip
 
 _ASSETS = {
@@ -126,10 +127,7 @@ class Local:
     async def status(self, ledger: Ledger) -> dict[str, Any]:
         total = UsageTotals()
         for part in (await ledger.totals("feature")).values():
-            total.requests += part.requests
-            total.cache_hits += part.cache_hits
-            total.cost_usd += part.cost_usd
-            total.saved_usd += part.saved_usd
+            total.merge(part)
         today = self.book.today()
         return {
             "version": __version__,
@@ -143,6 +141,11 @@ class Local:
                 "saved_usd": total.saved_usd,
                 "cost_usd": total.cost_usd,
                 "failed": self._failed,
+                "prompt_cache": {
+                    "read_tokens": total.cached_tokens,
+                    "of_tokens": total.prompt_tokens_with_cache_report,
+                    "saved_usd": total.prompt_cache_saved_usd,
+                },
             },
             "recent": list(self._recent),
         }

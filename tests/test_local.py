@@ -224,10 +224,31 @@ async def test_the_page_shows_what_happened_but_no_messages(gateway: Running) ->
     assert "auto, best, fast, smart" in unknown["problem"]
     assert data["since_start"] == {
         "answers": 3, "saved_answers": 1, "saved_usd": 0.002, "cost_usd": 0.004, "failed": 1,
+        "prompt_cache": {"read_tokens": None, "of_tokens": 0, "saved_usd": None},
     }  # fmt: skip
     assert data["today"]["known_usd"] == pytest.approx(0.004)
     for hidden in (secret, "Hello from the fake", GOOD):
         assert hidden not in json.dumps(data)
+
+
+async def test_the_page_shows_the_prompt_cache_and_answers_that_were_cut_off(
+    gateway: Running,
+) -> None:
+    await gateway.ask()
+    nothing_said = (await gateway.data())["since_start"]["prompt_cache"]
+    assert nothing_said == {"read_tokens": None, "of_tokens": 0, "saved_usd": None}
+    gateway.up.prompt_cache = {"cached_tokens": 6_000, "cache_write_tokens": 1_000}
+    gateway.up.finish = "length"
+    await gateway.ask()
+    await gateway.ask(stream=True)
+    await until(lambda: not gateway.book.today().held_usd)
+    data = await gateway.data()
+    for row in data["recent"][:2]:
+        assert (row["cached_tokens"], row["prompt_tokens"], row["cut_off"]) == (6_000, 10_000, True)
+    assert "cut_off" not in data["recent"][2]
+    cache = data["since_start"]["prompt_cache"]
+    assert (cache["read_tokens"], cache["of_tokens"]) == (12_000, 20_000)
+    assert cache["saved_usd"] == pytest.approx(2 * (6_000 * 0.09 - 1_000 * 0.025) / 1e6)
 
 
 async def test_only_the_last_requests_are_kept(gateway: Running) -> None:

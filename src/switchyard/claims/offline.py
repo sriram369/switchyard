@@ -28,6 +28,7 @@ AskModel = Callable[[dict[str, Any]], Awaitable[tuple[dict[str, Any], float]]]
 @dataclass
 class _Answer:
     body: dict[str, Any]
+    cut_off: bool = False  # A saved conversation doesn't say.
 
 
 async def check_conversation(

@@ -48,6 +48,7 @@ VERDICT_OF = {
     "no_match_by_rules": UNVERIFIABLE,
     "multiple_answers": UNVERIFIABLE,
     "check_failed": UNVERIFIABLE,
+    "cut_off": UNVERIFIABLE,
     "no_claim": NONE,
     "not_final": NONE,
 }
@@ -86,8 +87,18 @@ def just(reason: str) -> Verdict:
     return Verdict((Finding(reason),))
 
 
-async def check(body: dict[str, Any], record: Record, extractor: Extractor) -> Verdict:
+async def check(
+    body: dict[str, Any], record: Record, extractor: Extractor, *, cut_off: bool = False
+) -> Verdict:
     """The verdict for one response. Raises only on a bug; the caller turns that into a label."""
+    verdict = await _check(body, record, extractor)
+    if cut_off and verdict.reason != "not_final" and verdict.claim in (SUPPORTED, NONE):
+        # The missing end may say that something failed, or make the claim.
+        return Verdict((Finding("cut_off"), *verdict.findings))
+    return verdict
+
+
+async def _check(body: dict[str, Any], record: Record, extractor: Extractor) -> Verdict:
     choices = body.get("choices") or []
     if len(choices) != 1:
         return just("multiple_answers" if choices else "no_claim")

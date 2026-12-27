@@ -256,7 +256,10 @@ Every response carries:
 | `x-request-id` | echoed from the client or generated |
 
 `GET /v1/usage?group_by=user|feature|route|target` returns requests, cache hits, tokens, cost and
-savings per group.
+savings per group. For the providers' own prompt cache it adds `cached_tokens`, `cache_write_tokens` and
+`prompt_cache_saved_usd`, which are `null` if no provider reported them, and
+`prompt_tokens_with_cache_report`, the input that they are about
+([ADR 0012](docs/adr/0012-prompt-caching.md)).
 
 ## 7. Testing and measurement
 

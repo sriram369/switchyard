@@ -214,6 +214,7 @@ an OpenAI library switches over by changing its address (`base_url`), key and mo
 |---|---|
 | **Routes** | `fast` and `smart` are ordered lists of models across vendors. `auto` picks between them with a simple rule, which [does not work well yet](#evals). |
 | **Exact cache** | Requests with temperature 0 are answered from cache for $0 in under a millisecond. |
+| **Prompt cache** | Providers charge less for the start of a prompt that they still know. Switchyard turns this on for Claude, keeps the start of a conversation unchanged and shows what was reused ([why and when](docs/adr/0012-prompt-caching.md), [how to spend less](docs/spend-less.md)). The saving is not measured yet. |
 | **Retry and failover** | Errors are classified: transient ones retry with full-jitter backoff, then move to the next model, all under a deadline. |
 | **Streaming** | Answers can arrive piece by piece. A backup model can take over until the first piece has been sent, never after it ([ADR 0009](docs/adr/0009-streaming.md)). |
 | **Circuit breakers** | Per model and shared across instances, so a dead model is skipped instead of costing a timeout per request. |

@@ -65,9 +65,10 @@ i.held { background: var(--line-strong); }
 #cap-help { margin-top: 12px; }
 #cap-help.full { color: var(--bad); }
 
-main > .numbers { display: grid; grid-template-columns: repeat(4, 1fr); padding: 0; }
+main > .numbers { display: grid; grid-template-columns: repeat(3, 1fr); padding: 0; }
 .numbers div { padding: 18px 16px 18px 20px; border-left: 1px solid var(--line); display: flex; flex-direction: column-reverse; justify-content: flex-end; }
-.numbers div:first-child { border-left: 0; padding-left: 36px; }
+.numbers div:nth-child(3n + 1) { border-left: 0; padding-left: 36px; }
+.numbers div:nth-child(n + 4) { border-top: 1px solid var(--line); }
 .numbers dt { color: var(--muted); font-size: 13px; line-height: 1.4; }
 .numbers dd { font-size: 20px; font-weight: 500; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
 
@@ -96,7 +97,7 @@ footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4p
   .legend { flex-direction: column; }
   .legend div { justify-content: space-between; }
   main > .numbers { grid-template-columns: 1fr 1fr; }
-  .numbers div, .numbers div:first-child { padding: 14px 16px; }
+  .numbers div, .numbers div:nth-child(3n + 1) { padding: 14px 16px; border-left: 1px solid var(--line); }
   .numbers div:nth-child(odd) { border-left: 0; }
   .numbers div:nth-child(n + 3) { border-top: 1px solid var(--line); }
   /* Each request becomes a block: who and cost on top, the rest below. */
