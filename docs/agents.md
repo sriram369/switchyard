@@ -185,7 +185,7 @@ Response headers on every call:
 | `x-switchyard-attempts` | Every attempt in order, e.g. `a=error:503, a=ok`; `circuit_open` means skipped |
 | `x-switchyard-cache` | `hit`, `miss` (stored now), or `skip` (not cacheable: temperature above 0) |
 | `x-switchyard-cost-usd` | Cost of this request; `0` on a cache hit |
-| `x-switchyard-cost-source` | `provider` (billed by OpenRouter) or `price_table` |
+| `x-switchyard-cost-source` | `provider` (billed by OpenRouter), `price_table`, or `mixed` if the claim check made several calls |
 | `x-request-id` | Send your own to correlate with the log, or one is generated |
 
 Spend so far, grouped by `user`, `feature`, `route` or `target`:
@@ -196,6 +196,33 @@ curl -s "localhost:8080/v1/usage?group_by=feature" -H "Authorization: Bearer $SW
 
 Cache control per request: header `x-switchyard-cache: force` caches even sampled requests;
 `bypass` skips the cache.
+
+### Optional: check "it's done" claims
+
+Only useful if the project is an agent that sends tool calls and `role: tool` results in the standard
+format. Don't turn it on without asking the user. Experimental.
+
+Send `x-switchyard-verify: observe`. The answer stays the same, and these headers are added:
+
+| Header | Meaning |
+|---|---|
+| `x-switchyard-claim` | `supported`: no matching tool call reported a failure (not proof that it happened). `unsupported`: the answer goes against the tool results. `unverifiable`: unclear. `none`: no claim |
+| `x-switchyard-claim-reason` | Why, e.g. `tool_failed`, `tool_not_called` ([all reasons](https://github.com/sriram369/switchyard/blob/main/docs/adr/0008-claim-check.md#how-a-claim-is-matched-to-the-record)) |
+| `x-switchyard-claim-detail` | JSON list of tool, call ID and reason |
+
+`x-switchyard-verify: enforce` may also call the model once more, which costs money and time, and can
+put `[Not confirmed: this action could not be verified.]` in front of the answer. Two more headers
+appear: `x-switchyard-claim-first` (the verdict before the retry) and `x-switchyard-claim-retries`.
+
+If the agent finishes by calling a tool, list that tool in `switchyard.yaml`. To have the agent look
+at its work before it reports, map each write tool to the tools that can read its result:
+
+```yaml
+claim_check:
+  report_tools: [submit_report]
+  read_back:
+    create_event: [get_event]
+```
 
 ## 8. Report to the user
 
@@ -219,6 +246,7 @@ Tell the user, briefly:
 | `404 model_not_found` | The request used a provider model ID. Use `fast`, `smart` or `auto`. |
 | `502 all_targets_failed` with `error:401` in attempts | `OPENROUTER_API_KEY` is missing or wrong in the gateway's environment. |
 | `502` with `error:402` | The OpenRouter account is out of credit. |
+| `400 invalid_verify_mode` | `x-switchyard-verify` must be `off`, `observe` or `enforce`. |
 | `400 stream_unsupported` | The client sent `stream: true`. Not supported yet. |
 | Empty reply text with `finish_reason: length` | Claude 5.5 models spend `max_tokens` on reasoning first. Raise `max_tokens`, or send `"reasoning": {"effort": "low"}` in the request. |
 | `address already in use` | Port 8080 is taken: `--port 8081`, and use that port everywhere above. |

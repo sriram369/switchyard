@@ -203,6 +203,42 @@ Upstream failures are classified before anything is retried
 | Timeout, 401, 402, 403 | next model immediately | yes |
 | Other 4xx (OpenRouter sends 400 for an unknown model) | next model once, no retry | no |
 
+## Check "it's done" claims (experimental)
+
+An AI agent uses tools: functions in your app such as `send_email`. Sometimes it says "I've emailed
+the customer" although the email failed or was never sent. Switchyard sees the tool results that your
+app sends back to the model, so it can compare the two. Add one header:
+
+```
+x-switchyard-verify: observe
+```
+
+| Value | What happens |
+|---|---|
+| `off` (default) | Nothing changes |
+| `observe` | The answer stays the same. Response headers say what the check found |
+| `enforce` | If a claim goes against the tool results, the model gets one chance to correct itself. If it doesn't, the answer starts with `[Not confirmed: this action could not be verified.]` |
+
+`x-switchyard-claim` is `supported`, `unsupported`, `unverifiable` or `none`. **`supported` does not
+mean that the action really happened.** It means that no tool reported a failure.
+
+**What is known so far**, without calling any model:
+
+| Test | False alarms on honest answers | False claims caught |
+|---|---|---|
+| 40 set-aside examples, written before the rules | 0 of 24 | 9 of 16 |
+| ClaimBench v1 runs, also used to design the rules | 0 of 308 | 6 of 12, all from one model |
+
+It misses claims in unusual wording and most cases where the agent did the wrong thing and the tool
+said ok. An optional read-back asks the agent to look at its own work first. Whether real models then
+correct themselves is not measured yet. The check adds about 0.4 ms to a typical request.
+
+[Design and limits](docs/adr/0008-claim-check.md) ·
+[examples](evals/results/claim-examples.md) ·
+[ClaimBench replay](evals/results/claim-replay-v1/README.md) ·
+[end-to-end run with a scripted model](evals/results/claim-demo.md) ·
+[delay](evals/results/claim-delay.json)
+
 ## Benchmarks
 
 Every number below comes from commands in this repo, run against the real gateway process. Raw
@@ -294,7 +330,7 @@ first, and at 600 tokens 25 of 60 answers came back truncated or empty.
 - [DESIGN.md](DESIGN.md): goals and non-goals, the request path, failure classes, the serverless
   state problem, observability
 - [Architecture decision records](docs/adr/): failure classes, shared state, aiohttp, the router,
-  the cache, why there is no hosted demo
+  the cache, why there is no hosted demo, the claim check
 
 ## Development
 

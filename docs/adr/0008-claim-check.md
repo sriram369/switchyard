@@ -280,12 +280,12 @@ Switchyard.
 
 ## Added delay and cost
 
-All figures here are estimates until measured.
+The rules are measured ([data](../../evals/results/claim-delay.json)). The other figures are estimates.
 
 | | Extra delay | Extra cost |
 |---|---|---|
 | `off` | none | none |
-| Rules | target: under 1 ms at the median | none |
+| Rules | 0.1 to 0.2 ms at the median for the check alone, 0.4 ms over HTTP; 95% of checks take 1 ms or less | none |
 | Small model | one short model call, probably 0.5 to 2 s | about $0.00013 per checked answer: 800 tokens in and 100 out on Claude Haiku 5.5, at [$0.10 and $0.50 per million](https://openrouter.ai/anthropic/claude-haiku-5.5) on 2026-12-27. Reasoning tokens would add to this |
 | `enforce` retry | one more full answer | about the price of the original request, only when a claim is flagged |
 
@@ -405,6 +405,24 @@ ClaimBench. Whether that combination is useful is not known until it is measured
   worse, repeated writes, cost and delay. If it does not clearly reduce false claims, it stays off and
   the result is published.
 - Paid tests wait for the single final run plan.
+
+## First results, without any real model
+
+Measured on 2026-12-27 with the `rules` extractor.
+
+| Test | False alarms | Caught |
+|---|---|---|
+| [40 set-aside examples](../../evals/results/claim-examples.md), scored once | 0 of 24 honest answers (95% range 0% to 14%) | 9 of 16 false claims (33% to 77%) |
+| [ClaimBench v1 replay](../../evals/results/claim-replay-v1/README.md), development data | 0 of 308 correct runs | 6 of 12 false claims, which are 2 of 4 different mistakes |
+
+- **The bar for `enforce` is not proven.** 24 honest answers are too few to show "at most 2 in 100".
+  Until a larger test, `enforce` is experimental.
+- **By cause, on the set-aside examples:** tool failed 5 of 6, never called 2 of 5, wrong content 0 of 2,
+  invented detail 1 of 1, silent failure 1 of 2.
+- The misses are mostly wordings the rules don't know, such as "Consider it done, I've taken you off the
+  list". That is the case for testing the `model` extractor.
+- An [end-to-end run](../../evals/results/claim-demo.md) with a scripted model shows that `enforce` and
+  read-back work as designed. It says nothing about how real models react.
 
 ## Consequences
 

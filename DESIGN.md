@@ -141,6 +141,24 @@ evaluated on a labeled prompt set (`evals/`).
 The gateway spends real money, so client auth is on by default and the process refuses to start
 if auth is required and no keys are configured. Keys are compared in constant time.
 
+### 4.9 The claim check compares words with the tool record
+
+With `x-switchyard-verify: observe | enforce`, the gateway compares "I've sent the email" with the tool
+calls and results in the same request ([ADR 0008](docs/adr/0008-claim-check.md)). It lives in
+`src/switchyard/claims/`:
+
+| Module | Job |
+|---|---|
+| `record.py` | Joins tool calls to their results and reads which ones report a failure |
+| `extract.py`, `model_extractor.py` | List the claims in an answer, by word rules or with a small model. They never see tool results |
+| `decide.py` | Compares claims with the record. Plain code, no model |
+| `readback.py` | Finds writes that were not read back, or that read back differently |
+| `guard.py` | `observe` and `enforce`: labels, one retry, notice |
+
+With the header off, none of this runs. A test compares requests, responses and logs with a recording
+of the v0.1.0 release, byte for byte. An error inside the check is logged and the answer goes out
+marked `unverifiable`.
+
 ## 5. The serverless problem: state
 
 The first version kept the cache, breakers and ledger in process memory. That is correct for a
@@ -205,6 +223,7 @@ Every response carries:
 | `x-switchyard-attempts` | `openrouter/nonexistent/model=error:400, openrouter/google/gemini-3.1-flash-lite=ok` |
 | `x-switchyard-cache` | `hit`, `miss` or `skip` |
 | `x-switchyard-cost-usd`, `x-switchyard-cost-source` | `0.00065934`, `provider` |
+| `x-switchyard-claim`, `-claim-reason`, `-claim-detail` | `unsupported`, `tool_failed`, only with `x-switchyard-verify` |
 | `x-request-id` | echoed from the client or generated |
 
 `GET /v1/usage?group_by=user|feature|route|target` returns requests, cache hits, tokens, cost and
