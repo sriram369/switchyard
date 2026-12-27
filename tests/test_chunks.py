@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 import time
 from collections.abc import AsyncIterator
@@ -156,6 +157,103 @@ def test_several_answers_reasoning_and_usage() -> None:
     assert first["message"]["reasoning"] == "Hmm."
     assert first["message"]["reasoning_details"] == [{"index": 0, "text": "Hm"}]
     assert (second["message"]["content"], second["finish_reason"]) == ("Bb", "length")
+
+
+def thought(kind: str, index: int | None = 0, **more: Any) -> dict[str, Any]:
+    where = {} if index is None else {"index": index}
+    return {"type": f"reasoning.{kind}", "format": "some-v1", **where, **more}
+
+
+@pytest.mark.parametrize(
+    ("pieces", "blocks"),
+    [
+        pytest.param(
+            [
+                thought("text", text="I look ", signature=None),
+                thought("text", text="it up.", signature=None),
+                thought("text", signature="c2ln+/=="),
+            ],
+            [thought("text", text="I look it up.", signature="c2ln+/==")],
+            id="Claude: text, then its signature",
+        ),
+        pytest.param(
+            [thought("text", text=""), thought("text", signature="c2ln")],
+            [thought("text", text="", signature="c2ln")],
+            id="Claude: hidden thinking has an empty text and a signature",
+        ),
+        pytest.param(
+            [
+                thought("summary", summary="I look ", id=None),
+                thought("summary", summary="it up.", id=None),
+                thought("encrypted", data="gAAA", id="rs_1"),
+            ],
+            [
+                thought("summary", summary="I look it up.", id=None),
+                thought("encrypted", data="gAAA", id="rs_1"),
+            ],
+            id="GPT: a summary and encrypted data share an index",
+        ),
+        pytest.param(
+            [
+                thought("encrypted", data="gAAA", id="rs_1"),
+                thought("encrypted", data="gBBB", id="rs_2"),
+                thought("encrypted", data="gCCC", id="rs_2"),
+            ],
+            [
+                thought("encrypted", data="gAAA", id="rs_1"),
+                thought("encrypted", data="gBBB", id="rs_2"),
+                thought("encrypted", data="gCCC", id="rs_2"),
+            ],
+            id="encrypted blocks are never joined",
+        ),
+        pytest.param(
+            [
+                thought("text", None, text="One "),
+                thought("text", None, text="thought."),
+                thought("text", None, signature="c2ln"),
+                thought("text", None, text="Another."),
+                thought("text", None, signature="Zm9v"),
+                thought("encrypted", None, data="gAAA"),
+            ],
+            [
+                thought("text", None, text="One thought.", signature="c2ln"),
+                thought("text", None, text="Another.", signature="Zm9v"),
+                thought("encrypted", None, data="gAAA"),
+            ],
+            id="no index at all",
+        ),
+        pytest.param(
+            [
+                thought("text", 0, text="A", signature="c2ln"),
+                thought("text", 1, text="B"),
+                thought("text", 1, text="C", signature="Zm9v"),
+                thought("text", 0, text="D", signature="YmFy"),
+            ],
+            [
+                thought("text", 0, text="A", signature="c2ln"),
+                thought("text", 1, text="BC", signature="Zm9v"),
+                thought("text", 0, text="D", signature="YmFy"),
+            ],
+            id="an index that is used again after a tool call",
+        ),
+    ],
+)
+def test_thinking_is_rebuilt_block_by_block(
+    pieces: list[dict[str, Any]], blocks: list[dict[str, Any]]
+) -> None:
+    streamed, at_once = Assembler(), Assembler()
+    for item in copy.deepcopy(pieces):
+        streamed.add({"choices": [{"index": 0, "delta": {"reasoning_details": [item]}}]})
+    whole = {"choices": [{"index": 0, "delta": {"reasoning_details": copy.deepcopy(pieces)}}]}
+    at_once.add(whole)
+    for answer in (streamed, at_once):
+        body = answer.body()
+        assert body["choices"][0]["message"]["reasoning_details"] == blocks
+        # A saved answer is sent as chunks again.
+        again = Assembler()
+        for chunk in as_chunks(body):
+            again.add(chunk)
+        assert again.body()["choices"][0]["message"]["reasoning_details"] == blocks
 
 
 def test_an_answer_survives_the_way_into_chunks_and_back() -> None:

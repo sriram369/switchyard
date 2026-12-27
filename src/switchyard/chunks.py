@@ -105,13 +105,34 @@ def _merge_list(whole: list[Any], new: list[Any]) -> None:
         if not isinstance(item, dict):
             whole.append(item)
             continue
-        index = item.get("index")
-        same = (o for o in whole if isinstance(o, dict) and o.get("index") == index)
-        target = next(same, None) if index is not None else None
+        target = _started(whole, item)
         if target is None:
             target = {}
             whole.append(target)
         _merge(target, item)
+
+
+def _started(whole: list[Any], item: dict[str, Any]) -> dict[str, Any] | None:
+    """The entry that `item` is the next piece of, if there is one."""
+    if str(item.get("type")).startswith("reasoning."):
+        # A model refuses its own thinking if two blocks were glued together or one was split.
+        # Blocks come one after the other, so only the last one can go on.
+        last = whole[-1] if whole and isinstance(whole[-1], dict) else None
+        return last if last is not None and _same_block(last, item) else None
+    if item.get("index") is None:
+        return None
+    same = (o for o in whole if isinstance(o, dict) and o.get("index") == item["index"])
+    return next(same, None)
+
+
+def _same_block(old: dict[str, Any], new: dict[str, Any]) -> bool:
+    """`index` is optional, and a summary and encrypted data can share one."""
+    if any(old.get(k) != new.get(k) for k in ("type", "index")):
+        return False
+    if old.get("id") and new.get("id") and old["id"] != new["id"]:
+        return False
+    # Encrypted data comes whole. A signature is the end of a block of text.
+    return new["type"] != "reasoning.encrypted" and not old.get("signature")
 
 
 def _joined(value: Any) -> Any:
