@@ -7,27 +7,31 @@ import { CopyCommand } from "@/components/copy-command";
 import { AgentPrompt } from "@/components/agent-prompt";
 import { Quickstart } from "@/components/quickstart";
 import { RequestPath } from "@/components/request-path";
-import { FeatureBlock } from "@/components/feature-block";
-import { BreakerCard, CacheCard, FailoverCard, LedgerCard, RouteCard } from "@/components/feature-cards";
-import { LiveDemo } from "@/components/live-demo";
+import { FailoverScene } from "@/components/failover-scene";
+import { BreakerCard, LedgerCard, RouteCard } from "@/components/feature-cards";
+import { Replays } from "@/components/replays";
 import { Benchmarks } from "@/components/benchmarks";
 import {
+  CLAIMBENCH,
+  CLAIMBENCH_SITE,
   GITHUB,
   blob,
   cache,
-  docs,
+  chaos,
   engineering,
   exists,
   gatewayConfig,
   overhead,
   reproduceCommand,
+  routerEval,
   routerWeights,
   runHref,
   tree,
   variantSlug,
 } from "@/lib/data";
 import { benchTabs, methodology } from "@/lib/bench-build";
-import { date, int, ms, pct, rps, usd } from "@/lib/format";
+import { replays } from "@/lib/replays";
+import { date, int, ms, pct, rps } from "@/lib/format";
 import { prettyModel } from "@/lib/models";
 
 /* ---------- Building blocks ---------- */
@@ -72,137 +76,105 @@ function ExtLink({ href, children }: { href: string; children: ReactNode }) {
 export default function Home() {
   const cfg = gatewayConfig();
   const fast = cfg.targets.filter((t) => t.route === "fast");
-  const smart = cfg.targets.filter((t) => t.route === "smart");
   const targetId = (t?: { provider: string; model: string }) => (t ? `${t.provider}/${t.model}` : "openrouter/model");
   const tabs = benchTabs();
   const method = methodology();
   const eng = engineering();
-  const writing = docs();
 
   return (
     <Frame>
-      {/* Hero */}
-      <section aria-labelledby="hero-title" className={`pb-14 pt-14 sm:pb-20 sm:pt-20 ${gutter}`}>
-        <h1
-          id="hero-title"
-          className="font-serif text-[32px] font-normal leading-[1.12] tracking-[-0.025em] text-ink sm:text-[40px]"
+      <Hero />
+
+      {/* How it works */}
+      <Section id="how">
+        <SectionTitle id="how-title" lead="Your app sends its questions to Switchyard instead of straight to one AI company.">
+          How it works
+        </SectionTitle>
+        <ol className="mt-10 grid gap-px border border-line bg-line sm:grid-cols-2">
+          {STEPS.map((step, i) => (
+            <li key={step.title} className="bg-surface p-5 sm:p-6">
+              <span className="font-mono text-[12px] text-accent-ink">{i + 1}</span>
+              <p className="mt-2 text-balance text-[16px] font-medium leading-6 tracking-[-0.01em] text-ink">{step.title}</p>
+              <p className="mt-1.5 text-[14px] leading-6 text-muted">{step.text}</p>
+            </li>
+          ))}
+        </ol>
+      </Section>
+
+      {/* Recorded requests */}
+      <Section id="replays">
+        <SectionTitle
+          id="replays-title"
+          lead="These are recordings of requests that really went through Switchyard."
+          rest="Nothing on this page calls an AI model, so it costs nobody anything."
         >
-          Keep answering when a model doesn&apos;t.
-        </h1>
-        <p className="mt-5 max-w-[620px] text-[16px] leading-7 text-ink">
-          Switchyard is an OpenAI-compatible gateway that sits between your apps and the models they call.
-        </p>
-        <p className="mt-2 max-w-[620px] text-[16px] leading-7 text-muted">
-          Change one base_url and every request gets routing, an exact cache, retries and failover behind circuit
-          breakers, and its real cost per client and feature.
-        </p>
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-          <ButtonLink href="#demo" size="md" iconRight={<ArrowRight weight="bold" />}>
-            Try the live demo
-          </ButtonLink>
-          <ButtonLink href={GITHUB} variant="secondary" size="md" icon={<GithubLogo />}>
-            View on GitHub
-          </ButtonLink>
+          Watch it happen
+        </SectionTitle>
+        <div className="mt-10">
+          <Replays items={replays()} />
         </div>
-        <Quickstart className="mt-5" />
+      </Section>
+
+      {/* Run it */}
+      <Section id="run">
+        <SectionTitle
+          id="run-title"
+          lead="Switchyard runs on your computer or your server, with your own key for the AI models."
+          rest="Start with simulated models: no key, no account, no cost."
+        >
+          Run it yourself
+        </SectionTitle>
+        <Quickstart className="mt-10" />
         <AgentPrompt className="mt-3" />
-        <div className="mt-14 sm:mt-16">
+      </Section>
+
+      {/* Under the hood */}
+      <Section id="internals">
+        <SectionTitle id="internals-title" lead="For engineers: the path of one request, and the exact rule each part follows.">
+          Under the hood
+        </SectionTitle>
+        <div className="mt-10">
           <RequestPath models={fast.map((t) => t.model)} />
         </div>
-      </section>
-
-      {/* Models strip */}
-      <section aria-labelledby="models-title" className={`pb-16 sm:pb-20 ${gutter}`}>
-        <h2 id="models-title" className="text-[13px] text-muted">
-          Routes to these models today, all through OpenRouter
-        </h2>
+        <div className="mt-12 divide-y divide-line border-y border-line sm:mt-14">
+          <Part
+            title="Retry, switch, then skip"
+            lead="Errors that may pass (429, 5xx, dropped connections) are retried with a random, growing delay, then the next model in the list is asked. A timeout moves on at once."
+            rest={`After ${cfg.breakerThreshold ?? 5} failures in a row a model is skipped for ${cfg.breakerResetS ?? 30} seconds. This is called a circuit breaker.`}
+          >
+            <BreakerCard target={targetId(fast[0])} threshold={cfg.breakerThreshold ?? 5} resetS={cfg.breakerResetS ?? 30} />
+          </Part>
+          <Part
+            title="Saved replies and the cost record"
+            lead="A reply is saved only when the request asks for no randomness (temperature 0), and reused only when the whole request matches."
+            rest="Every request is charged to the app and feature that sent it, at the price the provider billed. Reuse is recorded with what it would have cost."
+          >
+            <LedgerCard result={cache} />
+          </Part>
+          <Part
+            title="Choosing a model"
+            lead="Name a route, fast or smart, and you get its list of models in order. Or ask for auto, and a simple rule picks the route."
+            rest={routerVerdict()}
+          >
+            <RouteCard weights={routerWeights()} threshold={cfg.threshold} />
+          </Part>
+        </div>
+        <h3 className="mt-12 text-[14px] leading-6 text-ink">
+          The models in the starter setup <span className="text-muted">(edit one file to change them)</span>
+        </h3>
         <ul className="mt-4 grid grid-cols-2 gap-px border border-line bg-line sm:grid-cols-3">
           {cfg.targets.map((t) => {
             const m = prettyModel(t.model);
             return (
-              <li key={`${t.route}-${t.model}`} className="bg-tray px-4 py-4 sm:px-5">
-                <span className="block text-[12px] text-muted">{m.vendor}</span>
-                <span className="mt-0.5 block text-[15px] font-medium tracking-[-0.01em] text-ink">{m.name}</span>
-                <span className="mt-1 block font-mono text-[11px] text-faint">route: {t.route}</span>
+              <li key={`${t.route}-${t.model}`} className="bg-surface px-4 py-3.5 sm:px-5">
+                <span className="block text-[15px] font-medium tracking-[-0.01em] text-ink">{m.name}</span>
+                <span className="mt-0.5 block text-[12.5px] text-muted">
+                  {m.vendor}, {t.route}
+                </span>
               </li>
             );
           })}
         </ul>
-      </section>
-
-      {/* Features */}
-      <Section id="features">
-        <SectionTitle id="features-title">
-          One service for the five problems every LLM feature hits in production.
-        </SectionTitle>
-        <div className="mt-12 sm:mt-14">
-          <FeatureBlock
-            id="routing"
-            seed={3}
-            card={<RouteCard weights={routerWeights()} threshold={cfg.threshold} />}
-            title="Cheap requests go to cheap models"
-            lead="Ask for model auto and Switchyard scores the request on five visible signals, then sends it to the fast or smart route."
-            rest="No second model call decides, and the score and its reasons come back in a response header."
-          />
-          <FeatureBlock
-            id="cache"
-            seed={11}
-            card={<CacheCard target={targetId(smart[0])} />}
-            title="Identical requests are paid for once"
-            lead="Deterministic requests are keyed by a SHA-256 of the whole request, so a repeat is answered from the exact cache at $0."
-            rest="The ledger still records what the hit would have cost, so the savings are measured rather than claimed."
-          />
-          <FeatureBlock
-            id="failover"
-            seed={23}
-            card={<FailoverCard first={targetId(fast[0])} second={targetId(fast[1])} perTarget={cfg.attemptsPerTarget ?? 2} />}
-            title="Upstream errors stop at the gateway"
-            lead="Timeouts, 429s and 5xx responses are retried with full-jitter backoff, then the next target in the route takes over."
-            rest="Every attempt is listed in the x-switchyard-attempts header, so you can see each failover without reading logs."
-          />
-          <FeatureBlock
-            id="breakers"
-            seed={37}
-            card={<BreakerCard target={targetId(fast[0])} threshold={cfg.breakerThreshold ?? 5} resetS={cfg.breakerResetS ?? 30} />}
-            title="A dead model stops costing you timeouts"
-            lead={`After ${cfg.breakerThreshold ?? 5} failures in a row a target's circuit opens, and the gateway skips it for ${cfg.breakerResetS ?? 30} seconds.`}
-            rest="Breaker state lives in Redis, so on serverless every instance learns about an outage at once and exactly one probe tests the recovery."
-          />
-          <FeatureBlock
-            id="ledger"
-            seed={51}
-            card={<LedgerCard result={cache} />}
-            title="Every cent has a client and a feature"
-            lead="The bearer key maps to a client name, so spend is charged to the real caller at the provider-billed cost when there is one."
-            rest="Provider keys live only in the gateway, and GET /v1/usage groups spend by client, feature, route or target."
-          />
-        </div>
-      </Section>
-
-      {/* Live demo */}
-      <Section id="demo">
-        <SectionTitle
-          id="demo-title"
-          lead="This form calls the deployed gateway and real models, with a small daily budget."
-          rest="Turn on the outage to watch a failover, then send the same prompt twice to hit the cache."
-        >
-          Send it a real request.
-        </SectionTitle>
-        <div className="mt-10">
-          <LiveDemo />
-        </div>
-        <p className="mt-5 text-[12.5px] leading-5 text-muted">
-          This gateway runs on serverless instances with in-memory state, so a cache hit lands only on the instance
-          that stored the answer, and each response names its instance. Limits and the daily cap are per instance too.
-          The benchmarks below measure the shared Redis and Postgres setup.{" "}
-          <a
-            className="underline decoration-line-strong underline-offset-2 hover:text-ink"
-            href={`${GITHUB}/blob/main/DESIGN.md#52-the-hosted-demo-runs-without-shared-state`}
-          >
-            What changes and why
-          </a>
-          .
-        </p>
       </Section>
 
       {/* Benchmarks */}
@@ -212,7 +184,7 @@ export default function Home() {
           lead="Every number here is read from a result file in the repository when the site is built."
           rest="Click any value for its timeline, phase table, config and the command that reproduces it."
         >
-          Measured, with the commit attached.
+          Benchmarks
         </SectionTitle>
         <div className="mt-10">
           <Benchmarks tabs={tabs} />
@@ -246,9 +218,8 @@ export default function Home() {
             .
           </p>
         )}
+        <PoolStory />
       </Section>
-
-      <Proof />
 
       {/* Engineering */}
       <Section id="engineering">
@@ -262,7 +233,7 @@ export default function Home() {
           <NumberedBlock
             n="001"
             title="A design doc and decision records"
-            text="DESIGN.md covers how failures are classified, how retries stay under a deadline, why breakers are per target, and why state moves to Redis and Postgres on serverless."
+            text="What the server does, why each choice was made, and what it deliberately does not do."
             links={[
               { href: blob("DESIGN.md"), label: "DESIGN.md", show: eng.hasDesign },
               { href: tree("docs/adr"), label: `${eng.adrs.length} ADRs`, show: eng.adrs.length > 0 },
@@ -293,61 +264,157 @@ export default function Home() {
         </ol>
       </Section>
 
-      {/* Writing */}
-      {writing.length > 0 && (
-        <Section id="writing">
-          <SectionTitle id="writing-title" lead="The design doc and the architecture decision records, as they are in the repository.">
-            Writing
-          </SectionTitle>
-          <ul className="mt-8 divide-y divide-line border-y border-line">
-            {writing.map((d) => (
-              <li key={d.path}>
-                <a href={d.href} className="group grid gap-1 py-5 sm:grid-cols-[132px_1fr_auto] sm:gap-6">
-                  <time dateTime={d.date} className="font-mono text-[11.5px] uppercase tracking-[0.04em] text-faint sm:pt-1">
-                    {d.date}
-                  </time>
-                  <span className="min-w-0">
-                    <span className="block text-[16px] font-medium tracking-[-0.01em] text-ink group-hover:underline group-hover:decoration-line-strong group-hover:underline-offset-4">
-                      {d.title}
-                    </span>
-                    {d.summary && <span className="mt-1 block text-[14px] leading-6 text-muted">{d.summary}</span>}
-                  </span>
-                  <ArrowUpRight size={16} className="hidden text-muted sm:mt-1 sm:block" aria-hidden />
-                </a>
-              </li>
-            ))}
-          </ul>
-        </Section>
-      )}
-
-      {/* Close */}
-      <section aria-labelledby="close-title" className={`border-t border-line py-20 text-center sm:py-28 ${gutter}`}>
-        <h2 id="close-title" className="font-serif text-[34px] font-normal leading-[1.12] tracking-[-0.025em] sm:text-[46px]">
-          <span className="text-ink">Change one base_url.</span>
-          <br />
-          <span className="text-muted">Keep every answer.</span>
-        </h2>
-        <p className="mx-auto mt-5 max-w-[520px] text-[15px] leading-6 text-ink-2">
-          Switchyard is open source under the MIT license. Point any OpenAI SDK at it and every call is routed, cached,
-          retried and accounted for.
-        </p>
-        <div className="mx-auto mt-8 flex max-w-[420px] flex-col gap-3 sm:max-w-none sm:flex-row sm:justify-center">
-          <ButtonLink href="#demo" iconRight={<ArrowRight weight="bold" />}>
-            Try the live demo
+      {/* Sibling project */}
+      <Section id="claimbench">
+        <SectionTitle
+          id="claimbench-title"
+          lead="ClaimBench tests whether AI agents, which are AIs that take actions, really did what they say they did."
+          rest="It is the sibling of this project: Switchyard keeps the answers coming, ClaimBench checks if you can believe them."
+        >
+          The other half: ClaimBench
+        </SectionTitle>
+        <div className="mt-7 flex flex-wrap gap-3">
+          <ButtonLink href={CLAIMBENCH_SITE} variant="secondary" iconRight={<ArrowUpRight />}>
+            Visit ClaimBench
           </ButtonLink>
-          <ButtonLink href={GITHUB} variant="secondary" icon={<GithubLogo />}>
-            View on GitHub
+          <ButtonLink href={CLAIMBENCH} variant="secondary" icon={<GithubLogo />}>
+            Its code
           </ButtonLink>
         </div>
-        <Quickstart className="mx-auto mt-4 max-w-[560px]" />
-        <AgentPrompt className="mx-auto mt-3 max-w-[420px] text-left sm:max-w-[560px]" />
-      </section>
+      </Section>
     </Frame>
   );
 
 }
 
-function Proof() {
+const STEPS = [
+  {
+    title: "Your app sends a question",
+    text: "It goes to Switchyard, which holds your keys for the AI companies so your app never has to.",
+  },
+  {
+    title: "Asked before? The saved answer comes back for $0",
+    text: "Only for an exact repeat, and only when your app asks for repeatable answers.",
+  },
+  {
+    title: "New? It asks a model, and a backup if that fails",
+    text: "It retries short glitches first. A model that keeps failing is skipped for a while, so nobody waits on it.",
+  },
+  {
+    title: "Your app gets the answer, and you get the cost",
+    text: "Each cost is filed under the app and feature that asked, so you can explain the bill.",
+  },
+];
+
+/** The first screen: problem, what this is, results. Plain words only; every number is read from a result file. */
+function Hero() {
+  const hang = chaos?.runs.find((r) => r.shape === "hang" && r.breaker);
+  const added = overhead
+    ? Math.max(
+        ...overhead.rows
+          .filter((r) => r.variant === "gateway (memory state)")
+          .map((r) => {
+            const direct = overhead?.rows.find((d) => d.variant === "direct" && d.concurrency === r.concurrency);
+            return (r.p50_ms ?? 0) - (direct?.p50_ms ?? 0);
+          }),
+      )
+    : null;
+  const results = [
+    {
+      value: hang ? `${int(hang.phases.outage.ok)} of ${int(hang.phases.outage.requests)}` : "pending",
+      text: "questions answered while the main model was frozen",
+      href: runHref("chaos", "hang-breaker"),
+    },
+    {
+      value: cache ? pct(cache.saved_fraction, 0) : "pending",
+      text: "lower AI bill when most questions are exact repeats",
+      href: runHref("cache", "zipf"),
+    },
+    {
+      value: added != null ? `${(added / 1000).toFixed(3)} s` : "pending",
+      text: "extra wait for a typical answer, at most",
+      href: runHref("overhead", "memory-state"),
+    },
+  ];
+  return (
+    <section aria-labelledby="hero-title" className={`pb-12 pt-7 sm:pb-16 sm:pt-12 ${gutter}`}>
+      <h1
+        id="hero-title"
+        className="text-balance font-serif text-[31px] font-normal leading-[1.12] tracking-[-0.025em] text-ink sm:text-[40px]"
+      >
+        When one AI model fails, your app still answers.
+      </h1>
+      <p className="mt-3.5 max-w-[66ch] text-pretty text-[15px] leading-6 text-ink-2 sm:mt-4 sm:text-[16px] sm:leading-7">
+        AI models get overloaded, and your customers see the error. Switchyard is a small server you start with one
+        command. It sits between your app and models such as Claude and GPT. When one fails, it asks another.
+      </p>
+      <div className="mt-5 sm:mt-7">
+        <FailoverScene />
+      </div>
+      <h2 className="sr-only">Results</h2>
+      <ul className="grid gap-px border border-t-0 border-line bg-line sm:grid-cols-3">
+        {results.map((r) => (
+          <li key={r.text}>
+            <Link
+              href={r.href}
+              className="grid h-full grid-cols-[128px_1fr] items-center gap-x-3 bg-surface px-3 py-2.5 transition-colors duration-150 hover:bg-tray sm:block sm:px-5 sm:py-4"
+            >
+              <span className="tabular block whitespace-nowrap text-[19px] leading-7 tracking-[-0.02em] text-accent-ink sm:text-[24px] sm:leading-8">
+                {r.value}
+              </span>
+              <span className="block text-balance text-[13px] leading-[18px] text-ink-2 sm:mt-0.5 sm:text-[13.5px] sm:leading-5">{r.text}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2.5 text-[12.5px] leading-5 text-muted">
+        Measured on one laptop with simulated AI models, not real customers.
+      </p>
+      <div className="mt-6 flex flex-wrap gap-3">
+        <ButtonLink href="#replays" size="md" iconRight={<ArrowRight weight="bold" />}>
+          Watch it happen
+        </ButtonLink>
+        <ButtonLink href="#run" variant="secondary" size="md">
+          Run it yourself
+        </ButtonLink>
+      </div>
+    </section>
+  );
+}
+
+/** One part of the gateway: what it does on the left, the real shape of its output on the right. */
+function Part({ title, lead, rest, children }: { title: string; lead: string; rest: string; children: ReactNode }) {
+  return (
+    <section className="grid gap-6 py-8 sm:grid-cols-[1fr_400px] sm:items-start sm:gap-8 sm:py-10">
+      <div>
+        <h3 className="text-[18px] font-medium leading-6 tracking-[-0.02em] text-ink">{title}</h3>
+        <p className="mt-2.5 text-[14.5px] leading-6 text-ink">
+          {lead} <span className="text-muted">{rest}</span>
+        </p>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** What the router eval found, stated as counts so a weak result reads as one. */
+function routerVerdict(): string {
+  const summary = routerEval?.summary as
+    | {
+        scored: number;
+        needs_smart: number;
+        router: { confusion: { tp: number; fp: number } };
+        policies: Record<"always_fast" | "auto", { quality: number; cost_usd: number }>;
+      }
+    | undefined;
+  if (!summary) return "The score and its reasons come back in a response header.";
+  const { tp, fp } = summary.router.confusion;
+  const { always_fast: cheap, auto } = summary.policies;
+  return `The rule is weak: of the ${tp + fp} times it paid for the expensive model, only ${tp} needed it. On ${summary.scored} test prompts, always using the cheap model matched the expensive one ${pct(cheap.quality, 0)} of the time, against ${pct(auto.quality, 0)} for the rule, at ${pct(cheap.cost_usd / auto.cost_usd, 0)} of the rule's cost.`;
+}
+
+/** The bug the overhead benchmark found, with its before and after numbers. */
+function PoolStory() {
   const at = (v: string, c: number) => overhead?.rows.find((r) => r.variant === v && r.concurrency === c);
   const top = overhead ? Math.max(...overhead.rows.map((r) => r.concurrency)) : 128;
   const direct = at("direct", top);
@@ -358,45 +425,13 @@ function Proof() {
   const adr = "docs/adr/0003-aiohttp-for-upstream-calls.md";
   const before = { rps: 284, p99Ms: 2800 };
   const afterReady = Boolean(gw && gw.throughput_rps > before.rps * 2);
-  const saved = cache ? cache.cost_without_cache_usd - cache.cost_with_cache_usd : null;
 
   return (
-    <Section id="proof">
-      <SectionTitle
-        id="proof-title"
-        lead="No customer quotes. These are the gateway's own before and after numbers, from the same machine and the same mock upstream."
-      >
-        Before and after, measured.
-      </SectionTitle>
-
-      <div className="mt-10 grid gap-px border border-line bg-line sm:grid-cols-2">
-        <ProofTile
-          title={`Through the gateway at ${top} concurrent clients`}
-          rows={[
-            { k: "direct to upstream", v: direct ? `${rps(direct.throughput_rps)}, p99 ${ms(direct.p99_ms)}` : "pending" },
-            { k: "through Switchyard", v: gw ? `${rps(gw.throughput_rps)}, p99 ${ms(gw.p99_ms)}` : "pending", strong: true },
-          ]}
-          href={overhead ? href : undefined}
-        />
-        <ProofTile
-          title="With and without the exact cache"
-          rows={[
-            { k: "spend without cache", v: cache ? usd(cache.cost_without_cache_usd) : "pending" },
-            {
-              k: "spend with cache",
-              v: cache && saved != null ? `${usd(cache.cost_with_cache_usd)}, ${pct(cache.saved_fraction)} saved` : "pending",
-              strong: true,
-            },
-          ]}
-          href={cache ? runHref("cache", "zipf") : undefined}
-        />
-      </div>
-
       <div className="mt-10 border border-line bg-surface p-5 sm:p-7">
         <h3 className="text-[17px] font-medium tracking-[-0.02em] text-ink">
             {afterReady && gw
-              ? `The connection pool that cost ${pct(1 - before.rps / gw.throughput_rps, 0)} of throughput`
-              : "The connection pool that capped throughput"}
+              ? `The bug this found: a connection pool that cost ${pct(1 - before.rps / gw.throughput_rps, 0)} of throughput`
+              : "The bug this found: a connection pool that capped throughput"}
           </h3>
         <p className="mt-2 max-w-[64ch] text-[14.5px] leading-6 text-ink-2">
           At 128 concurrent requests the first version did {int(before.rps)} req/s with a {ms(before.p99Ms)} p99. The
@@ -433,43 +468,6 @@ function Proof() {
           )}
         </p>
       </div>
-    </Section>
-  );
-}
-
-function ProofTile({
-  title,
-  rows,
-  href,
-}: {
-  title: string;
-  rows: { k: string; v: string; strong?: boolean }[];
-  href?: string;
-}) {
-  const body = (
-    <>
-      <h3 className="text-[14px] font-medium text-ink">{title}</h3>
-      <dl className="mt-4 space-y-3">
-        {rows.map((r) => (
-          <div key={r.k}>
-            <dt className="text-[12px] text-muted">{r.k}</dt>
-            <dd className={`tabular mt-0.5 text-[17px] tracking-[-0.01em] ${r.strong ? "text-ink" : "text-ink-2"}`}>{r.v}</dd>
-          </div>
-        ))}
-      </dl>
-      {href && (
-        <span className="mt-4 inline-flex items-center gap-1 text-[13px] text-muted group-hover:text-ink">
-          Run details <ArrowRight size={12} aria-hidden />
-        </span>
-      )}
-    </>
-  );
-  return href ? (
-    <Link href={href} className="group block bg-surface p-5 transition-colors duration-150 hover:bg-tray sm:p-6">
-      {body}
-    </Link>
-  ) : (
-    <div className="bg-surface p-5 sm:p-6">{body}</div>
   );
 }
 

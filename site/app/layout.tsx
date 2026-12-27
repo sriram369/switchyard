@@ -13,18 +13,19 @@ const serif = localFont({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://switchyard.vercel.app"),
+  metadataBase: new URL("https://switchyard-llm.vercel.app"),
   title: {
-    default: "Switchyard - an OpenAI-compatible LLM gateway",
+    default: "Switchyard - when one AI model fails, your app still answers",
     template: "%s - Switchyard",
   },
   description:
-    "One endpoint in front of every model: routing, an exact cache, retries and failover behind circuit breakers, and the real cost of every call per client and feature.",
+    "A small server that sits between your app and AI models such as Claude and GPT. If one model fails, it asks another, and it records what every answer cost.",
   openGraph: {
     title: "Switchyard",
-    description: "An OpenAI-compatible LLM gateway: routing, exact cache, failover, circuit breakers and cost per client.",
+    description: "When one AI model fails, your app still answers. A small open source server between your app and the AI models.",
     type: "website",
   },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {

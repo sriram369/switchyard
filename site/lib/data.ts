@@ -11,6 +11,7 @@ import path from "node:path";
 export const REPO = path.resolve(process.cwd(), "..");
 export const GITHUB = "https://github.com/sriram369/switchyard";
 export const CLAIMBENCH = "https://github.com/sriram369/claimbench";
+export const CLAIMBENCH_SITE = "https://claimbench-lake.vercel.app";
 export const blob = (rel: string) => `${GITHUB}/blob/main/${rel}`;
 export const tree = (rel: string) => `${GITHUB}/tree/main/${rel}`;
 
@@ -278,51 +279,6 @@ export function hasMakeBench(): boolean {
 export function reproduceCommand(suite?: Suite): string {
   if (!suite) return hasMakeBench() ? "make bench" : "python -m bench.run_all";
   return `python -m bench.run_all --only ${suite}`;
-}
-
-/* ---------- Writing: DESIGN.md and ADRs ---------- */
-
-export type Doc = { title: string; date: string; path: string; href: string; summary: string | null };
-
-function docDate(text: string, rel: string): string {
-  const head = text.split("\n").slice(0, 15).join("\n");
-  const stamped = head.match(/\b(20\d\d-\d\d-\d\d)\b/)?.[1];
-  if (stamped) return stamped;
-  return fs.statSync(path.join(REPO, rel)).mtime.toISOString().slice(0, 10);
-}
-
-function firstParagraph(text: string): string | null {
-  const body = text
-    .split("\n")
-    .filter((l) => l.trim() && !l.startsWith("#") && !/^(status|date|deciders?)\s*:/i.test(l.trim()))
-    .slice(0, 3)
-    .join(" ")
-    .replace(/\*\*|`/g, "")
-    .trim();
-  if (!body) return null;
-  const sentence = body.match(/^.+?[.!?](\s|$)/)?.[0]?.trim() ?? body;
-  return sentence.length > 160 ? `${sentence.slice(0, 157).trimEnd()}...` : sentence;
-}
-
-export function docs(): Doc[] {
-  const out: Doc[] = [];
-  const design = read("DESIGN.md");
-  if (design) {
-    out.push({
-      title: "Switchyard design",
-      date: docDate(design, "DESIGN.md"),
-      path: "DESIGN.md",
-      href: blob("DESIGN.md"),
-      summary: "What the gateway does, why each decision was made, and what it deliberately does not do.",
-    });
-  }
-  for (const f of listDir("docs/adr").filter((f) => /^\d{4}-.*\.md$/.test(f))) {
-    const rel = `docs/adr/${f}`;
-    const text = read(rel) ?? "";
-    const title = text.match(/^#\s+(.+)$/m)?.[1]?.trim() ?? f.replace(/\.md$/, "");
-    out.push({ title, date: docDate(text, rel), path: rel, href: blob(rel), summary: firstParagraph(text) });
-  }
-  return out;
 }
 
 /* ---------- Engineering facts ---------- */

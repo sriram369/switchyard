@@ -35,11 +35,11 @@ export function AgentPrompt({ className }: { className?: string }) {
   return (
     <div className={["border border-line-strong bg-surface", className].filter(Boolean).join(" ")}>
       <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2">
-        <h2 className="text-[13px] font-medium text-ink">For your agent</h2>
+        <h3 className="text-[13px] font-medium text-ink">Or ask your AI coding tool</h3>
         <button
           type="button"
           onClick={copy}
-          className="flex h-8 items-center gap-1.5 border border-line-strong px-2.5 text-[12px] text-ink-2 transition-colors duration-150 hover:bg-tray hover:text-ink active:scale-[0.97]"
+          className="flex h-8 shrink-0 items-center whitespace-nowrap gap-1.5 border border-line-strong px-2.5 text-[12px] text-ink-2 transition-colors duration-150 hover:bg-tray hover:text-ink active:scale-[0.97]"
           aria-label="Copy the setup prompt for your coding agent"
         >
           {state === "copied" ? <Check size={14} weight="bold" aria-hidden /> : <Copy size={14} aria-hidden />}

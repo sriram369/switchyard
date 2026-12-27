@@ -1,0 +1,41 @@
+<!doctype html>
+<!-- Source of site/app/opengraph-image.png, the link preview and GitHub social image. Open at a
+     1280x640 viewport and take a screenshot. Colors are the light tokens from app/globals.css. -->
+<meta charset="utf-8" />
+<title>Switchyard social card</title>
+<style>
+  @font-face { font-family: Serif; src: url(../node_modules/@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2); font-weight: 200 900; }
+  @font-face { font-family: Geist; src: url(../node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2); font-weight: 100 900; }
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1280px; height: 640px; padding: 64px 72px; background: #fff; color: #0d1014; font: 400 26px/1.35 Geist; display: grid; grid-template-columns: 1fr 500px; gap: 64px; align-items: center; border-bottom: 12px solid #e8541c; }
+  .brand { display: flex; align-items: center; gap: 12px; font-size: 32px; font-weight: 500; letter-spacing: -0.02em; }
+  h1 { margin-top: 40px; font: 400 64px/1.1 Serif; letter-spacing: -0.025em; }
+  .sub { margin-top: 28px; text-wrap: balance; color: #646a73; }
+  .q { padding: 20px 24px; border: 1px solid #cdd1d7; border-bottom: 0; }
+  .q span { color: #646a73; }
+  .lane { border: 1px solid #cdd1d7; padding: 24px; }
+  .m { display: flex; justify-content: space-between; border: 2px solid #cdd1d7; padding: 14px 20px; }
+  .down { border-style: dashed; color: #646a73; }
+  .bad { color: #c2321f; } .good { color: #137a3a; }
+  .w { width: 4px; height: 26px; margin: 0 auto; background: #e8541c; }
+  .a { border: 2px solid #0d1014; padding: 16px 20px; }
+  .a span { display: block; color: #646a73; font-size: 22px; }
+</style>
+<div>
+  <div class="brand">
+    <svg width="48" height="32" viewBox="4 8 24 16" fill="none" stroke="#e8541c" stroke-width="3" stroke-linecap="square"><path d="M6 22h8l6-12h6M14 22h12" /></svg>
+    switchyard
+  </div>
+  <h1>When one AI model fails, your app still answers.</h1>
+  <p class="sub">A small server between your app and the AI models.</p>
+</div>
+<div>
+  <p class="q"><span>Customer:</span> Where is my refund?</p>
+  <div class="lane">
+    <p class="m down">Main AI model <span class="bad">overloaded</span></p>
+    <div class="w"></div>
+    <p class="m">Backup AI model <span class="good">answers</span></p>
+    <div class="w"></div>
+    <p class="a"><span>The customer sees</span>Your refund was sent on Tuesday.</p>
+  </div>
+</div>

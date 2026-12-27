@@ -216,6 +216,19 @@ body {
   }
 }
 
+/* Recorded-request bars grow left to right, each starting when the one before it ended */
+@keyframes sy-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sy-replay-bar {
+    transform-origin: left;
+    animation: sy-grow linear both;
+  }
+}
+
 .tabular {
   font-variant-numeric: tabular-nums;
 }

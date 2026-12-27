@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowsSplit, ArrowUpRight, GithubLogo } from "@phosphor-icons/react/dist/ssr";
+import { ArrowUpRight, GithubLogo } from "@phosphor-icons/react/dist/ssr";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { CLAIMBENCH, GITHUB, blob, exists } from "@/lib/data";
 
@@ -21,7 +21,10 @@ export const gutter = "px-4 sm:px-9";
 export function Wordmark() {
   return (
     <Link href="/" className="flex items-center gap-2 text-[17px] font-medium tracking-[-0.02em] text-ink">
-      <ArrowsSplit size={20} weight="bold" className="rotate-90 text-accent" aria-hidden />
+      {/* The logo mark, same path as app/icon.svg and docs/assets/logo-*.svg */}
+      <svg viewBox="4 8 24 16" className="h-4 w-6 fill-none stroke-accent" strokeWidth={3} strokeLinecap="square" aria-hidden>
+        <path d="M6 22h8l6-12h6M14 22h12" />
+      </svg>
       switchyard
     </Link>
   );
@@ -29,10 +32,11 @@ export function Wordmark() {
 
 function Nav() {
   const links = [
-    { href: "/#demo", label: "Demo" },
+    { href: "/#how", label: "How it works" },
+    { href: "/#replays", label: "Recordings" },
+    { href: "/#run", label: "Run it" },
     { href: "/#benchmarks", label: "Benchmarks" },
-    { href: "/#engineering", label: "Engineering" },
-  ];
+      ];
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-page/85 backdrop-blur-md">
       <a
@@ -88,7 +92,7 @@ function Footer() {
         <div className="max-w-[260px]">
           <Wordmark />
           <p className="mt-3 text-[13px] leading-5 text-muted">
-            An OpenAI-compatible LLM gateway. Open source under the MIT license.
+            A small server between your app and the AI models. Open source under the MIT license.
           </p>
         </div>
         {cols.map((c) => (
@@ -108,7 +112,7 @@ function Footer() {
         ))}
       </div>
       <p className="mt-10 border-t border-line pt-5 text-[12px] text-faint">
-        ClaimBench, an agent reliability benchmark, is a sibling project by the same author.
+        ClaimBench, a sibling project, tests whether AI agents really did what they say they did.
       </p>
     </footer>
   );
