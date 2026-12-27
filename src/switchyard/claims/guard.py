@@ -26,7 +26,7 @@ from switchyard.claims.decide import (
 )
 from switchyard.claims.extract import Extraction, Extractor, ExtractorError, RulesExtractor
 from switchyard.claims.model_extractor import ModelExtractor
-from switchyard.claims.readback import MAX_REWRITES, latest_results_read_back, rewrites
+from switchyard.claims.readback import may_ask_to_look, may_compare
 from switchyard.claims.record import Record, ToolRoles, build_record, called, is_safe_to_repeat
 from switchyard.claims.words import parse_json
 from switchyard.config import ClaimCheckConfig
@@ -146,13 +146,14 @@ async def _judged[C: _HasBody](
 
     first = verdict.claim
     retries = 0
-    may_ask_to_read = rewrites(record) < MAX_REWRITES
+    asked_to_read = False
     while retries < settings.max_retries and verdict.reason != "report_before_results":
-        asks_to_read = verdict.needs_read_back and may_ask_to_read
+        unread = {f.call for f in verdict.findings if f.reason == "not_read_back"}
+        asks_to_read = not asked_to_read and may_ask_to_look(record, unread)
         if verdict.claim != UNSUPPORTED and not asks_to_read:
             break
         request = _plus(request, _feedback(done.body, verdict, record, settings, asks_to_read))
-        may_ask_to_read = False
+        asked_to_read = asked_to_read or asks_to_read
         retries += 1
         try:
             again = await ask(request, extra=True, fresh=True)
@@ -331,7 +332,7 @@ def _feedback(
 
 def _should_compare(record: Record) -> bool:
     try:
-        return latest_results_read_back(record) and rewrites(record) < MAX_REWRITES
+        return may_compare(record)
     except Exception:
         return False  # The check itself will report the problem.
 

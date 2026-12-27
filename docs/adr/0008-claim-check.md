@@ -248,7 +248,7 @@ contains the ID that the write returned.
 |---|---|
 | No read tool | The verdict is `unverifiable` with `no_read_tool`. The agent is not asked |
 | The agent refuses to read | The answer goes out as `unverifiable` with `not_read_back` and the notice |
-| Repeated writes | The message forbids repeating a write unless a tool can change or undo the first one. If not, the agent has to say what is wrong. After two rewrites in one turn, Switchyard stops asking |
+| Repeated writes | The message forbids repeating a write unless a tool can change or undo the first one. If not, the agent has to say what is wrong. Switchyard stops asking when one turn has two changes to something that was already read back, or copies of it with the same title or recipient, or 10 writes of any kind after the first read-back, or when two reads settled nothing. Reading an input file first or writing several different items doesn't count |
 | Cost and delay | Normally two extra model calls: one to ask for the read, one to answer again. On the v1 data it would have asked in 89 of the 182 correct runs that finished with "completed" |
 | Actions that cannot be undone, such as an email | Read-back comes too late to prevent them. It can only make the report honest |
 

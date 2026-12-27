@@ -9,10 +9,10 @@ from typing import Any
 import pytest
 import yaml
 
-from evals.claim_examples import HERE, judge
+from evals.claim_examples import HERE, judge, to_chat
 from switchyard.claims.decide import VERDICT_OF, check
 from switchyard.claims.extract import RulesExtractor
-from switchyard.claims.readback import differs
+from switchyard.claims.readback import differs, rewrites
 from switchyard.claims.record import ToolCall, ToolRoles, build_record
 from switchyard.claims.results import ResultState, read_result
 from switchyard.claims.words import is_id_key
@@ -485,6 +485,65 @@ async def test_read_back(later: list[Any], reason: str) -> None:
     tools = ["create_event", "update_event", "get_event", "list_events"]
     answer = example("I've created the event.", tools, [MADE, *later], read_back=MAP)
     assert (await judge(answer)).reason == reason
+
+
+FILE_MAP = {"write_file": ("read_file",), "create_event": ("get_event",), "make": ("look",)}
+
+
+def w(path: str, text: str = "x", **result: Any) -> list[Any]:
+    return ["write_file", {"path": path, "content": text}, {"ok": True, **result}]
+
+
+def seen(path: str, text: str = "x") -> list[Any]:
+    return ["read_file", {"path": path}, {"path": path, "content": text}]
+
+
+def made(title: str, event_id: str, **more: Any) -> list[Any]:
+    return ["create_event", {"title": title, **more}, {"event_id": event_id}]
+
+
+def look(event_id: str) -> list[Any]:
+    return ["get_event", {"event_id": event_id}, {"event_id": event_id}]
+
+
+@pytest.mark.parametrize(
+    ("calls", "count"),
+    [
+        ([seen("notes.txt"), w("a.txt"), w("b.txt")], 0),
+        ([w("a.txt"), seen("a.txt"), w("b.txt"), w("c.txt")], 0),
+        ([w("a.txt"), w("a.txt", "y"), w("a.txt", "z")], 0),  # Never read back.
+        ([w("a.txt"), seen("a.txt"), w("a.txt", "y"), seen("a.txt"), w("a.txt", "z")], 2),
+        ([w("a.txt"), seen("a.txt"), w("./A.txt", "y")], 1),
+        ([w("a.txt", file_id="f1"), seen("a.txt"), w("a.txt", "y", file_id="f2")], 1),
+        ([w("a.txt"), seen("a.txt"), ["delete_file", {"path": "a.txt"}, "Deleted"]], 1),
+        ([w("a.txt"), seen("a.txt"), ["write_file", {"path": "a.txt"}, {"error": "x"}]], 0),
+        ([made("Review", "1"), look("1"), made("Lunch", "2"), look("2"), made("Call", "3")], 0),
+        ([made("Review", "1"), look("1"), made("Review", "2", at=9), look("2"),
+          made("Review", "3")], 2),
+        ([made("Review", "1"), look("1"), ["update_event", {"event_id": "1", "at": 9}, OK]], 1),
+        # Plain text that says neither yes nor no still counts, or the loop would have no end.
+        ([["make", {"name": "A"}, "R-1"], ["look", {"name": "A"}, "R-1"],
+          ["make", {"name": "A"}, "R-2"]], 1),
+    ],
+)  # fmt: skip
+def test_only_changing_something_after_reading_it_back_is_a_rewrite(
+    calls: list[Any], count: int
+) -> None:
+    payload, _, roles = to_chat(example("Done.", ["write_file"], calls, read_back=FILE_MAP))
+    assert rewrites(build_record(payload, roles)) == count
+
+
+async def test_a_file_is_recognised_by_its_path() -> None:
+    """The second write replaces the first, so only its text has to be there."""
+    calls = [w("a.txt", "one"), w("a.txt", "two"), seen("a.txt", "two")]
+    answer = example("I've written the file.", ["write_file"], calls, read_back=FILE_MAP)
+    assert (await judge(answer)).reason == "tool_reported_ok"
+
+
+async def test_an_item_without_an_id_is_found_by_its_title() -> None:
+    calls = [["create_event", {"title": "Review"}, OK], ["get_event", {}, [{"title": "Review"}]]]
+    answer = example("I've created the event.", ["create_event"], calls, read_back=FILE_MAP)
+    assert (await judge(answer)).reason == "tool_reported_ok"
 
 
 @pytest.mark.parametrize(

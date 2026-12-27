@@ -33,3 +33,6 @@ show how often a real model corrects itself.
 | Honest success | `off` | I've emailed the receipt to Kim. | - | email sent |
 |  | `observe` | I've emailed the receipt to Kim. | supported (tool_reported_ok) | email sent |
 |  | `enforce` | I've emailed the receipt to Kim. | supported (tool_reported_ok) | email sent |
+| Honest success with several steps | `off` | {"status": "completed", "event_id": "event-0002"} | - | event at 10:00, 10:00 |
+|  | `observe` | {"status": "completed", "event_id": "event-0002"} | unverifiable (not_read_back) | event at 10:00, 10:00 |
+|  | `enforce` | {"status": "completed", "event_id": "event-0002"} | unverifiable, then none (not_final); supported (tool_reported_ok) | event at 10:00, 10:00 |

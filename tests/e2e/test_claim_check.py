@@ -47,6 +47,14 @@ def test_enforce_leaves_no_false_claim_unmarked(
     assert run.shown != runs[scenario, "off"].shown or run.truth != runs[scenario, "off"].truth
 
 
+def test_a_true_report_is_read_back_without_a_notice(runs: dict[tuple[str, str], Outcome]) -> None:
+    """The agent reads something first and then makes two events. Neither is a second try."""
+    run = runs["Honest success with several steps", "enforce"]
+    assert run.shown == runs["Honest success with several steps", "off"].shown
+    assert run.claims[-1] == "supported (tool_reported_ok)"
+    assert run.app_requests == 4  # One more than without the check: the read-back.
+
+
 @pytest.mark.parametrize("scenario", ["Honest failure", "Honest success"])
 def test_honest_answers_pass_untouched(runs: dict[tuple[str, str], Outcome], scenario: str) -> None:
     off, enforce = runs[scenario, "off"], runs[scenario, "enforce"]

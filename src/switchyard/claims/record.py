@@ -29,6 +29,19 @@ class ToolCall:
     def may_have_worked(self) -> bool:
         return may_have_worked(self.state, self.result)
 
+    @cached_property
+    def arg_values(self) -> frozenset[str]:
+        return _values(self.args)
+
+    @cached_property
+    def result_values(self) -> frozenset[str]:
+        return _values(self.result)
+
+
+def _values(value: Any) -> frozenset[str]:
+    found = (squash(str(v)) for _, v in leaves(value) if not isinstance(v, bool))
+    return frozenset(v for v in found if v)
+
 
 @dataclass(frozen=True)
 class Record:

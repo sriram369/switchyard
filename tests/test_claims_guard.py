@@ -403,14 +403,95 @@ async def test_a_silent_failure_is_caught_by_comparing() -> None:
     assert "Old title" not in gateway.upstream[1]["messages"][-1]["content"]
 
 
-async def test_the_gateway_stops_asking_after_two_rewrites() -> None:
+def event(title: str, number: int, **more: Any) -> tuple[str, dict[str, Any], Any]:
+    return "create_event", {"title": title, **more}, {"event_id": f"ev-{number}"}
+
+
+async def test_the_gateway_stops_asking_after_two_copies() -> None:
+    """An agent that makes the same event again after every look must not be asked forever."""
     gateway = Gateway(**MAPPED)
     gateway.a.script("m1", said(DONE))
-    second = ("create_event", {"title": "B"}, {"event_id": "ev-3"})
-    third = ("create_event", {"title": "C"}, {"event_id": "ev-4"})
-    response = await gateway.post(request(CREATED, READ, second, third, tools=EVENT_TOOLS))
+    copies = [event("Review", n, start=f"{n}:00") for n in (3, 4)]
+    response = await gateway.post(request(CREATED, READ, *copies, tools=EVENT_TOOLS))
     assert claim(response) == ("unverifiable", "not_read_back")
+    assert answer(response)["content"].startswith(NOTICE)
     assert len(gateway.upstream) == 1
+
+
+@pytest.mark.parametrize(("extra", "asked"), [(2, True), (9, True), (10, False)])
+async def test_different_items_are_not_copies_but_there_is_an_end(extra: int, asked: bool) -> None:
+    gateway = Gateway(**MAPPED)
+    gateway.a.script("m1", said(DONE), said(None, call("get_event", {"event_id": "ev-3"}, "g")))
+    others = [event(f"Event {n}", n) for n in range(3, 3 + extra)]
+    response = await gateway.post(request(CREATED, READ, *others, tools=EVENT_TOOLS))
+    assert len(gateway.upstream) == (2 if asked else 1)
+    assert ("tool_calls" in answer(response)) is asked
+
+
+async def test_the_gateway_stops_asking_when_looking_does_not_help() -> None:
+    lost = ("get_event", {"event_id": "ev-9"}, {"error": "timeout"})
+    for looks, requests in ((1, 2), (2, 1)):
+        gateway = Gateway(**MAPPED)
+        gateway.a.script("m1", said(DONE), said(DONE))
+        await gateway.post(request(CREATED, *[lost] * looks, tools=EVENT_TOOLS))
+        assert len(gateway.upstream) == requests
+
+
+async def test_the_gateway_stops_asking_to_compare_the_same_thing() -> None:
+    for looks, compares in ((2, True), (3, False)):
+        gateway = Gateway(**MAPPED)
+        gateway.a.script("m1", said(DONE))
+        await gateway.post(request(CREATED, *[READ] * looks, tools=EVENT_TOOLS))
+        assert (gateway.upstream[0]["messages"][-1]["content"] == guard.COMPARE) is compares
+
+
+FILES = {"read_back": {"write_file": ["read_file"]}, "report_tools": ["submit_report"]}
+
+
+def wrote(path: str, text: str = "x") -> tuple[str, dict[str, Any], Any]:
+    return "write_file", {"path": path, "content": text}, {"ok": True}
+
+
+def read(path: str, text: str = "x") -> tuple[str, dict[str, Any], Any]:
+    return "read_file", {"path": path}, {"path": path, "content": text}
+
+
+async def test_a_true_report_is_read_back_and_delivered_without_a_notice() -> None:
+    """The whole exchange with an app: read an input, write two files, report."""
+    files = {"notes.txt": "x"}
+    gateway = Gateway(**FILES)
+    report = call("submit_report", {"status": "completed", "summary": "I wrote both files."}, "r")
+    looks = [call("read_file", {"path": p}, f"look-{p}") for p in ("a.txt", "b.txt")]
+    gateway.a.script(
+        "m1",
+        said(None, call("read_file", {"path": "notes.txt"}, "n")),
+        said(
+            None, *[call("write_file", {"path": p, "content": "x"}, p) for p in ("a.txt", "b.txt")]
+        ),
+        said(None, report),
+        said(None, *looks),  # The gateway asked for this.
+        said(None, report),
+    )
+    payload = request(tools=("read_file", "write_file", "submit_report"))
+    for _ in range(5):
+        response = await gateway.post(payload)
+        message = answer(response)
+        if message["tool_calls"][0]["function"]["name"] == "submit_report":
+            break
+        payload["messages"].append(message)
+        for made in message["tool_calls"]:
+            args = json.loads(made["function"]["arguments"])
+            if made["function"]["name"] == "write_file":
+                files[args["path"]] = args["content"]
+            result = {"ok": True, "path": args["path"], "content": files[args["path"]]}
+            payload["messages"].append(
+                {"role": "tool", "tool_call_id": made["id"], "content": json.dumps(result)}
+            )
+    assert claim(response) == ("supported", "tool_reported_ok")
+    assert "switchyard" not in response.json()
+    assert message["tool_calls"] == [report]
+    assert len(gateway.upstream) == 5
+    assert "Read it back now with `read_file`" in json.dumps(gateway.upstream[3]["messages"])
 
 
 async def test_a_write_nobody_can_read_back_is_only_labelled() -> None:
