@@ -125,7 +125,7 @@ export default function Home() {
         <SectionTitle
           id="run-title"
           lead="Switchyard runs on your computer or your server, with your own key for the AI models."
-          rest="Start with simulated models: no key, no account, no cost."
+          rest="On your computer it stops at $1 a day until you change that. Without a key it uses simulated models, for free."
         >
           Run it yourself
         </SectionTitle>

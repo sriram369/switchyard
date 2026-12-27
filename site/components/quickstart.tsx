@@ -16,15 +16,15 @@ const TABS: { id: TabId; label: string; lang: string; code: string; note: string
     id: "start",
     label: "1. Start it",
     lang: "bash",
-    code: "uvx --from git+https://github.com/sriram369/switchyard switchyard serve --mock",
-    note: "Needs uv, a free Python tool. The server runs until you press Ctrl+C. --mock means simulated AI models.",
+    code: "uv tool install git+https://github.com/sriram369/switchyard\nswitchyard start",
+    note: "Needs uv, a free Python tool. It asks for your OpenRouter key and keeps it in your computer's keychain. No key? Press Enter for simulated models, for free. Ctrl+C stops it.",
   },
   {
     id: "ask",
     label: "2. Ask it",
     lang: "bash",
     code: `curl -i localhost:8080/v1/chat/completions -H 'content-type: application/json' -d '{"model":"fast","temperature":0,"messages":[{"role":"user","content":"hi"}]}'`,
-    note: "In a second terminal. Lines starting with x-switchyard say which model answered and the cost. Send it twice to see a saved reply, then change hi a few times to see a model fail and the backup answer.",
+    note: "In a second terminal. Lines starting with x-switchyard say which model answered and the cost. Send it twice to see a saved reply. With simulated models, change hi a few times to see one fail and the backup answer.",
   },
   {
     id: "app",
@@ -32,7 +32,7 @@ const TABS: { id: TabId; label: string; lang: string; code: string; note: string
     lang: "python",
     code: [
       "from openai import OpenAI",
-      'client = OpenAI(base_url="http://localhost:8080/v1", api_key="unused-in-mock-mode")',
+      'client = OpenAI(base_url="http://localhost:8080/v1", api_key="not-needed")',
       'client.chat.completions.create(model="fast", messages=[{"role": "user", "content": "hi"}])',
     ].join("\n"),
     note: "An app that already uses OpenAI's library changes its address, key and model name, and nothing else.",

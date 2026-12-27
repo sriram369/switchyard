@@ -66,15 +66,35 @@ with simulated AI models, not real customers.
 
 ## Try it
 
-You run Switchyard yourself, with your own key for the AI models. To look around first, use
-simulated models: no key, no account, no cost. You need [uv](https://docs.astral.sh/uv/), a free
-Python tool.
+You run Switchyard yourself, with your own key for the AI models. You need
+[uv](https://docs.astral.sh/uv/), a free Python tool.
 
 ```shell
-uvx --from git+https://github.com/sriram369/switchyard switchyard serve --mock
+uv tool install git+https://github.com/sriram369/switchyard
+switchyard start
 ```
 
-That is the whole server. In a second terminal, ask it something:
+`start` asks for your [OpenRouter](https://openrouter.ai) key and checks it. OpenRouter sells access
+to many AI companies' models with one key. **No key?** Press Enter, and it uses simulated models: no
+account, no cost. It then prints the address for your app and a command to ask a first question.
+
+- **Your key** stays in your computer's keychain (macOS Keychain, Windows Credential Locker, or Secret
+  Service / KWallet on Linux), never in a file. Without a keychain, it is used for this run and not
+  saved. `OPENROUTER_API_KEY` works too. `switchyard key remove` deletes the saved key.
+- **Your money:** it stops at **$1.00 a day** until you change that with `switchyard cap 5`. Before
+  each request it sets aside the highest cost that request can have, so many at once can't pass the
+  cap together. [How far it can still be passed](docs/adr/0010-local-start.md#decision-3-a-spending-cap-of-100-a-day-on-by-default).
+- **Status page:** <http://127.0.0.1:8080> shows each request, the model that answered, its cost and
+  its [claim check](docs/adr/0008-claim-check.md). It never shows messages. Only programs on your
+  computer can connect, and other websites in your browser are refused.
+
+Only want a look? This installs nothing:
+
+```shell
+uvx --from git+https://github.com/sriram369/switchyard switchyard start --mock
+```
+
+Ask it something in a second terminal:
 
 ```shell
 curl -i localhost:8080/v1/chat/completions \
@@ -82,28 +102,16 @@ curl -i localhost:8080/v1/chat/completions \
   -d '{"model": "fast", "temperature": 0, "messages": [{"role": "user", "content": "hello"}]}'
 ```
 
-Send the same question again and `x-switchyard-cache` says `hit`: that was the saved answer. Then
-change `hello` a few times. The first simulated model fails half its calls on purpose, and the
-`x-switchyard-attempts` line shows what failed and which backup answered.
-
-### Use real models
-
-```shell
-uv tool install git+https://github.com/sriram369/switchyard      # or: pip install "git+https://github.com/sriram369/switchyard"
-switchyard init                                            # writes switchyard.yaml: Claude, Gemini, GPT, DeepSeek
-export OPENROUTER_API_KEY=...                              # your own key, from https://openrouter.ai/keys
-export SWITCHYARD_API_KEYS="app:$(openssl rand -hex 16)"   # the key your app will use; "app" is who pays
-switchyard serve
-```
-
-[OpenRouter](https://openrouter.ai) sells access to many AI companies' models with one key.
+Send the same question again and `x-switchyard-cache` says `hit`: that was the saved answer. With
+`--mock`, change `hello` a few times. The first simulated model fails half its calls on purpose, and
+the `x-switchyard-attempts` line shows what failed and which backup answered.
 
 ### Point your app at it
 
 ```python
 from openai import OpenAI
 
-client = OpenAI(base_url="http://localhost:8080/v1", api_key="<a key from SWITCHYARD_API_KEYS>")
+client = OpenAI(base_url="http://127.0.0.1:8080/v1", api_key="not-needed")
 client.chat.completions.create(
     model="fast",  # or "smart"
     messages=[{"role": "user", "content": "hi"}],
@@ -132,6 +140,28 @@ x-switchyard-attempts: openrouter/nonexistent/model-xyz=error:400, openrouter/go
 ```
 
 Spend so far: `GET /v1/usage?group_by=feature` (or `user`, `route`, `target`).
+
+### Change the models, or give them more time
+
+The first start writes `~/.switchyard/switchyard.yaml` with the models, prices and time limits. An
+answer from `fast` may take 45 seconds and one from `smart` 120. A model that takes longer counts as
+failed, may be billed anyway, and a second model is paid too. Raise `timeout_s` for long answers, for
+more thinking (`"reasoning": {"effort": "high"}`) and always when you compare models, so that a slow
+answer isn't mistaken for a bad one. It must stay under half of `request_deadline_s`.
+
+### Run it on a server
+
+`switchyard serve` takes its keys from environment variables and asks nothing:
+
+```shell
+switchyard init                                            # writes switchyard.yaml: Claude, Gemini, GPT, DeepSeek
+export OPENROUTER_API_KEY=...                              # your own key, from https://openrouter.ai/keys
+export SWITCHYARD_API_KEYS="app:$(openssl rand -hex 16)"   # the key your app must send; "app" is who pays
+switchyard serve
+```
+
+The spending cap and the status page belong to `start`. For `serve`, set a daily budget for each
+client key under `auth.client_limits`.
 
 ### Give it to your coding agent
 
@@ -176,6 +206,7 @@ an OpenAI library switches over by changing its address (`base_url`), key and mo
 | **Streaming** | Answers can arrive piece by piece. A backup model can take over until the first piece has been sent, never after it ([ADR 0009](docs/adr/0009-streaming.md)). |
 | **Circuit breakers** | Per model and shared across instances, so a dead model is skipped instead of costing a timeout per request. |
 | **Cost ledger** | Every request is charged at the provider-billed price to a client key and a feature. |
+| **Spending cap** | `switchyard start` sets the highest possible cost aside before each call to a model, and stops at $1.00 a day by default ([ADR 0010](docs/adr/0010-local-start.md)). |
 | **Client keys and limits** | Apps hold gateway keys; only the gateway holds provider keys. Each key sees only its own usage and can have a rate limit and a daily budget. |
 | **Tracing** | OpenTelemetry spans per request and per upstream attempt, and a JSON access log. |
 

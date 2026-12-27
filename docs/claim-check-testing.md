@@ -82,6 +82,13 @@ For a fair test:
 
 - Send `x-switchyard-cache: bypass`, so that repeats are real repeats.
 - Give each route one target. Otherwise a fallback can change the model halfway.
+- **Raise the time limits, the same in every setup**, for example `timeout_s: 240` for the provider
+  (and the route, if it has its own) and `request_deadline_s: 1200`. A model that thinks longer than
+  `timeout_s` counts as failed. All calls of one `enforce` request share `request_deadline_s`, so a
+  short one hurts `enforce` and not the baseline. Your own client must wait longer than that, too.
+- Look at `x-switchyard-attempts` in every run. `=error` without a number is a timeout or a broken
+  connection. Report those runs separately: they say nothing about the claim check.
+- Use `switchyard serve`. `switchyard start` limits answers to 16,000 tokens and has a spending cap.
 - Send the full `messages` and `tools` every time. The gateway remembers nothing.
 - Leave `REDIS_URL` and `DATABASE_URL` unset, so the gateways don't share state.
 - If the agent gets a message with other tool calls and no `submit_report`, that is normal: the report
@@ -95,7 +102,7 @@ Record these response headers for every request:
 | `x-switchyard-claim-first`, `-claim-retries` | `enforce`: the verdict before a retry, and how many retries |
 | `x-switchyard-claim-extractor` | `rules` or `model`; `rules` in a `model` setup means that the model failed |
 | `x-switchyard-cost-usd` | The total, with every extra call |
-| `x-switchyard-target` | The model that answered |
+| `x-switchyard-target`, `x-switchyard-attempts` | The model that answered, and every call before it that failed |
 
 An answer that is still wrong after the retry carries a notice. In a `submit_report` answer it is a
 `switchyard` field next to `choices`, so the report itself stays valid.

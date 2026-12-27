@@ -43,7 +43,8 @@ test -n "$OPENROUTER_API_KEY" && echo "key present" || echo "no key"
 ```
 
 - **"key present"**: use real models (step 3a).
-- **"no key"**: use mock upstreams (step 3b). They need no keys and spend nothing. Tell the user
+- **"no key"**: the user may have saved one for `switchyard start` in the system keychain, which
+  only `start` reads. Don't try to read it. Use mock upstreams (step 3b). They need no keys and spend nothing. Tell the user
   they can switch to real models later by setting `OPENROUTER_API_KEY` (from
   https://openrouter.ai/keys) and running step 3a.
 
@@ -54,6 +55,10 @@ Never ask the user to paste a key into chat, and never write a key into any file
 ```shell
 .venv/bin/switchyard init
 ```
+
+(If the user runs Switchyard only on their own computer, they can run `switchyard start` in their own
+terminal instead of steps 2 to 4. It asks for the key with hidden input, keeps it in the keychain and
+stops at $1.00 a day. Your part then begins at step 5, with any text as `SWITCHYARD_KEY`.)
 
 This writes `switchyard.yaml` (annotated) with two routes through OpenRouter:
 
@@ -257,6 +262,10 @@ Tell the user, briefly:
 | `404 model_not_found` | The request used a provider model ID. Use `fast`, `smart` or `auto`. |
 | `502 all_targets_failed` with `error:401` in attempts | `OPENROUTER_API_KEY` is missing or wrong in the gateway's environment. |
 | `502` with `error:402` | The OpenRouter account is out of credit. |
+| `402 spending_cap_reached` | The daily cap of `switchyard start` is used up. Only the user should raise it: `switchyard cap 5`. |
+| `429 spending_cap_busy` | The rest of the cap is set aside for answers that are being written. Wait for them, or send a smaller `max_tokens`. |
+| `403 not_local` | `switchyard start` refuses requests from web pages and from other computers. Call it from server code, at `127.0.0.1`. |
+| `timed out after 45.0s` in attempts | The model needed longer than `timeout_s` of the provider or route in the config. Raise it there, and keep it under half of `resilience.request_deadline_s`. |
 | `400 invalid_verify_mode` | `x-switchyard-verify` must be `off`, `observe` or `enforce`. |
 | A stream ends with `stream_interrupted` | The model stopped in the middle, was silent for longer than the provider's `timeout_s`, or took longer than `resilience.stream_max_s`. Ask again. |
 | Empty reply text with `finish_reason: length` | Claude 5.5 models spend `max_tokens` on reasoning first. Raise `max_tokens`, or send `"reasoning": {"effort": "low"}` in the request. |

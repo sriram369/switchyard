@@ -175,6 +175,19 @@ model is never switched: if the stream breaks, the client gets a chunk with an `
 | `answer_stream.py` | One running answer: time limits, the error chunk, the claim check at the end |
 | `engine.py` | Opens the stream, then charges and saves the answer when it ends, also if the client hung up |
 
+### 4.11 `switchyard start`: one person, one computer
+
+`start` finds or asks for the provider key, writes the config and runs the same engine as `serve`
+([ADR 0010](docs/adr/0010-local-start.md)). It adds three things that `serve` doesn't have:
+
+| Module | Job |
+|---|---|
+| `start.py`, `keychain.py` | Setup, and the key in the system keychain or nowhere |
+| `spending.py` | The daily cap. The engine holds the highest cost of each upstream call before it, and settles after it |
+| `local.py`, `page/` | Refuses other `Host`, `Origin` and `Sec-Fetch-Site` values, serves the status page, and explains errors |
+
+`serve` runs without them: its purse has no limit and requests are not changed.
+
 ## 5. The serverless problem: state
 
 The first version kept the cache, breakers and ledger in process memory. That is correct for a

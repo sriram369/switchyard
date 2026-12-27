@@ -40,6 +40,9 @@ when one failed, reused answers to exact repeats, recorded the cost of each requ
 5. **It had no streaming.** Streaming sends an answer piece by piece as it is written. v1 refuses
    such requests with a clear error.
 
+6. **Setup was work.** A new user wrote a config and set two environment variables before the first
+   real answer, and nothing limited what a mistake could cost.
+
 ## What v2 has changed so far
 
 | Problem | v2 today | Evidence |
@@ -48,6 +51,7 @@ when one failed, reused answers to exact repeats, recorded the cost of each requ
 | Visitors spent the author's key | The demo is gone. The site replays recorded requests, and users run Switchyard with their own key | [ADR 0007](adr/0007-no-hosted-demo.md) |
 | The router barely helped | The rule is the same. The README and the site now say that it is weak | [Evals](../README.md#evals) |
 | Same features as other gateways | Not solved yet | |
+| Setup took a config file and two environment variables | `switchyard start` asks for the key, keeps it in the keychain and stops at $1.00 a day. Tested from an installed package with a simulated OpenRouter, not yet with the real one | [ADR 0010](adr/0010-local-start.md), [tests](../tests/e2e/test_start_process.py) |
 | No streaming | Answers can arrive piece by piece, and a backup model can take over until the first piece. Tested with simulated models, not yet with real ones | [ADR 0009](adr/0009-streaming.md), [tests](../tests/test_streaming.py) |
 
 This page gets a new line only when something works and has been measured.
