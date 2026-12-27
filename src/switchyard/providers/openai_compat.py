@@ -32,6 +32,7 @@ class OpenAICompatProvider:
     def __init__(self, name: str, *, base_url: str, api_key: str | None) -> None:
         self.name = name
         self._url = base_url.rstrip("/") + "/chat/completions"
+        self._key = api_key
         self._headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
         self._session: aiohttp.ClientSession | None = None
 
@@ -72,9 +73,7 @@ class OpenAICompatProvider:
                 disposition=Disposition.FAILOVER,
             ) from exc
         except aiohttp.ClientError as exc:
-            raise ProviderError(
-                f"{self.name}: {type(exc).__name__}", status=None, disposition=Disposition.RETRY
-            ) from exc
+            raise self._broken(exc) from exc
 
         data = self._answer(status, raw)
         return ChatResult(body=data, usage=usage_from_body(data))
@@ -99,28 +98,38 @@ class OpenAICompatProvider:
                     # Not `release`: if the client left, the provider has to notice at once.
                     response.close()
         except aiohttp.ClientError as exc:
-            raise ProviderError(
-                f"{self.name}: {type(exc).__name__}", status=None, disposition=Disposition.RETRY
-            ) from exc
+            raise self._broken(exc) from exc
         for chunk in as_chunks(body):
             yield chunk
+
+    def _broken(self, exc: aiohttp.ClientError) -> ProviderError:
+        return ProviderError(
+            f"{self.name}: {type(exc).__name__}",
+            status=None,
+            disposition=Disposition.RETRY,
+            sent=not isinstance(exc, aiohttp.ClientConnectorError),
+        )
 
     def _answer(self, status: int, raw: bytes) -> dict[str, Any]:
         data = _json(raw)
         if status != 200:
             raise ProviderError(
-                f"{self.name}: HTTP {status}: {_error_message(data, raw)}",
+                f"{self.name}: HTTP {status}: {self._without_key(_error_message(data, raw))}",
                 status=status,
                 disposition=classify_status(status),
             )
         if not isinstance(data, dict) or not data.get("choices"):
             # OpenRouter can return 200 with an error object when the upstream model fails.
             raise ProviderError(
-                f"{self.name}: response had no choices: {raw[:200]!r}",
+                f"{self.name}: response had no choices: {self._without_key(repr(raw[:200]))}",
                 status=200,
                 disposition=Disposition.RETRY,
             )
         return data
+
+    def _without_key(self, text: str) -> str:
+        """Some providers repeat the key in "wrong key" errors, which clients and logs see."""
+        return text.replace(self._key, "[key]") if self._key else text
 
     async def aclose(self) -> None:
         if self._session is not None:

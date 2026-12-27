@@ -1,14 +1,16 @@
 # Switchyard config: real models through OpenRouter. Docs: https://github.com/sriram369/switchyard
 #
-# Needs two environment variables (never put their values in this file):
+# `switchyard start` asks for your OpenRouter key and needs nothing else.
+# `switchyard serve` needs two environment variables (never put their values in this file):
 #   OPENROUTER_API_KEY   your OpenRouter key, https://openrouter.ai/keys
 #   SWITCHYARD_API_KEYS  keys your apps use to call this gateway, "name:key,name2:key2";
 #                        the name is who spend is charged to. Make one: openssl rand -hex 16
 #
-# Prices are USD per million tokens (OpenRouter /models, 2026-12-09). When OpenRouter reports
-# the billed cost of a request, the gateway uses that instead.
+# Prices are USD per million tokens (OpenRouter /models, 2026-12-27). When OpenRouter reports
+# the billed cost of a request, the gateway uses that instead. `switchyard start` needs the prices
+# to know the highest cost of a request before it is sent, so keep them up to date.
 auth:
-  required: true
+  required: true   # `switchyard start` asks for client keys only if SWITCHYARD_API_KEYS is set.
   keys_env: SWITCHYARD_API_KEYS
 
 providers:
@@ -16,7 +18,15 @@ providers:
     kind: openai
     base_url: https://openrouter.ai/api/v1
     api_key_env: OPENROUTER_API_KEY
-    timeout_s: 25
+    # How long to wait for an answer, or for the next piece of a streamed answer. These models
+    # think before they answer. Haiku 5.5 takes about 10 s for that, Sonnet 5.5 about 11 s, and an
+    # answer that isn't streamed must be complete in this time. 45 s is enough for about 7,000
+    # tokens from Haiku. `smart` has its own limit below.
+    # A model that is too slow counts as failed, may be billed anyway, and the next one is paid too.
+    # Raise this for more thinking ("reasoning": {"effort": "high"}), long answers, or when you
+    # compare models. Lower it to leave a frozen model sooner. It must be under half of
+    # request_deadline_s.
+    timeout_s: 45
 
 # Routes are the model names your app sends. Targets are tried in order: the first is
 # preferred, the rest are fallbacks (ideally from different vendors).
@@ -25,8 +35,9 @@ routes:
     targets:
       - {provider: openrouter, model: anthropic/claude-haiku-5.5, input_per_mtok: 0.10, output_per_mtok: 0.50}
       - {provider: openrouter, model: google/gemini-3.1-flash-lite, input_per_mtok: 0.25, output_per_mtok: 1.50}
-      - {provider: openrouter, model: deepseek/deepseek-v3.2, input_per_mtok: 0.28, output_per_mtok: 0.42}
+      - {provider: openrouter, model: deepseek/deepseek-v3.2, input_per_mtok: 0.26, output_per_mtok: 0.38}
   smart:
+    timeout_s: 120   # Enough for about 15,000 tokens from Sonnet 5.5, thinking included.
     targets:
       - {provider: openrouter, model: anthropic/claude-sonnet-5.5, input_per_mtok: 2.00, output_per_mtok: 10.00}
       - {provider: openrouter, model: openai/gpt-4.1, input_per_mtok: 2.00, output_per_mtok: 8.00}
@@ -52,4 +63,4 @@ resilience:
   backoff_max_s: 2.0
   breaker_failure_threshold: 5
   breaker_reset_s: 30
-  request_deadline_s: 60
+  request_deadline_s: 300   # Over all models that are tried. Leaves time for a backup model.

@@ -1,5 +1,6 @@
-"""`switchyard init` writes a starter config, `serve` runs the gateway, `check` validates it, and
-`check-claims` runs the claim check over saved conversations."""
+"""`switchyard start` sets everything up for one person on one computer. For a server, `init` writes
+a starter config, `check` validates it and `serve` runs it. `check-claims` runs the claim check over
+saved conversations."""
 
 from __future__ import annotations
 
@@ -19,7 +20,16 @@ from switchyard.config import ClaimCheckConfig, GatewayConfig, load_config
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="switchyard")
     sub = parser.add_subparsers(dest="command", required=True)
-    serve = sub.add_parser("serve", help="run the gateway")
+    start = sub.add_parser("start", help="set up and run Switchyard on this computer")
+    start.add_argument("--mock", action="store_true", help="simulated models: no key, no cost")
+    start.add_argument("--port", type=int, default=8080)
+    start.add_argument("--config", help="default: switchyard.yaml in ~/.switchyard")
+    key = sub.add_parser("key", help="say if a provider key is saved, or remove it")
+    key.add_argument("action", nargs="?", choices=["status", "remove"], default="status")
+    key.add_argument("--config", help="the config that `start` used, if you gave it one")
+    cap = sub.add_parser("cap", help="show or change the daily spending cap of `start`")
+    cap.add_argument("amount", nargs="?", help='dollars a day, such as 5, or "off"')
+    serve = sub.add_parser("serve", help="run the gateway on a server, from a config file")
     serve.add_argument("--config", default="switchyard.yaml")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8080)
@@ -51,6 +61,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
+    if args.command in ("start", "key", "cap"):
+        return _local(args)
     if args.command == "init":
         return _init(Path(args.config), mock=args.mock, force=args.force)
     if args.command == "serve" and args.mock:
@@ -78,6 +90,23 @@ def main(argv: list[str] | None = None) -> int:
     os.environ["SWITCHYARD_CONFIG"] = args.config
     uvicorn.run("switchyard.app:app_from_env", factory=True, host=args.host, port=args.port)
     return 0
+
+
+def _local(args: argparse.Namespace) -> int:
+    from switchyard import start
+
+    try:
+        if args.command == "start":
+            return start.start(mock=args.mock, port=args.port, config_path=args.config)
+        if args.command == "key":
+            return start.key_command(args.action, args.config)
+        return start.cap_command(args.amount)
+    except start.CannotStart as exc:
+        print(exc, file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        print("\nStopped.")
+        return 130
 
 
 def _check_claims(config: GatewayConfig, args: argparse.Namespace) -> int:

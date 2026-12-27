@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Switchyard on this computer</title>
+    <link rel="icon" href="/status/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/status/page.css" />
+    <script src="/status/page.js" defer></script>
+  </head>
+  <body>
+    <div class="frame">
+      <header>
+        <span class="wordmark">
+          <svg viewBox="4 8 24 16" aria-hidden="true"><path d="M6 22h8l6-12h6M14 22h12" /></svg>
+          switchyard
+        </span>
+        <span class="state" id="state" role="status"><i></i><span>Connecting</span></span>
+      </header>
+
+      <main>
+        <p class="notice" id="simulated" hidden>
+          Simulated models. Nothing costs money, and the amounts below are made up.
+          Run <code>switchyard start</code> without <code>--mock</code> to use real models.
+        </p>
+
+        <section class="intro">
+          <h1 id="headline">Your app can use this address</h1>
+          <div class="address">
+            <code id="address"></code>
+            <button type="button" id="copy">Copy</button>
+          </div>
+          <p class="muted">Model names: <span id="models"></span>. Only programs on this computer can connect.</p>
+        </section>
+
+        <section class="cap" aria-labelledby="cap-title">
+          <div class="cap-line">
+            <h2 id="cap-title">Spending today</h2>
+            <p class="amount"><b id="counted"></b> <span id="cap"></span></p>
+          </div>
+          <div class="bar" id="bar" role="img">
+            <i class="known"></i><i class="unknown"></i><i class="held"></i>
+          </div>
+          <dl class="legend">
+            <div><dt><i class="known"></i>Answers</dt><dd id="known"></dd></div>
+            <div><dt><i class="unknown"></i>Cut off, highest cost</dt><dd id="unknown"></dd></div>
+            <div><dt><i class="held"></i>Set aside, being written</dt><dd id="held"></dd></div>
+          </dl>
+          <p class="muted" id="cap-help"></p>
+        </section>
+
+        <dl class="numbers" aria-label="Since Switchyard started">
+          <div><dt>Answers since start</dt><dd id="answers"></dd></div>
+          <div><dt>Saved answers, for $0</dt><dd id="saved"></dd></div>
+          <div><dt>Not spent, thanks to them</dt><dd id="not-spent"></dd></div>
+          <div><dt>Failed requests</dt><dd id="failed"></dd></div>
+        </dl>
+
+        <section aria-labelledby="recent-title">
+          <div class="recent-head">
+            <h2 id="recent-title">Recent requests</h2>
+            <p class="muted">Messages and answers are never shown or kept here.</p>
+          </div>
+          <p class="empty" id="empty" hidden>No requests yet. They appear here as soon as your app asks something.</p>
+          <table id="table" hidden>
+            <thead>
+              <tr><th>Time</th><th>Answered by</th><th>Claim check</th><th class="right">Took</th><th class="right">Cost</th></tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </section>
+      </main>
+      <footer class="muted"><span id="version"></span><span>Kept in memory. The list starts empty after a restart.</span></footer>
+    </div>
+  </body>
+</html>

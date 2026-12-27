@@ -14,3 +14,4 @@ ones we don't like. Format: [Michael Nygard's ADRs](https://cognitect.com/blog/2
 | [0007](0007-no-hosted-demo.md) | No hosted demo: replay recordings, and users bring their own key | 2026-12-27 |
 | [0008](0008-claim-check.md) | Claim check: compare "it's done" with the tool record and read results back on request | 2026-12-27 |
 | [0009](0009-streaming.md) | Streaming: another model can take over only before the first piece | 2026-12-27 |
+| [0010](0010-local-start.md) | `switchyard start`: keychain, local-only page, and a spending cap that holds the highest cost first | 2026-12-27 |

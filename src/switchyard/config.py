@@ -54,6 +54,8 @@ class Route(_Strict):
     fallbacks."""
 
     targets: tuple[Target, ...] = Field(min_length=1)
+    # Replaces the providers' `timeout_s` on this route, for models that take longer to think.
+    timeout_s: float | None = Field(default=None, gt=0)
 
 
 class AutoRouting(_Strict):
@@ -162,6 +164,12 @@ class GatewayConfig(_Strict):
                     f"provider {name!r} timeout_s {provider.timeout_s:g} must be under half of "
                     f"resilience.request_deadline_s ({deadline:g}) so a timeout can fail over"
                 )
+        for name, route in self.routes.items():
+            if route.timeout_s is not None and route.timeout_s >= deadline / 2:
+                raise ValueError(
+                    f"route {name!r} timeout_s {route.timeout_s:g} must be under half of "
+                    f"resilience.request_deadline_s ({deadline:g}) so a timeout can fail over"
+                )
         if self.auto is not None:
             for tier in (self.auto.simple, self.auto.complex):
                 if tier not in self.routes:
@@ -171,7 +179,14 @@ class GatewayConfig(_Strict):
             raise ValueError(f"claim_check.model_route is an unknown route {claim_route!r}")
         return self
 
+    def timeout_for(self, route: str, target: Target) -> float:
+        """The longest wait for an answer, or for a streamed answer's next piece."""
+        return self.routes[route].timeout_s or self.providers[target.provider].timeout_s
+
 
 def load_config(path: str | Path) -> GatewayConfig:
-    data = yaml.safe_load(Path(path).read_text())
-    return GatewayConfig.model_validate(data)
+    return parse_config(Path(path).read_text())
+
+
+def parse_config(text: str) -> GatewayConfig:
+    return GatewayConfig.model_validate(yaml.safe_load(text))

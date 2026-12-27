@@ -51,6 +51,11 @@ jobs:
       - uses: astral-sh/setup-uv@v7
       - run: uv venv -p 3.12 .venv && uv pip install -p .venv -e '.[dev]'
       - run: .venv/bin/python -m pytest --cov --cov-report=term
+      - name: The installed wheel, as a new user starts it
+        run: |
+          uv build --wheel -o dist
+          uv tool install -p 3.12 dist/*.whl
+          SWITCHYARD_BIN="$(uv tool dir --bin)/switchyard" .venv/bin/python -m pytest -q tests/e2e/test_start_process.py
       - name: Coverage badge and PR comment
         uses: py-cov-action/python-coverage-comment-action@v3
         with:

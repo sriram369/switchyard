@@ -4,6 +4,7 @@ import pytest
 from conftest import Harness, chat, make_config
 
 from switchyard.cache import CacheMode
+from switchyard.config import load_config
 from switchyard.engine import GatewayError, RequestContext
 
 CTX = RequestContext(user="alice", feature="search")
@@ -249,3 +250,23 @@ async def test_a_slow_success_cannot_outlive_the_attempt_timeout() -> None:
     assert result.target == "b/m2"
     assert "timed out after 0.1s" in (result.attempts[0].error or "")
     assert result.attempts[0].latency_ms < 200
+
+
+async def test_a_route_can_have_its_own_time_limit() -> None:
+    config = make_config().model_dump()
+    config["routes"]["smart"]["timeout_s"] = 28
+    h = Harness(make_config(routes=config["routes"]))
+    await h.engine.complete(chat("smart"), RequestContext())
+    await h.engine.complete(chat("fast"), RequestContext())
+    assert (h.b.calls[0][2], h.a.calls[0][2]) == (28, 20)
+    config["routes"]["smart"]["timeout_s"] = 30
+    with pytest.raises(ValueError, match="route 'smart' timeout_s 30 must be under half"):
+        make_config(routes=config["routes"])
+
+
+def test_the_starter_config_leaves_time_for_a_backup() -> None:
+    config = load_config("src/switchyard/templates/openrouter.yaml")
+    slowest = {
+        r: max(config.timeout_for(r, t) for t in config.routes[r].targets) for r in config.routes
+    }
+    assert slowest == {"fast": 45, "smart": 120}

@@ -29,6 +29,7 @@ from switchyard.providers.base import (
 )
 from switchyard.resilience import BreakerStore, CircuitBreaker, MemoryBreakerStore, backoff_delay
 from switchyard.router import RouteDecision, UnknownModelError, choose_route
+from switchyard.spending import Hold, NoCap, Purse, SpendingRefused, settle_failure
 from switchyard.telemetry import request_id, tracer
 
 CacheStatus = Literal["hit", "miss", "skip"]
@@ -76,13 +77,20 @@ class StreamedCompletion:
 
 class GatewayError(Exception):
     def __init__(
-        self, status: int, message: str, *, code: str, attempts: tuple[Attempt, ...] = ()
+        self,
+        status: int,
+        message: str,
+        *,
+        code: str,
+        attempts: tuple[Attempt, ...] = (),
+        plain: str | None = None,
     ) -> None:
         super().__init__(message)
         self.status = status
         self.message = message
         self.code = code
         self.attempts = attempts
+        self.plain = plain  # For the status page: never contains words from the provider.
 
 
 def _describe(span: trace.Span, completion: Completion) -> None:
@@ -115,6 +123,7 @@ class Engine:
         clock: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
         rng: random.Random | None = None,
+        purse: Purse | None = None,
     ) -> None:
         missing = set(config.providers) - set(providers)
         if missing:
@@ -126,6 +135,7 @@ class Engine:
         self._clock = clock
         self._sleep = sleep
         self._rng = rng or random.Random()
+        self._purse = purse or NoCap()
         self.breaker_store = breakers or MemoryBreakerStore(clock)
 
     def breaker(self, target: Target) -> CircuitBreaker:
@@ -199,10 +209,12 @@ class Engine:
 
         upstream = {**request, "stream_options": {**options, "include_usage": True}}
 
-        async def start(target: Target, attempt_no: int, timeout_s: float) -> OpenStream:
+        async def start(
+            target: Target, attempt_no: int, timeout_s: float
+        ) -> tuple[OpenStream, Hold]:
             return await self._start(upstream, target, attempt_no=attempt_no, timeout_s=timeout_s)
 
-        target, opened, attempts = await self._first_working(decision, deadline, start)
+        target, (opened, hold), attempts = await self._first_working(decision, deadline, start)
         known = Completion(
             body={},
             decision=decision,
@@ -228,6 +240,10 @@ class Engine:
             return done.claim, Bill(done.cost_usd, done.cost_source, bill.usage)
 
         async def settle(ending: Ending, body: dict[str, Any], bill: Bill) -> None:
+            if bill.cost_source == "estimate":
+                hold.unknown()
+            else:
+                hold.settle(bill.cost_usd)
             breaker = self.breaker(target)
             if ending == "complete":
                 await breaker.record_stream_success()
@@ -248,7 +264,7 @@ class Engine:
         answer = AnswerStream(
             opened,
             wants_usage=wants_usage,
-            pause_s=self.config.providers[target.provider].timeout_s,
+            pause_s=self.config.timeout_for(decision.route, target),
             max_s=self.config.resilience.stream_max_s,
             clock=self._clock,
             price=price,
@@ -353,7 +369,7 @@ class Engine:
 
         for target in self.config.routes[decision.route].targets:
             breaker = self.breaker(target)
-            provider_timeout = self.config.providers[target.provider].timeout_s
+            timeout = self.config.timeout_for(decision.route, target)
             for attempt_no in range(resilience.attempts_per_target):
                 remaining = deadline - self._clock()
                 if remaining <= 0:
@@ -368,11 +384,16 @@ class Engine:
                     break
                 started = self._clock()
                 try:
-                    result = await call(target, attempt_no, min(provider_timeout, remaining))
+                    result = await call(target, attempt_no, min(timeout, remaining))
                 except asyncio.CancelledError:
                     # The client left. That says nothing about the target.
                     await breaker.release_probe()
                     raise
+                except SpendingRefused as exc:
+                    await breaker.release_probe()
+                    raise GatewayError(
+                        exc.status, str(exc), code=exc.code, attempts=tuple(attempts)
+                    ) from None
                 except ProviderError as exc:
                     attempts.append(
                         Attempt(target.key, "error", exc.status, str(exc), self._ms(started))
@@ -455,29 +476,46 @@ class Engine:
         # The provider's own timeout bounds network waits, but a response that keeps trickling in,
         # or a client that rounds timeouts up, could still run past it. The hard cap in `_within`
         # is what keeps an attempt inside the request deadline.
-        with self._attempt(target, attempt_no) as span:
+        with self._attempt(target, attempt_no) as span, self._held(target, payload) as hold:
             result = await self._within(
                 timeout_s,
                 target,
                 self.providers[target.provider].chat(
-                    payload, model=target.model, timeout_s=timeout_s
+                    hold.payload, model=target.model, timeout_s=timeout_s
                 ),
             )
+            if result.body.get("usage"):
+                hold.settle(request_cost_usd(target, result.usage, result.body)[0])
+            else:
+                hold.unknown()
             span.set_attribute("gen_ai.usage.input_tokens", result.usage.prompt_tokens)
             span.set_attribute("gen_ai.usage.output_tokens", result.usage.completion_tokens)
             return result
 
     async def _start(
         self, payload: dict[str, Any], target: Target, *, attempt_no: int, timeout_s: float
-    ) -> OpenStream:
+    ) -> tuple[OpenStream, Hold]:
         """Open a stream and read up to its first piece."""
-        source = self.providers[target.provider].stream(payload, model=target.model)
-        with self._attempt(target, attempt_no):
+        with self._attempt(target, attempt_no), self._held(target, payload) as hold:
+            source = self.providers[target.provider].stream(hold.payload, model=target.model)
             try:
-                return await self._within(timeout_s, target, read_first_piece(source))
+                return await self._within(timeout_s, target, read_first_piece(source)), hold
             except BaseException:
                 await source.aclose()
                 raise
+
+    @contextmanager
+    def _held(self, target: Target, payload: dict[str, Any]) -> Iterator[Hold]:
+        """Set the highest cost of one call aside, and settle it if the call fails."""
+        hold = self._purse.hold(target, payload)
+        try:
+            yield hold
+        except ProviderError as exc:
+            settle_failure(hold, exc)
+            raise
+        except BaseException:
+            hold.unknown()
+            raise
 
     @contextmanager
     def _attempt(self, target: Target, attempt_no: int) -> Iterator[trace.Span]:

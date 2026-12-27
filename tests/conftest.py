@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import sys
 from collections import deque
 from collections.abc import AsyncGenerator
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -18,6 +20,18 @@ from switchyard.providers.base import (
     Usage,
     classify_status,
 )
+
+sys.path.insert(0, str(Path(__file__).parent / "fakes"))
+
+
+@pytest.fixture(autouse=True)
+def _nothing_of_the_user(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """No test may open the real keychain, the real spending record or a real key."""
+    monkeypatch.setenv("PYTHON_KEYRING_BACKEND", "fake_keychain.Keyring")
+    monkeypatch.setenv("FAKE_KEYCHAIN_FILE", str(tmp_path / "keychain.json"))
+    monkeypatch.setenv("SWITCHYARD_HOME", str(tmp_path / "home"))
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    monkeypatch.delenv("SWITCHYARD_API_KEYS", raising=False)
 
 
 class FakeClock:

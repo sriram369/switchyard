@@ -23,12 +23,22 @@ from switchyard.auth import AuthError, KeyRing
 from switchyard.cache import CacheMode
 from switchyard.claims.guard import VerifyMode
 from switchyard.config import GatewayConfig, load_config
-from switchyard.engine import Attempt, Completion, Engine, GatewayError, RequestContext
+from switchyard.engine import (
+    Attempt,
+    Completion,
+    Engine,
+    GatewayError,
+    RequestContext,
+    StreamedCompletion,
+)
 from switchyard.limits import ClientLimiter, Counters, MemoryCounters, RedisCounters
+from switchyard.local import Local, LocalOnlyMiddleware
 from switchyard.providers import build_providers
 from switchyard.router import available_models
 from switchyard.state import State, build_state
 from switchyard.telemetry import configure_tracing, log_access, request_id
+
+Report = Callable[..., None]  # Takes the fields of one line of the access log.
 
 
 class ChatRequest(BaseModel):
@@ -42,7 +52,10 @@ class ChatRequest(BaseModel):
     stream: bool | None = False
 
 
-def create_app(config: GatewayConfig, engine: Engine | None = None) -> FastAPI:
+def create_app(
+    config: GatewayConfig, engine: Engine | None = None, *, local: Local | None = None
+) -> FastAPI:
+    """With `local`, the server is for this computer only and has a status page (ADR 0010)."""
     keyring = KeyRing.from_config(config.auth)
     state: State | None = None
     if engine is None:
@@ -72,8 +85,14 @@ def create_app(config: GatewayConfig, engine: Engine | None = None) -> FastAPI:
         if state is not None:
             await state.aclose()
 
-    app = FastAPI(title="Switchyard", version="0.1.0", lifespan=lifespan)
+    # FastAPI's own pages load scripts from another server, which could then use the gateway.
+    pages: dict[str, Any] = {} if local is None else {"openapi_url": None}
+    app = FastAPI(title="Switchyard", version="0.1.0", lifespan=lifespan, **pages)
     app.add_middleware(RequestIdMiddleware)
+    if local is not None:
+        app.include_router(local.router(engine.ledger))
+        app.add_middleware(LocalOnlyMiddleware, port=local.port)  # Added last, so it runs first.
+    report: Report = log_access if local is None else local.report
     app.state.engine = engine
 
     def authenticate(authorization: str | None) -> str | None:
@@ -151,8 +170,14 @@ def create_app(config: GatewayConfig, engine: Engine | None = None) -> FastAPI:
         await limiter.admit(client)
         payload = chat.model_dump(exclude={"stream"})
         if chat.stream:
-            return await _streamed(request, engine, payload, ctx, limiter, client)
-        completion = await observed(engine.complete(payload, ctx), ctx)
+            opening = engine.stream(payload, ctx)
+            if local is not None:
+                opening = local.explained(opening)
+            return await _streamed(request, opening, ctx, limiter, client, report)
+        work = engine.complete(payload, ctx)
+        if local is not None:
+            work = local.explained(work)
+        completion = await observed(work, ctx, report)
         await limiter.charge(client, completion.cost_usd)
         return JSONResponse(content=completion.body, headers=_completion_headers(completion))
 
@@ -181,21 +206,21 @@ def create_app(config: GatewayConfig, engine: Engine | None = None) -> FastAPI:
 
 async def _streamed(
     request: Request,
-    engine: Engine,
-    payload: dict[str, Any],
+    opening: Coroutine[Any, Any, StreamedCompletion],
     ctx: RequestContext,
     limiter: ClientLimiter,
     client: str | None,
+    report: Report,
 ) -> Response:
     """Answer piece by piece. Until the first piece, a failure is an ordinary HTTP error."""
     started = time.perf_counter()
     try:
-        stream = await _unless_gone(request, engine.stream(payload, ctx))
+        stream = await _unless_gone(request, opening)
     except GatewayError as exc:
-        _log_failure(exc, ctx, started, stream=True)
+        _log_failure(exc, ctx, started, report, stream=True)
         raise
     if stream is None:
-        log_access(
+        report(
             kind="chat",
             status=CLIENT_LEFT,
             client=ctx.user,
@@ -213,7 +238,7 @@ async def _streamed(
         assert answer.bill is not None
         await limiter.charge(client, answer.bill.cost_usd)
         claim = answer.claim or known.claim
-        log_access(
+        report(
             kind="chat",
             status=200,
             client=ctx.user,
@@ -287,8 +312,12 @@ class _EventStream(StreamingResponse):
             await self._finish()
 
 
-def _log_failure(exc: GatewayError, ctx: RequestContext, started: float, **more: Any) -> None:
-    log_access(
+def _log_failure(
+    exc: GatewayError, ctx: RequestContext, started: float, report: Report, **more: Any
+) -> None:
+    if exc.plain is not None:
+        more["problem"] = exc.plain
+    report(
         kind="chat",
         status=exc.status,
         code=exc.code,
@@ -300,16 +329,18 @@ def _log_failure(exc: GatewayError, ctx: RequestContext, started: float, **more:
     )
 
 
-async def observed(work: Awaitable[Completion], ctx: RequestContext) -> Completion:
+async def observed(
+    work: Awaitable[Completion], ctx: RequestContext, report: Report = log_access
+) -> Completion:
     """Run one completion and write its access-log line, success or failure."""
     started = time.perf_counter()
     try:
         completion = await work
     except GatewayError as exc:
-        _log_failure(exc, ctx, started)
+        _log_failure(exc, ctx, started, report)
         raise
     claim = completion.claim
-    log_access(
+    report(
         kind="chat",
         status=200,
         client=ctx.user,

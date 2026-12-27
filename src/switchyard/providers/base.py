@@ -21,10 +21,18 @@ class Disposition(Enum):
 
 
 class ProviderError(Exception):
-    def __init__(self, message: str, *, status: int | None, disposition: Disposition) -> None:
+    def __init__(
+        self,
+        message: str,
+        *,
+        status: int | None,
+        disposition: Disposition,
+        sent: bool = True,
+    ) -> None:
         super().__init__(message)
         self.status = status
         self.disposition = disposition
+        self.sent = sent  # False if no connection was made, so nothing can have been billed.
 
 
 def classify_status(status: int) -> Disposition:
