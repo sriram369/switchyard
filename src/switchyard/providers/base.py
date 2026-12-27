@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncGenerator
 from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Protocol
@@ -49,9 +50,13 @@ class ChatResult:
 def usage_from_body(body: dict[str, Any]) -> Usage:
     raw = body.get("usage") or {}
     return Usage(
-        prompt_tokens=int(raw.get("prompt_tokens") or 0),
-        completion_tokens=int(raw.get("completion_tokens") or 0),
+        prompt_tokens=_count(raw.get("prompt_tokens")),
+        completion_tokens=_count(raw.get("completion_tokens")),
     )
+
+
+def _count(value: Any) -> int:
+    return int(value) if isinstance(value, int | float) and value > 0 else 0
 
 
 class Provider(Protocol):
@@ -59,6 +64,11 @@ class Provider(Protocol):
 
     async def chat(self, payload: dict[str, Any], *, model: str, timeout_s: float) -> ChatResult:
         """Send one OpenAI-style chat request with `model` substituted. Raise ProviderError."""
+        ...
+
+    def stream(self, payload: dict[str, Any], *, model: str) -> AsyncGenerator[dict[str, Any]]:
+        """Yield the chunks of one streamed answer. Raise ProviderError if it fails or stops
+        early. Closing the generator closes the connection. The caller limits the waiting time."""
         ...
 
     async def aclose(self) -> None: ...

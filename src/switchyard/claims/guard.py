@@ -63,15 +63,27 @@ class ClaimReport:
     # Who listed the claims. "rules" with the "model" setting means that the model failed.
     extractor: str | None = None
 
-    def headers(self) -> dict[str, str]:
+    def fields(self) -> dict[str, Any]:
+        """The verdict as JSON, for the last chunk of a stream."""
         detail = [
             {k: v for k, v in (("tool", f.tool), ("call", f.call), ("reason", f.reason)) if v}
             for f in self.findings[:10]
         ]
         found = {
+            "claim": self.claim,
+            "reason": self.reason,
+            "detail": detail,
+            "extractor": self.extractor,
+            "first": self.first,
+            "retries": self.retries,
+        }
+        return {k: v for k, v in found.items() if v is not None}
+
+    def headers(self) -> dict[str, str]:
+        found = {
             "x-switchyard-claim": self.claim,
             "x-switchyard-claim-reason": self.reason,
-            "x-switchyard-claim-detail": json.dumps(detail, separators=(",", ":")),
+            "x-switchyard-claim-detail": json.dumps(self.fields()["detail"], separators=(",", ":")),
         }
         if self.extractor is not None:
             found["x-switchyard-claim-extractor"] = self.extractor

@@ -20,6 +20,8 @@ async def test_off_matches_the_release(headers: dict[str, str]) -> None:
     now = await run_cases(headers)
     assert now.keys() == GOLDEN.keys()
     for name, recorded in GOLDEN.items():
+        if name == "stream":
+            continue  # v0.1.0 refused to stream. Since ADR 0009 it works: see test_streaming.py.
         # Through JSON text, so that key order and number formats count as well.
         assert json.dumps(now[name]) == json.dumps(recorded), name
 

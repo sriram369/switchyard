@@ -76,7 +76,10 @@ class ResilienceConfig(_Strict):
     backoff_max_s: float = Field(default=2.0, ge=0)
     breaker_failure_threshold: int = Field(default=5, ge=1)
     breaker_reset_s: float = Field(default=30.0, gt=0)
+    # Until the answer, or with streaming until its first piece, over all attempts.
     request_deadline_s: float = Field(default=60.0, gt=0)
+    # The longest that one streamed answer may take from its first piece to its end.
+    stream_max_s: float = Field(default=600.0, gt=0)
 
 
 class ClientLimit(_Strict):

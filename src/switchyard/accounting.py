@@ -27,6 +27,24 @@ def request_cost_usd(target: Target, usage: Usage, body: dict[str, Any]) -> tupl
     return estimated, "price_table"
 
 
+def estimated_usage(payload: dict[str, Any], body: dict[str, Any]) -> Usage:
+    """A rough count for a stream that ended before its token counts arrived: about four characters
+    per token. It is better than nothing: a request counted as free would get around a budget."""
+    asked = [payload.get("messages"), payload.get("tools")]
+    said = [choice.get("message") for choice in body.get("choices") or []]
+    return Usage(_characters(asked) // 4, _characters(said) // 4)
+
+
+def _characters(value: Any) -> int:
+    if isinstance(value, dict):
+        return sum(_characters(v) for v in value.values())
+    if isinstance(value, list):
+        return sum(map(_characters, value))
+    # A long text without a single space is a picture or a sound, not words.
+    is_text = isinstance(value, str) and (len(value) < 2000 or " " in value[:2000])
+    return len(value) if is_text else 0
+
+
 @dataclass(frozen=True)
 class UsageRecord:
     user: str

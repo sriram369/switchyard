@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 from collections import deque
+from collections.abc import AsyncGenerator
 from typing import Any
 
 import pytest
 
 from switchyard.accounting import MemoryLedger
 from switchyard.cache import MemoryCache
+from switchyard.chunks import as_chunks
 from switchyard.config import GatewayConfig
 from switchyard.engine import Engine
 from switchyard.providers.base import (
@@ -73,6 +75,12 @@ class ScriptedProvider:
         return ChatResult(
             body=body, usage=Usage(usage["prompt_tokens"], usage["completion_tokens"])
         )
+
+    async def stream(
+        self, payload: dict[str, Any], *, model: str
+    ) -> AsyncGenerator[dict[str, Any]]:
+        for chunk in as_chunks((await self.chat(payload, model=model, timeout_s=0)).body):
+            yield chunk
 
     async def aclose(self) -> None:
         return None

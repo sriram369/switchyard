@@ -10,13 +10,15 @@ from __future__ import annotations
 import json
 import os
 import urllib.request
-from collections.abc import Callable
+from collections.abc import AsyncGenerator, Callable
 from typing import Any
 from urllib.parse import urlparse
 from urllib.request import getproxies_environment
 
 import aiohttp
 
+from switchyard.chunks import as_chunks
+from switchyard.providers import sse
 from switchyard.providers.base import (
     ChatResult,
     Disposition,
@@ -74,6 +76,36 @@ class OpenAICompatProvider:
                 f"{self.name}: {type(exc).__name__}", status=None, disposition=Disposition.RETRY
             ) from exc
 
+        data = self._answer(status, raw)
+        return ChatResult(body=data, usage=usage_from_body(data))
+
+    async def stream(
+        self, payload: dict[str, Any], *, model: str
+    ) -> AsyncGenerator[dict[str, Any]]:
+        try:
+            async with self._client().post(
+                self._url,
+                json={**payload, "model": model, "stream": True},
+                timeout=aiohttp.ClientTimeout(total=None),
+            ) as response:
+                try:
+                    if response.status == 200 and response.content_type == "text/event-stream":
+                        async for chunk in sse.chunks(self.name, response.content.iter_any()):
+                            yield chunk
+                        return
+                    # An error, or an upstream that doesn't stream and sent the whole answer.
+                    body = self._answer(response.status, await response.read())
+                finally:
+                    # Not `release`: if the client left, the provider has to notice at once.
+                    response.close()
+        except aiohttp.ClientError as exc:
+            raise ProviderError(
+                f"{self.name}: {type(exc).__name__}", status=None, disposition=Disposition.RETRY
+            ) from exc
+        for chunk in as_chunks(body):
+            yield chunk
+
+    def _answer(self, status: int, raw: bytes) -> dict[str, Any]:
         data = _json(raw)
         if status != 200:
             raise ProviderError(
@@ -88,7 +120,7 @@ class OpenAICompatProvider:
                 status=200,
                 disposition=Disposition.RETRY,
             )
-        return ChatResult(body=data, usage=usage_from_body(data))
+        return data
 
     async def aclose(self) -> None:
         if self._session is not None:

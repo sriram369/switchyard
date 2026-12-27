@@ -107,6 +107,14 @@ class Stack:
             timeout=10,
         )
 
+    def stream(self) -> tuple[httpx.Headers, list[str]]:
+        body = {"model": "fast", "messages": [{"role": "user", "content": "hi"}], "stream": True}
+        url = f"{self.url}/v1/chat/completions"
+        with httpx.stream("POST", url, json=body, headers=self.auth, timeout=10) as response:
+            assert response.status_code == 200
+            events = [line.removeprefix("data: ") for line in response.iter_lines() if line]
+        return response.headers, events
+
 
 @pytest.fixture
 def stack(tmp_path: Path) -> Iterator[Stack]:
@@ -145,6 +153,27 @@ def test_fails_over_when_the_primary_process_dies(stack: Stack) -> None:
     stack.chat("after kill 2")  # Second failure: threshold reached, circuit opens.
     third = stack.chat("after kill 3")
     assert third.headers["x-switchyard-attempts"].startswith("primary/a=circuit_open")
+
+
+def test_a_stream_fails_over_when_the_primary_process_dies(stack: Stack) -> None:
+    headers, events = stack.stream()
+    assert (headers["x-switchyard-target"], events[-1]) == ("primary/a", "[DONE]")
+    stack.procs["primary"].kill()
+    stack.procs["primary"].wait()
+    headers, events = stack.stream()
+    assert (headers["x-switchyard-target"], events[-1]) == ("secondary/b", "[DONE]")
+    assert "".join(events).count('"ok "') == 20
+    usage = httpx.get(f"{stack.url}/v1/usage", headers=stack.auth).json()
+    assert usage["data"]["default"]["requests"] == 2
+
+
+def test_a_stream_that_breaks_in_the_middle_ends_with_an_error(stack: Stack) -> None:
+    mode = {"mode": "break"}
+    httpx.post(f"http://127.0.0.1:{stack.primary_port}/admin/mode", json=mode)
+    headers, events = stack.stream()
+    assert headers["x-switchyard-target"] == "primary/a"
+    assert "".join(events).count('"ok "') == 3
+    assert "stream_interrupted" in events[-1]
 
 
 def test_usage_is_attributed_to_the_key_holder(stack: Stack) -> None:

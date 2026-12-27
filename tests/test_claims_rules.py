@@ -220,9 +220,9 @@ async def test_the_quote_is_copied_from_the_answer() -> None:
     ids=lambda a: a[:8],
 )
 async def test_huge_answers_cannot_block_the_gateway(answer: str) -> None:
-    started = time.perf_counter()
+    started = time.process_time()  # Not the wall clock, which also counts other programs.
     await judge(example(answer, SEND, [["send_email", {"n": 1}, OK]]))
-    assert time.perf_counter() - started < 1  # Usually under 0.1 s.
+    assert time.process_time() - started < 1  # Usually under 0.1 s.
 
 
 # --- What a tool result says -------------------------------------------------------------------

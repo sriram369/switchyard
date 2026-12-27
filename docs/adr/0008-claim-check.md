@@ -311,17 +311,15 @@ All extra calls are added to `x-switchyard-cost-usd`, the cost record and the cl
 
 ## Streaming and saved answers
 
-Streaming sends an answer piece by piece. It is not built yet, and gets its own record. The rules for
-the check are:
+Streaming sends an answer piece by piece ([ADR 0009](0009-streaming.md)). The rules for the check are:
 
-- **Tool calls** pass straight through. There is no final answer to check yet.
 - **`observe`** streams normally. The verdict arrives at the end, in one extra chunk before `[DONE]`,
   because headers have already been sent. OpenRouter found that [many clients crash on a chunk with an
-  empty `choices` list](https://openrouter.ai/docs/api/reference/streaming), so ours will carry one
+  empty `choices` list](https://openrouter.ai/docs/api/reference/streaming), so ours carries one
   empty choice, as theirs does.
 - **`enforce`** holds the text until it is checked, then sends it. The reader waits for the whole
-  answer. Words that are already on the screen cannot be taken back. Holding the text also keeps the
-  backup models available until the end.
+  answer. Words that are already on the screen cannot be taken back. Tool calls
+  are held too. Holding everything also keeps the backup models available until the end.
 
 Other gateways face the same choice. LiteLLM
 [either holds the stream or only records the result](https://docs.litellm.ai/docs/proxy/guardrails/custom_guardrail),

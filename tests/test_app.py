@@ -160,7 +160,7 @@ async def test_unknown_fields_pass_through(client: httpx.AsyncClient, harness: H
     [
         ({"model": "fast"}, "invalid_request"),
         ({"model": "fast", "messages": []}, "invalid_request"),
-        (chat(stream=True), "stream_unsupported"),
+        (chat(stream=True, stream_options="usage"), "invalid_request"),
     ],
 )
 async def test_invalid_requests_are_400(

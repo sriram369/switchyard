@@ -2,18 +2,20 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 import time
 import uuid
-from collections.abc import AsyncIterator, Awaitable
+from collections.abc import AsyncIterable, AsyncIterator, Awaitable, Callable, Coroutine
 from contextlib import asynccontextmanager
 from dataclasses import asdict
 from typing import Annotated, Any
 
 from fastapi import FastAPI, Header, Query, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from starlette.requests import ClientDisconnect
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from switchyard import __version__
@@ -37,7 +39,7 @@ class ChatRequest(BaseModel):
 
     model: str
     messages: list[dict[str, Any]] = Field(min_length=1)
-    stream: bool = False
+    stream: bool | None = False
 
 
 def create_app(config: GatewayConfig, engine: Engine | None = None) -> FastAPI:
@@ -117,7 +119,7 @@ def create_app(config: GatewayConfig, engine: Engine | None = None) -> FastAPI:
         x_switchyard_feature: Annotated[str | None, Header()] = None,
         x_switchyard_cache: Annotated[str | None, Header()] = None,
         x_switchyard_verify: Annotated[str | None, Header()] = None,
-    ) -> JSONResponse:
+    ) -> Response:
         client = authenticate(authorization)
         try:
             raw = await request.json()
@@ -127,8 +129,8 @@ def create_app(config: GatewayConfig, engine: Engine | None = None) -> FastAPI:
             chat = ChatRequest.model_validate(raw)
         except ValidationError as exc:
             raise GatewayError(400, _first_error(exc), code="invalid_request") from None
-        if chat.stream:
-            raise GatewayError(400, "streaming is not supported yet", code="stream_unsupported")
+        if chat.stream and not isinstance(raw.get("stream_options") or {}, dict):
+            raise GatewayError(400, "stream_options: must be an object", code="invalid_request")
         try:
             cache_mode = CacheMode.parse(x_switchyard_cache)
         except ValueError as exc:
@@ -147,7 +149,10 @@ def create_app(config: GatewayConfig, engine: Engine | None = None) -> FastAPI:
             verify=verify,
         )
         await limiter.admit(client)
-        completion = await observed(engine.complete(chat.model_dump(exclude={"stream"}), ctx), ctx)
+        payload = chat.model_dump(exclude={"stream"})
+        if chat.stream:
+            return await _streamed(request, engine, payload, ctx, limiter, client)
+        completion = await observed(engine.complete(payload, ctx), ctx)
         await limiter.charge(client, completion.cost_usd)
         return JSONResponse(content=completion.body, headers=_completion_headers(completion))
 
@@ -174,21 +179,134 @@ def create_app(config: GatewayConfig, engine: Engine | None = None) -> FastAPI:
     return app
 
 
+async def _streamed(
+    request: Request,
+    engine: Engine,
+    payload: dict[str, Any],
+    ctx: RequestContext,
+    limiter: ClientLimiter,
+    client: str | None,
+) -> Response:
+    """Answer piece by piece. Until the first piece, a failure is an ordinary HTTP error."""
+    started = time.perf_counter()
+    try:
+        stream = await _unless_gone(request, engine.stream(payload, ctx))
+    except GatewayError as exc:
+        _log_failure(exc, ctx, started, stream=True)
+        raise
+    if stream is None:
+        log_access(
+            kind="chat",
+            status=CLIENT_LEFT,
+            client=ctx.user,
+            feature=ctx.feature,
+            stream=True,
+            ending="client_left",
+            latency_ms=_since(started),
+        )
+        return Response(status_code=CLIENT_LEFT)
+    first_piece_ms = _since(started)
+    known, answer = stream.known, stream.answer
+
+    async def finish() -> None:
+        await answer.close()
+        assert answer.bill is not None
+        await limiter.charge(client, answer.bill.cost_usd)
+        claim = answer.claim or known.claim
+        log_access(
+            kind="chat",
+            status=200,
+            client=ctx.user,
+            feature=ctx.feature,
+            route=known.decision.route,
+            reason=known.decision.reason,
+            target=known.target,
+            cache=known.cache,
+            attempts=_attempts_header(known.attempts),
+            cost_usd=answer.bill.cost_usd,
+            cost_source=answer.bill.cost_source,
+            latency_ms=_since(started),
+            stream=True,
+            ending=answer.ending,
+            first_piece_ms=first_piece_ms,
+            **({} if claim is None else {"claim": claim.claim, "claim_reason": claim.reason}),
+        )
+
+    headers = _completion_headers(known)
+    if known.body == {}:  # Still being written, so its cost isn't known yet.
+        del headers["x-switchyard-cost-usd"], headers["x-switchyard-cost-source"]
+    return _EventStream(answer, finish, headers)
+
+
+# No standard code exists. 499 is what nginx logs when a client hangs up; nobody receives it.
+CLIENT_LEFT = 499
+
+
+async def _unless_gone[T](request: Request, work: Coroutine[Any, Any, T]) -> T | None:
+    """The result of `work`, or None if the client hangs up first. The work is then cancelled."""
+    task = asyncio.ensure_future(work)
+    gone = asyncio.ensure_future(_wait_until_gone(request))
+    try:
+        await asyncio.wait({task, gone}, return_when=asyncio.FIRST_COMPLETED)
+        return await task if task.done() else None
+    finally:
+        gone.cancel()
+        if not task.done():
+            task.cancel()
+        await asyncio.gather(task, gone, return_exceptions=True)
+
+
+async def _wait_until_gone(request: Request) -> None:
+    while (await request.receive())["type"] != "http.disconnect":
+        pass
+
+
+class _EventStream(StreamingResponse):
+    """Always runs `finish`, also when the client hangs up in the middle."""
+
+    def __init__(
+        self,
+        events: AsyncIterable[str],
+        finish: Callable[[], Awaitable[None]],
+        headers: dict[str, str],
+    ) -> None:
+        super().__init__(
+            events,
+            media_type="text/event-stream",
+            # Without the second header, nginx collects the pieces and sends them together.
+            headers={"cache-control": "no-cache", "x-accel-buffering": "no", **headers},
+        )
+        self._finish = finish
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        try:
+            await super().__call__(scope, receive, send)
+        except ClientDisconnect:
+            pass
+        finally:
+            await self._finish()
+
+
+def _log_failure(exc: GatewayError, ctx: RequestContext, started: float, **more: Any) -> None:
+    log_access(
+        kind="chat",
+        status=exc.status,
+        code=exc.code,
+        client=ctx.user,
+        feature=ctx.feature,
+        attempts=_attempts_header(exc.attempts),
+        latency_ms=_since(started),
+        **more,
+    )
+
+
 async def observed(work: Awaitable[Completion], ctx: RequestContext) -> Completion:
     """Run one completion and write its access-log line, success or failure."""
     started = time.perf_counter()
     try:
         completion = await work
     except GatewayError as exc:
-        log_access(
-            kind="chat",
-            status=exc.status,
-            code=exc.code,
-            client=ctx.user,
-            feature=ctx.feature,
-            attempts=_attempts_header(exc.attempts),
-            latency_ms=_since(started),
-        )
+        _log_failure(exc, ctx, started)
         raise
     claim = completion.claim
     log_access(

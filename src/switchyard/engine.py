@@ -6,15 +6,27 @@ import asyncio
 import logging
 import random
 import time
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncGenerator, Awaitable, Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from typing import Any, Literal
 
-from switchyard.accounting import Ledger, UsageRecord, request_cost_usd
+from opentelemetry import trace
+
+from switchyard.accounting import Ledger, UsageRecord, estimated_usage, request_cost_usd
+from switchyard.answer_stream import AnswerStream, Bill, Ending, OpenStream, read_first_piece
 from switchyard.cache import Cache, CacheMode, cache_key, is_cacheable
+from switchyard.chunks import as_chunks
 from switchyard.claims.guard import ClaimReport, ExtraCallFailed, VerifyMode, guarded
 from switchyard.config import GatewayConfig, Target
-from switchyard.providers.base import ChatResult, Disposition, Provider, ProviderError
+from switchyard.providers.base import (
+    ChatResult,
+    Disposition,
+    Provider,
+    ProviderError,
+    Usage,
+    usage_from_body,
+)
 from switchyard.resilience import BreakerStore, CircuitBreaker, MemoryBreakerStore, backoff_delay
 from switchyard.router import RouteDecision, UnknownModelError, choose_route
 from switchyard.telemetry import request_id, tracer
@@ -53,6 +65,15 @@ class Completion:
     claim: ClaimReport | None = None  # Only when the request asked for the claim check.
 
 
+@dataclass(frozen=True)
+class StreamedCompletion:
+    """A stream that has started, and what is known about it so far. For an answer that was complete
+    before it was sent, that is everything, including `cost_usd` and `claim`."""
+
+    known: Completion
+    answer: AnswerStream
+
+
 class GatewayError(Exception):
     def __init__(
         self, status: int, message: str, *, code: str, attempts: tuple[Attempt, ...] = ()
@@ -62,6 +83,24 @@ class GatewayError(Exception):
         self.message = message
         self.code = code
         self.attempts = attempts
+
+
+def _describe(span: trace.Span, completion: Completion) -> None:
+    span.set_attribute("switchyard.route", completion.decision.route)
+    span.set_attribute("switchyard.route_reason", completion.decision.reason)
+    span.set_attribute("switchyard.target", completion.target)
+    span.set_attribute("switchyard.cache", completion.cache)
+    span.set_attribute("switchyard.cost_usd", completion.cost_usd)
+    span.set_attribute("switchyard.attempts", len(completion.attempts))
+    if completion.claim is not None:
+        span.set_attribute("switchyard.claim", completion.claim.claim)
+        span.set_attribute("switchyard.claim_reason", completion.claim.reason)
+
+
+def _describe_error(span: trace.Span, exc: GatewayError) -> None:
+    span.set_attribute("switchyard.error_code", exc.code)
+    span.set_attribute("http.response.status_code", exc.status)
+    span.set_attribute("switchyard.attempts", len(exc.attempts))
 
 
 class Engine:
@@ -112,31 +151,126 @@ class Engine:
                 else:
                     completion = await self._checked(payload, ctx)
             except GatewayError as exc:
-                span.set_attribute("switchyard.error_code", exc.code)
-                span.set_attribute("http.response.status_code", exc.status)
-                span.set_attribute("switchyard.attempts", len(exc.attempts))
+                _describe_error(span, exc)
                 raise
-            span.set_attribute("switchyard.route", completion.decision.route)
-            span.set_attribute("switchyard.route_reason", completion.decision.reason)
-            span.set_attribute("switchyard.target", completion.target)
-            span.set_attribute("switchyard.cache", completion.cache)
-            span.set_attribute("switchyard.cost_usd", completion.cost_usd)
-            span.set_attribute("switchyard.attempts", len(completion.attempts))
-            if completion.claim is not None:
-                span.set_attribute("switchyard.claim", completion.claim.claim)
-                span.set_attribute("switchyard.claim_reason", completion.claim.reason)
+            _describe(span, completion)
             return completion
 
-    async def _checked(self, payload: dict[str, Any], ctx: RequestContext) -> Completion:
+    async def stream(self, payload: dict[str, Any], ctx: RequestContext) -> StreamedCompletion:
+        """Wait for the first piece of the answer, with retry and failover as usual. The caller
+        must read `events` and then always call `close`."""
+        options = payload.get("stream_options") or {}
+        wants_usage = options.get("include_usage") is True
+        request = {k: v for k, v in payload.items() if k != "stream_options"}
+        if ctx.verify is VerifyMode.ENFORCE:
+            # The whole answer has to be checked before anyone sees a word of it.
+            return self._replay(await self.complete(request, ctx), wants_usage)
+
+        span = tracer.start_span("switchyard.chat_completion")
+        span.set_attribute("switchyard.request_id", request_id.get())
+        span.set_attribute("switchyard.client", ctx.user)
+        span.set_attribute("switchyard.feature", ctx.feature)
+        span.set_attribute("switchyard.stream", True)
+        try:
+            with trace.use_span(span):
+                return await self._stream(request, options, wants_usage, ctx, span)
+        except BaseException as exc:
+            if isinstance(exc, GatewayError):
+                _describe_error(span, exc)
+            span.end()
+            raise
+
+    async def _stream(
+        self,
+        request: dict[str, Any],
+        options: dict[str, Any],
+        wants_usage: bool,
+        ctx: RequestContext,
+        span: trace.Span,
+    ) -> StreamedCompletion:
+        deadline = self._clock() + self.config.resilience.request_deadline_s
+        decision, key, cached = await self._look_up(request, ctx)
+        if cached is not None:
+            if ctx.verify is not VerifyMode.OFF:
+                cached = await self._checked(request, ctx, cached)
+            _describe(span, cached)
+            span.end()
+            return self._replay(cached, wants_usage)
+
+        upstream = {**request, "stream_options": {**options, "include_usage": True}}
+
+        async def start(target: Target, attempt_no: int, timeout_s: float) -> OpenStream:
+            return await self._start(upstream, target, attempt_no=attempt_no, timeout_s=timeout_s)
+
+        target, opened, attempts = await self._first_working(decision, deadline, start)
+        known = Completion(
+            body={},
+            decision=decision,
+            target=target.key,
+            attempts=attempts,
+            cache="miss" if key else "skip",
+            cost_usd=0.0,
+            cost_source="estimate",
+        )
+
+        def price(body: dict[str, Any]) -> Bill:
+            if body.get("usage"):
+                usage = usage_from_body(body)
+                return Bill(*request_cost_usd(target, usage, body), usage)
+            usage = estimated_usage(request, body)
+            return Bill(request_cost_usd(target, usage, {})[0], "estimate", usage)
+
+        async def judge(body: dict[str, Any], bill: Bill) -> tuple[ClaimReport, Bill]:
+            first = replace(known, body=body, cost_usd=bill.cost_usd, cost_source=bill.cost_source)
+            with trace.use_span(span):
+                done = await self._checked(request, ctx, first=first)
+            assert done.claim is not None
+            return done.claim, Bill(done.cost_usd, done.cost_source, bill.usage)
+
+        async def settle(ending: Ending, body: dict[str, Any], bill: Bill) -> None:
+            breaker = self.breaker(target)
+            if ending == "complete":
+                await breaker.record_stream_success()
+            elif ending == "interrupted":
+                await breaker.record_failure()
+            else:
+                await breaker.release_probe()
+            if ending == "complete" and key is not None:
+                await self.cache.set(
+                    key, {"body": body, "target": target.key, "cost_usd": bill.cost_usd}
+                )
+            await self._record_call(ctx, decision, target, bill.usage, bill.cost_usd)
+            span.set_attribute("switchyard.ending", ending)
+            assert answer.bill is not None
+            _describe(span, replace(known, cost_usd=answer.bill.cost_usd, claim=answer.claim))
+            span.end()
+
+        answer = AnswerStream(
+            opened,
+            wants_usage=wants_usage,
+            pause_s=self.config.providers[target.provider].timeout_s,
+            max_s=self.config.resilience.stream_max_s,
+            clock=self._clock,
+            price=price,
+            settle=settle,
+            judge=None if ctx.verify is VerifyMode.OFF else judge,
+        )
+        return StreamedCompletion(known, answer)
+
+    async def _checked(
+        self, payload: dict[str, Any], ctx: RequestContext, first: Completion | None = None
+    ) -> Completion:
         """Answer with the claim check. All model calls share one deadline, and the caller sees
-        their total cost and every attempt."""
+        their total cost and every attempt. With `first`, that answer is checked."""
         deadline = self._clock() + self.config.resilience.request_deadline_s
         attempts: list[Attempt] = []
-        answers: list[Completion] = []
+        answers: list[Completion] = [] if first is None else [first]
 
         async def ask(
             request: dict[str, Any], *, extra: bool = False, fresh: bool = False
         ) -> Completion:
+            if first is not None and not extra:
+                return first
             call_ctx = replace(ctx, cache_mode=CacheMode.BYPASS) if fresh else ctx
             try:
                 answer = await self._complete(request, call_ctx, deadline)
@@ -163,29 +297,62 @@ class Engine:
     async def _complete(
         self, payload: dict[str, Any], ctx: RequestContext, deadline: float | None = None
     ) -> Completion:
+        decision, key, cached = await self._look_up(payload, ctx)
+        if cached is not None:
+            return cached
+        if deadline is None:
+            deadline = self._clock() + self.config.resilience.request_deadline_s
+
+        async def call(target: Target, attempt_no: int, timeout_s: float) -> ChatResult:
+            return await self._call(payload, target, attempt_no=attempt_no, timeout_s=timeout_s)
+
+        target, result, attempts = await self._first_working(decision, deadline, call)
+        await self.breaker(target).record_success()
+        cost, source = request_cost_usd(target, result.usage, result.body)
+        if key is not None:
+            await self.cache.set(key, {"body": result.body, "target": target.key, "cost_usd": cost})
+        await self._record_call(ctx, decision, target, result.usage, cost)
+        return Completion(
+            body=result.body,
+            decision=decision,
+            target=target.key,
+            attempts=attempts,
+            cache="miss" if key else "skip",
+            cost_usd=cost,
+            cost_source=source,
+        )
+
+    async def _look_up(
+        self, payload: dict[str, Any], ctx: RequestContext
+    ) -> tuple[RouteDecision, str | None, Completion | None]:
+        """The route, the cache key if this request may be cached, and the saved answer."""
         try:
             decision = choose_route(self.config, payload)
         except UnknownModelError as exc:
             raise GatewayError(404, str(exc), code="model_not_found") from None
-        route = self.config.routes[decision.route]
+        if not (self.config.cache.enabled and is_cacheable(payload, ctx.cache_mode)):
+            return decision, None, None
+        key = cache_key(decision.route, payload)
+        saved = await self.cache.get(key)
+        if saved is None:
+            return decision, key, None
+        return decision, key, await self._cached(saved, decision, ctx)
 
-        key: str | None = None
-        if self.config.cache.enabled and is_cacheable(payload, ctx.cache_mode):
-            key = cache_key(decision.route, payload)
-            cached = await self.cache.get(key)
-            if cached is not None:
-                return await self._cached(cached, decision, ctx)
-
+    async def _first_working[T](
+        self,
+        decision: RouteDecision,
+        deadline: float,
+        call: Callable[[Target, int, float], Awaitable[T]],
+    ) -> tuple[Target, T, tuple[Attempt, ...]]:
+        """Try the route's targets in order, with retry and failover. The caller tells the breaker
+        about the success, because a stream that started may still fail."""
         resilience = self.config.resilience
-        if deadline is None:
-            deadline = self._clock() + resilience.request_deadline_s
         attempts: list[Attempt] = []
         last_error: ProviderError | None = None
         rejections = 0
 
-        for target in route.targets:
+        for target in self.config.routes[decision.route].targets:
             breaker = self.breaker(target)
-            provider = self.providers[target.provider]
             provider_timeout = self.config.providers[target.provider].timeout_s
             for attempt_no in range(resilience.attempts_per_target):
                 remaining = deadline - self._clock()
@@ -201,13 +368,11 @@ class Engine:
                     break
                 started = self._clock()
                 try:
-                    result = await self._call(
-                        provider,
-                        payload,
-                        target,
-                        attempt_no=attempt_no,
-                        timeout_s=min(provider_timeout, remaining),
-                    )
+                    result = await call(target, attempt_no, min(provider_timeout, remaining))
+                except asyncio.CancelledError:
+                    # The client left. That says nothing about the target.
+                    await breaker.release_probe()
+                    raise
                 except ProviderError as exc:
                     attempts.append(
                         Attempt(target.key, "error", exc.status, str(exc), self._ms(started))
@@ -230,35 +395,8 @@ class Engine:
                         await self._sleep(min(delay, max(0.0, deadline - self._clock())))
                     continue
 
-                await breaker.record_success()
                 attempts.append(Attempt(target.key, "ok", 200, None, self._ms(started)))
-                cost, source = request_cost_usd(target, result.usage, result.body)
-                if key is not None:
-                    await self.cache.set(
-                        key, {"body": result.body, "target": target.key, "cost_usd": cost}
-                    )
-                await self._record(
-                    UsageRecord(
-                        user=ctx.user,
-                        feature=ctx.feature,
-                        route=decision.route,
-                        target=target.key,
-                        prompt_tokens=result.usage.prompt_tokens,
-                        completion_tokens=result.usage.completion_tokens,
-                        cost_usd=cost,
-                        cache_hit=False,
-                    ),
-                    original_cost=cost,
-                )
-                return Completion(
-                    body=result.body,
-                    decision=decision,
-                    target=target.key,
-                    attempts=tuple(attempts),
-                    cache="miss" if key else "skip",
-                    cost_usd=cost,
-                    cost_source=source,
-                )
+                return target, result, tuple(attempts)
 
         tried = [a for a in attempts if a.outcome != "circuit_open"]
         if last_error is not None and rejections == len(tried):
@@ -312,32 +450,42 @@ class Engine:
         )
 
     async def _call(
-        self,
-        provider: Provider,
-        payload: dict[str, Any],
-        target: Target,
-        *,
-        attempt_no: int,
-        timeout_s: float,
+        self, payload: dict[str, Any], target: Target, *, attempt_no: int, timeout_s: float
     ) -> ChatResult:
+        # The provider's own timeout bounds network waits, but a response that keeps trickling in,
+        # or a client that rounds timeouts up, could still run past it. The hard cap in `_within`
+        # is what keeps an attempt inside the request deadline.
+        with self._attempt(target, attempt_no) as span:
+            result = await self._within(
+                timeout_s,
+                target,
+                self.providers[target.provider].chat(
+                    payload, model=target.model, timeout_s=timeout_s
+                ),
+            )
+            span.set_attribute("gen_ai.usage.input_tokens", result.usage.prompt_tokens)
+            span.set_attribute("gen_ai.usage.output_tokens", result.usage.completion_tokens)
+            return result
+
+    async def _start(
+        self, payload: dict[str, Any], target: Target, *, attempt_no: int, timeout_s: float
+    ) -> OpenStream:
+        """Open a stream and read up to its first piece."""
+        source = self.providers[target.provider].stream(payload, model=target.model)
+        with self._attempt(target, attempt_no):
+            try:
+                return await self._within(timeout_s, target, read_first_piece(source))
+            except BaseException:
+                await source.aclose()
+                raise
+
+    @contextmanager
+    def _attempt(self, target: Target, attempt_no: int) -> Iterator[trace.Span]:
         with tracer.start_as_current_span("switchyard.upstream_attempt") as span:
             span.set_attribute("switchyard.target", target.key)
             span.set_attribute("switchyard.attempt", attempt_no)
             try:
-                # The provider's own timeout bounds network waits, but a response that keeps
-                # trickling in, or a client that rounds timeouts up, could still run past it.
-                # This hard cap is what keeps an attempt inside the request deadline.
-                try:
-                    async with asyncio.timeout(timeout_s):
-                        result = await provider.chat(
-                            payload, model=target.model, timeout_s=timeout_s
-                        )
-                except TimeoutError:
-                    raise ProviderError(
-                        f"{target.provider}: timed out after {timeout_s:.1f}s",
-                        status=None,
-                        disposition=Disposition.FAILOVER,
-                    ) from None
+                yield span
             except ProviderError as exc:
                 span.set_attribute("switchyard.outcome", "error")
                 span.set_attribute("switchyard.disposition", exc.disposition.value)
@@ -345,9 +493,68 @@ class Engine:
                     span.set_attribute("http.response.status_code", exc.status)
                 raise
             span.set_attribute("switchyard.outcome", "ok")
-            span.set_attribute("gen_ai.usage.input_tokens", result.usage.prompt_tokens)
-            span.set_attribute("gen_ai.usage.output_tokens", result.usage.completion_tokens)
-            return result
+
+    @staticmethod
+    async def _within[T](timeout_s: float, target: Target, work: Awaitable[T]) -> T:
+        try:
+            async with asyncio.timeout(timeout_s):
+                return await work
+        except TimeoutError:
+            raise ProviderError(
+                f"{target.provider}: timed out after {timeout_s:.1f}s",
+                status=None,
+                disposition=Disposition.FAILOVER,
+            ) from None
+
+    async def _record_call(
+        self,
+        ctx: RequestContext,
+        decision: RouteDecision,
+        target: Target,
+        usage: Usage,
+        cost: float,
+    ) -> None:
+        await self._record(
+            UsageRecord(
+                user=ctx.user,
+                feature=ctx.feature,
+                route=decision.route,
+                target=target.key,
+                prompt_tokens=usage.prompt_tokens,
+                completion_tokens=usage.completion_tokens,
+                cost_usd=cost,
+                cache_hit=False,
+            ),
+            original_cost=cost,
+        )
+
+    def _replay(self, done: Completion, wants_usage: bool) -> StreamedCompletion:
+        """Send an answer that is already complete as a stream."""
+
+        async def chunks() -> AsyncGenerator[dict[str, Any]]:
+            for chunk in as_chunks(done.body):
+                yield chunk
+
+        bill = Bill(done.cost_usd, done.cost_source, usage_from_body(done.body))
+
+        async def settle(ending: Ending, body: dict[str, Any], bill: Bill) -> None:
+            return None  # Already charged and saved.
+
+        async def judge(body: dict[str, Any], bill: Bill) -> tuple[ClaimReport, Bill]:
+            assert done.claim is not None
+            return done.claim, bill  # Already checked.
+
+        answer = AnswerStream(
+            OpenStream([], chunks()),
+            wants_usage=wants_usage,
+            pause_s=self.config.resilience.stream_max_s,
+            max_s=self.config.resilience.stream_max_s,
+            clock=self._clock,
+            price=lambda _: bill,
+            settle=settle,
+            judge=None if done.claim is None else judge,
+        )
+        return StreamedCompletion(done, answer)
 
     async def _record(self, record: UsageRecord, *, original_cost: float) -> None:
         # The model's work is done and paid for; a ledger outage must not turn it into an error.
