@@ -53,13 +53,14 @@ function Step({ step, scale }: { step: ReplayStep; scale: number }) {
   );
 }
 
-function Run({ run, scale }: { run: ReplayRun; scale: number }) {
+function Run({ run, scale, simulated }: { run: ReplayRun; scale: number; simulated: boolean }) {
   return (
     <section className="px-4 py-4 sm:px-6 sm:py-5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h4 className="text-[14px] font-medium text-ink">{run.title}</h4>
         <p className="tabular text-[13px] text-muted">
-          Answered in <span className="text-ink">{ms(run.totalMs)}</span>, cost <span className="text-ink">{usd(run.costUsd)}</span>
+          Answered in <span className="text-ink">{ms(run.totalMs)}</span>, {simulated ? "simulated cost" : "cost"}{" "}
+          <span className="text-ink">{usd(run.costUsd)}</span>
         </p>
       </div>
       <ol className="mt-2">
@@ -113,13 +114,14 @@ export function Replays({ items }: { items: Replay[] }) {
         {/* A new key restarts the bars */}
         <div key={`${replay.id}-${take}`} className="divide-y divide-line">
           {replay.runs.map((r) => (
-            <Run key={r.title} run={r} scale={scale} />
+            <Run key={r.title} run={r} scale={scale} simulated={replay.models === "simulated"} />
           ))}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 border-t border-line bg-tray px-4 py-3 text-[12.5px] leading-5 text-muted sm:px-6">
           <p>
             Recorded {date(replay.recorded)} with {replay.models === "real" ? "a real AI model" : "simulated AI models"}, at commit{" "}
             <span className="font-mono">{replay.commit}</span>. Not live.
+            {replay.models === "simulated" && " No money was spent."}
           </p>
           <a href={replay.source.href} className="inline-flex items-center gap-1 text-ink-2 hover:text-ink hover:underline">
             {replay.source.label}

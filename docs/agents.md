@@ -219,7 +219,7 @@ Tell the user, briefly:
 | `404 model_not_found` | The request used a provider model ID. Use `fast`, `smart` or `auto`. |
 | `502 all_targets_failed` with `error:401` in attempts | `OPENROUTER_API_KEY` is missing or wrong in the gateway's environment. |
 | `502` with `error:402` | The OpenRouter account is out of credit. |
-| `400 stream_unsupported` | The client sent `stream: true`. Not supported in v0.1. |
+| `400 stream_unsupported` | The client sent `stream: true`. Not supported yet. |
 | Empty reply text with `finish_reason: length` | Claude 5.5 models spend `max_tokens` on reasoning first. Raise `max_tokens`, or send `"reasoning": {"effort": "low"}` in the request. |
 | `address already in use` | Port 8080 is taken: `--port 8081`, and use that port everywhere above. |
 | `invalid config ... extra inputs are not permitted` | A key in `switchyard.yaml` is misspelled. `switchyard check` names it. |

@@ -7,7 +7,7 @@
 
 type Box = { x: number; y: number; w: number; h: number; label: string; sub?: string };
 
-function Node({ b, strong }: { b: Box; strong?: boolean }) {
+function Node({ b, strong, large }: { b: Box; strong?: boolean; large?: boolean }) {
   return (
     <g>
       <rect
@@ -22,12 +22,12 @@ function Node({ b, strong }: { b: Box; strong?: boolean }) {
         x={b.x + b.w / 2}
         y={b.sub ? b.y + b.h / 2 - 3 : b.y + b.h / 2 + 4}
         textAnchor="middle"
-        className="fill-ink font-sans text-[12px]"
+        className={`fill-ink font-sans ${large ? "text-[14px]" : "text-[12px]"}`}
       >
         {b.label}
       </text>
       {b.sub && (
-        <text x={b.x + b.w / 2} y={b.y + b.h / 2 + 11} textAnchor="middle" className="fill-muted font-mono text-[9.5px]">
+        <text x={b.x + b.w / 2} y={b.y + b.h / 2 + (large ? 14 : 11)} textAnchor="middle" className={`fill-muted font-mono ${large ? "text-[11.5px]" : "text-[10px]"}`}>
           {b.sub}
         </text>
       )}
@@ -35,7 +35,7 @@ function Node({ b, strong }: { b: Box; strong?: boolean }) {
   );
 }
 
-function Model({ b, open }: { b: Box; open?: boolean }) {
+function Model({ b, open, large }: { b: Box; open?: boolean; large?: boolean }) {
   return (
     <g>
       <rect
@@ -49,7 +49,7 @@ function Model({ b, open }: { b: Box; open?: boolean }) {
       <text
         x={b.x + 10}
         y={b.y + b.h / 2 + 3.5}
-        className={`font-mono text-[10px] ${open ? "fill-faint" : "fill-ink-2"}`}
+        className={`font-mono ${large ? "text-[11.5px]" : "text-[10px]"} ${open ? "fill-faint" : "fill-ink-2"}`}
       >
         {b.label}
       </text>
@@ -74,40 +74,42 @@ function Breaker({ x, y, open }: { x: number; y: number; open?: boolean }) {
 export function RequestPath({ models }: { models: string[] }) {
   const [m1 = "model-a", m2 = "model-b", m3 = "model-c"] = models;
 
-  // ---- Wide layout (sm and up) ----
-  const H = { client: { x: 0, y: 78, w: 64, h: 40, label: "client", sub: "any SDK" } } as Record<string, Box>;
-  H.auth = { x: 84, y: 78, w: 78, h: 40, label: "auth", sub: "key to client" };
-  H.router = { x: 182, y: 78, w: 84, h: 40, label: "router", sub: "named or auto" };
-  H.cache = { x: 286, y: 78, w: 76, h: 40, label: "cache", sub: "exact match" };
-  H.exec = { x: 382, y: 78, w: 100, h: 40, label: "executor", sub: "retry, failover" };
-  H.ledger = { x: 382, y: 170, w: 100, h: 40, label: "cost ledger", sub: "client + feature" };
-  const mx = 556;
+  // ---- Wide layout (sm and up). Captions keep at least 10 px to the box edge. ----
+  const H = { client: { x: 0, y: 78, w: 62, h: 40, label: "client", sub: "any SDK" } } as Record<string, Box>;
+  H.auth = { x: 80, y: 78, w: 82, h: 40, label: "auth", sub: "app's key" };
+  H.router = { x: 180, y: 78, w: 98, h: 40, label: "router", sub: "named or auto" };
+  H.cache = { x: 296, y: 78, w: 88, h: 40, label: "cache", sub: "exact match" };
+  H.exec = { x: 402, y: 78, w: 104, h: 40, label: "executor", sub: "retry, backup" };
+  H.ledger = { x: 395, y: 170, w: 118, h: 40, label: "cost ledger", sub: "client + feature" };
+  const mx = 568;
   const ms: Box[] = [
-    { x: mx, y: 32, w: 204, h: 30, label: m1 },
-    { x: mx, y: 83, w: 204, h: 30, label: m2 },
-    { x: mx, y: 134, w: 204, h: 30, label: m3 },
+    { x: mx, y: 32, w: 192, h: 30, label: m1 },
+    { x: mx, y: 83, w: 192, h: 30, label: m2 },
+    { x: mx, y: 134, w: 192, h: 30, label: m3 },
   ];
   const cy = 98;
-  const fan = (yc: number) => `M482 ${cy} H496 C520 ${cy} 516 ${yc} 540 ${yc} H${mx}`;
+  const chain = `M62 ${cy} H80 M162 ${cy} H180 M278 ${cy} H296 M384 ${cy} H402`;
+  const fan = (yc: number) => `M506 ${cy} H514 C534 ${cy} 530 ${yc} 552 ${yc} H${mx}`;
 
-  // ---- Narrow layout (phones) ----
+  // ---- Narrow layout (phones): drawn at about 1:1, so the type is set larger ----
   const cx = 16;
   const bw = 168;
   const V: Box[] = [
-    { x: cx, y: 0, w: bw, h: 38, label: "client", sub: "any OpenAI SDK" },
-    { x: cx, y: 62, w: bw, h: 38, label: "auth", sub: "key to client" },
-    { x: cx, y: 124, w: bw, h: 38, label: "router", sub: "named or auto" },
-    { x: cx, y: 186, w: bw, h: 38, label: "cache", sub: "exact match" },
-    { x: cx, y: 248, w: bw, h: 38, label: "executor", sub: "retry, failover" },
+    { x: cx, y: 0, w: bw, h: 46, label: "client", sub: "any OpenAI SDK" },
+    { x: cx, y: 68, w: bw, h: 46, label: "auth", sub: "app's key" },
+    { x: cx, y: 136, w: bw, h: 46, label: "router", sub: "named or auto" },
+    { x: cx, y: 204, w: bw, h: 46, label: "cache", sub: "exact match" },
+    { x: cx, y: 272, w: bw, h: 46, label: "executor", sub: "retry, backup" },
   ];
   const vm: Box[] = [
-    { x: 92, y: 314, w: 248, h: 30, label: m1 },
-    { x: 92, y: 356, w: 248, h: 30, label: m2 },
-    { x: 92, y: 398, w: 248, h: 30, label: m3 },
+    { x: 92, y: 344, w: 248, h: 34, label: m1 },
+    { x: 92, y: 390, w: 248, h: 34, label: m2 },
+    { x: 92, y: 436, w: 248, h: 34, label: m3 },
   ];
-  const ledgerV: Box = { x: 196, y: 248, w: 144, h: 38, label: "cost ledger", sub: "client + feature" };
+  const ledgerV: Box = { x: 200, y: 272, w: 140, h: 46, label: "cost ledger", sub: "client + feature" };
   const vx = cx + bw / 2;
-  const vfan = (yc: number) => `M${vx} 286 V${yc - 12} Q${vx} ${yc} ${vx + 12} ${yc} H92`;
+  const vchain = `M${vx} 46 V68 M${vx} 114 V136 M${vx} 182 V204 M${vx} 250 V272`;
+  const vfan = (yc: number) => `M${vx} 318 V${yc - 12} Q${vx} ${yc} ${vx + 12} ${yc} H92`;
 
   return (
     <figure className="m-0">
@@ -125,28 +127,28 @@ export function RequestPath({ models }: { models: string[] }) {
           cost ledger per client and feature.
         </desc>
         {/* cache hit returns straight to the client */}
-        <path d={`M324 78 V58 Q324 20 282 20 H74 Q32 20 32 58 V78`} className={wire} strokeDasharray="2 4" />
-        <rect x={140} y={12} width={78} height={16} className="fill-page" />
-        <text x={179} y={24} textAnchor="middle" className="fill-muted font-mono text-[10px]">
+        <path d={`M340 78 V58 Q340 20 298 20 H73 Q31 20 31 58 V78`} className={wire} strokeDasharray="2 4" />
+        <rect x={146} y={12} width={78} height={16} className="fill-page" />
+        <text x={185} y={24} textAnchor="middle" className="fill-muted font-mono text-[10px]">
           hit, $0
         </text>
         {/* main chain */}
-        <path d={`M64 ${cy} H84 M162 ${cy} H182 M266 ${cy} H286 M362 ${cy} H382`} className={wire} />
-        <path d={`M64 ${cy} H84 M162 ${cy} H182 M266 ${cy} H286 M362 ${cy} H382`} className={live} strokeWidth={1.6} />
+        <path d={chain} className={wire} />
+        <path d={chain} className={live} strokeWidth={1.6} />
         {/* fan out to targets */}
         <path d={fan(47)} className={wire} strokeDasharray="3 3" />
         <path d={fan(98)} className={wire} />
         <path d={fan(98)} className={live} strokeWidth={1.6} />
         <path d={fan(149)} className={wire} />
-        <Breaker x={546} y={47} open />
-        <Breaker x={546} y={98} />
-        <Breaker x={546} y={149} />
+        <Breaker x={558} y={47} open />
+        <Breaker x={558} y={98} />
+        <Breaker x={558} y={149} />
         <text x={mx} y={24} className="fill-faint font-mono text-[9.5px]">
-          upstream models, in fallback order
+          models, in backup order
         </text>
         {/* ledger */}
-        <path d={`M432 118 V170`} className={wire} />
-        <path d={`M432 118 V170`} className={live} strokeWidth={1.6} />
+        <path d={`M454 118 V170`} className={wire} />
+        <path d={`M454 118 V170`} className={live} strokeWidth={1.6} />
         {Object.values(H).map((b) => (
           <Node key={b.label} b={b} strong={b.label === "executor"} />
         ))}
@@ -162,41 +164,41 @@ export function RequestPath({ models }: { models: string[] }) {
         </text>
       </svg>
 
-      <svg viewBox="0 0 344 470" className="block h-auto w-full sm:hidden" role="img" aria-labelledby="rpm-title rpm-desc">
+      <svg viewBox="0 0 344 502" className="block h-auto w-full sm:hidden" role="img" aria-labelledby="rpm-title rpm-desc">
         <title id="rpm-title">The request path through Switchyard</title>
         <desc id="rpm-desc">
           Client, auth, router, exact cache and executor in a column. The executor tries three upstream models in
           order; the first target&apos;s breaker is open, so the second answers. A cache hit returns to the client at zero
           cost, and every request is written to the cost ledger.
         </desc>
-        <path d={`M${cx} 205 H6 V19 H${cx}`} className={wire} strokeDasharray="2 4" />
-        <path d={`M${vx} 38 V62 M${vx} 100 V124 M${vx} 162 V186 M${vx} 224 V248`} className={wire} />
+        <path d={`M${cx} 227 H6 V23 H${cx}`} className={wire} strokeDasharray="2 4" />
+        <path d={vchain} className={wire} />
         <path
-          d={`M${vx} 38 V62 M${vx} 100 V124 M${vx} 162 V186 M${vx} 224 V248`}
+          d={vchain}
           className={live}
           strokeWidth={1.6}
         />
-        <text x={cx + bw + 10} y={209} className="fill-muted font-mono text-[10px]">
+        <text x={cx + bw + 10} y={231} className="fill-muted font-mono text-[11.5px]">
           hit returns, $0
         </text>
-        <path d={vfan(329)} className={wire} strokeDasharray="3 3" />
-        <path d={vfan(371)} className={wire} />
-        <path d={vfan(371)} className={live} strokeWidth={1.6} />
-        <path d={vfan(413)} className={wire} />
-        <path d={`M${cx + bw} 267 H196`} className={wire} />
-        <path d={`M${cx + bw} 267 H196`} className={live} strokeWidth={1.6} />
-        <Breaker x={82} y={329} open />
-        <Breaker x={82} y={371} />
-        <Breaker x={82} y={413} />
+        <path d={vfan(361)} className={wire} strokeDasharray="3 3" />
+        <path d={vfan(407)} className={wire} />
+        <path d={vfan(407)} className={live} strokeWidth={1.6} />
+        <path d={vfan(453)} className={wire} />
+        <path d={`M${cx + bw} 295 H200`} className={wire} />
+        <path d={`M${cx + bw} 295 H200`} className={live} strokeWidth={1.6} />
+        <Breaker x={82} y={361} open />
+        <Breaker x={82} y={407} />
+        <Breaker x={82} y={453} />
         {V.map((b) => (
-          <Node key={b.label} b={b} strong={b.label === "executor"} />
+          <Node key={b.label} b={b} strong={b.label === "executor"} large />
         ))}
-        <Node b={ledgerV} />
+        <Node b={ledgerV} large />
         {vm.map((b, i) => (
-          <Model key={b.label} b={b} open={i === 0} />
+          <Model key={b.label} b={b} open={i === 0} large />
         ))}
-        <text x={92} y={450} className="fill-muted font-mono text-[10px]">
-          open breaker: skipped, no timeout paid
+        <text x={92} y={492} className="fill-muted font-mono text-[11.5px]">
+          open breaker: skipped, no wait
         </text>
       </svg>
     </figure>

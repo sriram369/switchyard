@@ -135,6 +135,14 @@ function real(): Replay | null {
   };
 }
 
+/** How many questions in the frozen-model test waited out the one-second timeout before the backup answered. */
+export function outageWaits(): number {
+  const [from, to] = [10, 25]; // seconds; the outage window of the chaos suite
+  return gzLines<Sample>("bench/results/raw/chaos-hang-breaker/samples.jsonl.gz").filter(
+    (s) => s.start_s >= from && s.start_s < to && s.latency_ms >= 1000,
+  ).length;
+}
+
 export function replays(): Replay[] {
   return [outage(), repeat(), real()].filter((r): r is Replay => r !== null);
 }

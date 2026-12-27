@@ -111,9 +111,6 @@ function Footer() {
           </div>
         ))}
       </div>
-      <p className="mt-10 border-t border-line pt-5 text-[12px] text-faint">
-        ClaimBench, a sibling project, tests whether AI agents really did what they say they did.
-      </p>
     </footer>
   );
 }

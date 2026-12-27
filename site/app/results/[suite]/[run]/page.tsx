@@ -500,7 +500,7 @@ function CacheBody() {
       <div className="mt-10 flex flex-col gap-10">
         <BarChart
           group={{
-            title: "Spend for the whole workload",
+            title: "Simulated spend for the whole workload",
             bars: [
               { label: "without cache", value: c.cost_without_cache_usd, display: usd(c.cost_without_cache_usd), series: "base", href: "#table" },
               { label: "with cache", value: c.cost_with_cache_usd, display: usd(c.cost_with_cache_usd), series: "subject", href: "#table" },

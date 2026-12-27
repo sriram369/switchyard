@@ -1,24 +1,16 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { Check, Copy } from "@phosphor-icons/react/dist/ssr";
 
 /*
  * "For your agent": one prompt a visitor pastes into Claude Code, Cursor or Codex. The wording is
  * the same for every agent, so there is one prompt and no per-agent tabs.
- * The site origin comes from NEXT_PUBLIC_SITE_URL, else the page's own origin.
+ * It always prints the public address, so it is right in the server's HTML and in a local build too.
  */
 
-const ENV_SITE = (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/+$/, "");
-const noopSubscribe = () => () => {};
-
-export function AgentPrompt({ className }: { className?: string }) {
-  const origin = useSyncExternalStore(
-    noopSubscribe,
-    () => ENV_SITE || window.location.origin,
-    () => ENV_SITE,
-  );
-  const prompt = `Set up Switchyard in this project: read ${origin}/agents.md and follow it step by step.`;
+export function AgentPrompt({ site, className }: { site: string; className?: string }) {
+  const prompt = `Set up Switchyard in this project: read ${site}/agents.md and follow it step by step.`;
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
 
   useEffect(() => {

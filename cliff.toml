@@ -21,6 +21,8 @@ body = """
 trim = true
 
 [git]
+# Releases only: `v1` is a story name for v0.1.0, not a release.
+tag_pattern = "^v[0-9]+\\.[0-9]+\\.[0-9]+"
 conventional_commits = true
 filter_unconventional = true
 commit_parsers = [

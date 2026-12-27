@@ -40,9 +40,11 @@ an answer. It also reuses answers to repeated questions and records what every a
 |---|---|
 | **1,500 of 1,500** | questions answered while the main model was frozen for 15 seconds |
 | **77%** | lower AI bill in a test where most questions were exact repeats |
-| **0.002 seconds** | extra wait for a typical answer, at most |
+| **about 0.002 seconds** | extra wait for a typical answer, in the default setup (one server, nothing else to install) |
 
-These are lab tests on one laptop with simulated AI models, not real customers.
+During the freeze, 107 of the 1,500 questions reached the frozen model first and waited about
+1 second for the backup. The others took about 0.05 seconds. These are lab tests on one laptop
+with simulated AI models, not real customers.
 [Every number, its raw data and the command that reproduces it](#benchmarks).
 
 <p align="center">
@@ -228,7 +230,8 @@ run. Source: [`overhead.json`](bench/results/overhead.json).
 
 **The bug this benchmark found.** At 128 concurrent requests the first version did **284 req/s
 with a 2.8 s p99** because of httpx's connection pool. With aiohttp: **2,429 req/s with a 63 ms
-p99**, against 2,424 req/s for the upstream alone
+p99**, against 2,424 req/s for the upstream alone. These are separate 25-second runs with another
+load tool, so they differ slightly from the table above
 ([ADR 0003](docs/adr/0003-aiohttp-for-upstream-calls.md), raw runs in
 [`bench/results/adr-0003`](bench/results/adr-0003/)).
 
@@ -249,11 +252,11 @@ both go upstream; there is no request coalescing yet. Source:
 100 requests/s for 40 s; the primary fails at t = 10 s and recovers at t = 25 s. Upstream timeout
 1 s, 2 attempts per model, breaker opens after 5 failures for 5 s.
 
-| Outage | Breaker | Client errors | p50 during outage | p99 during outage |
-|---|---|---|---|---|
-| Primary hangs (accepts, never answers) | on | 0 of 1,500 | 54.5 ms | 1,058 ms |
-| Primary hangs | off | 0 of 1,500 | **1,055 ms** | 1,080 ms |
-| Primary process killed | on | 0 of 1,500 | 54.3 ms | 61.5 ms |
+| Outage | Breaker | Client errors | p50 during outage | p95 during outage | p99 during outage |
+|---|---|---|---|---|---|
+| Primary hangs (accepts, never answers) | on | 0 of 1,500 | 54.5 ms | 1,055 ms | 1,058 ms |
+| Primary hangs | off | 0 of 1,500 | **1,055 ms** | 1,061 ms | 1,080 ms |
+| Primary process killed | on | 0 of 1,500 | 54.3 ms | 56.8 ms | 61.5 ms |
 
 A hung upstream is the worst case: without the breaker, every request waits out a timeout before
 failing over (a timeout is never retried on the same model). With it, only the requests that trip the breaker, and one probe every 5 s,
@@ -309,11 +312,30 @@ tests start the real gateway and kill an upstream process. CI runs lint, types, 
 coverage, the site build and the benchmark gates on every push. The
 [changelog](CHANGELOG.md) is generated from conventional commits.
 
+## From v1 to v2
+
+v1 is release 0.1.0 (2026-12-10). v2 is the work happening now, planned as release 2.0.0.
+
+| v1 | v2 |
+|---|---|
+| <img src="https://raw.githubusercontent.com/sriram369/switchyard/main/docs/images/v1/first-screen.png" alt="The v1 website: a headline, a paragraph of technical terms and a block of shell commands" /> | <img src="https://raw.githubusercontent.com/sriram369/switchyard/main/docs/images/v2/first-screen.png" alt="The v2 website: a picture of one question answered by a backup model, above three measured results" /> |
+
+| | v1 | v2 so far |
+|---|---|---|
+| **First screen** | Opened with shell commands and technical terms | Opens with the problem, one picture and three results |
+| **Trying it** | A live demo that spent the author's key | Recorded requests on the site, and your own key on your computer |
+| **Cheap or expensive model** | `auto` was as good as the expensive model on 56 of 58 prompts. Always using the cheap one: 55, at a third of the cost | Same rule, now described as weak |
+| **Streaming** (answers sent piece by piece) | No | Not yet |
+| **Different from other gateways** | No: backup models and saved answers already existed elsewhere | Not yet |
+
+The benchmark and eval numbers in this README are v1 numbers and stay as they are.
+[The full story](docs/v1-to-v2.md) has the evidence and shows where the old demo's code is kept.
+
 ## Status
 
-v0.1. Working and measured: everything above except the `auto` rule, which is measured and weak. Not yet: streaming (rejected with a clear 400),
-request coalescing, a learned router
-([DESIGN.md section 8](DESIGN.md#8-future-work)).
+The latest release is 0.1.0 (v1). Everything above works and is measured, but the `auto` rule is
+weak. Still missing: streaming (rejected with a clear 400), one shared call for identical questions
+that arrive together, and a better router ([DESIGN.md section 8](DESIGN.md#8-future-work)).
 
 ## Contributing
 

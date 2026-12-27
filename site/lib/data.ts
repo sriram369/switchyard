@@ -8,6 +8,8 @@ import path from "node:path";
  * Nothing here is a hand-typed result. A missing file becomes a "pending" state in the UI.
  */
 
+/** The public address, printed in prompts and metadata. Never the address the page is opened from. */
+export const SITE = (process.env.NEXT_PUBLIC_SITE_URL || "https://switchyard-llm.vercel.app").replace(/\/+$/, "");
 export const REPO = path.resolve(process.cwd(), "..");
 export const GITHUB = "https://github.com/sriram369/switchyard";
 export const CLAIMBENCH = "https://github.com/sriram369/claimbench";

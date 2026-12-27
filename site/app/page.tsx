@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowRight, ArrowUpRight, GithubLogo } from "@phosphor-icons/react/dist/ssr";
@@ -15,6 +16,7 @@ import {
   CLAIMBENCH,
   CLAIMBENCH_SITE,
   GITHUB,
+  SITE,
   blob,
   cache,
   chaos,
@@ -27,10 +29,9 @@ import {
   routerWeights,
   runHref,
   tree,
-  variantSlug,
 } from "@/lib/data";
 import { benchTabs, methodology } from "@/lib/bench-build";
-import { replays } from "@/lib/replays";
+import { outageWaits, replays } from "@/lib/replays";
 import { date, int, ms, pct, rps } from "@/lib/format";
 import { prettyModel } from "@/lib/models";
 
@@ -80,6 +81,8 @@ export default function Home() {
   const tabs = benchTabs();
   const method = methodology();
   const eng = engineering();
+  const inMemory = addedMs("gateway (memory state)");
+  const shared = addedMs("gateway (Redis + Postgres state)");
 
   return (
     <Frame>
@@ -125,7 +128,7 @@ export default function Home() {
           Run it yourself
         </SectionTitle>
         <Quickstart className="mt-10" />
-        <AgentPrompt className="mt-3" />
+        <AgentPrompt site={SITE} className="mt-3" />
       </Section>
 
       {/* Under the hood */}
@@ -189,6 +192,12 @@ export default function Home() {
         <div className="mt-10">
           <Benchmarks tabs={tabs} />
         </div>
+        {inMemory != null && shared != null && (
+          <p className="mt-5 text-[14.5px] leading-6 text-ink-2">
+            At the median, the gateway adds up to {inMemory.toFixed(1)} ms with the default in-memory storage and up to{" "}
+            {shared.toFixed(1)} ms with Redis and Postgres, which several gateways can share.
+          </p>
+        )}
         {method && (
           <p className="mt-5 text-[12.5px] leading-5 text-muted">
             Measured on an {method.machine} ({method.cpus} CPUs), Python {method.python}:{" "}
@@ -219,6 +228,17 @@ export default function Home() {
           </p>
         )}
         <PoolStory />
+      </Section>
+
+      {/* From v1 to v2 */}
+      <Section id="story">
+        <SectionTitle
+          id="story-title"
+          lead="v1 is release 0.1.0, from December 10, 2026. v2 is the work happening now, planned as release 2.0.0."
+        >
+          From v1 to v2
+        </SectionTitle>
+        <VersionStory />
       </Section>
 
       {/* Engineering */}
@@ -306,19 +326,23 @@ const STEPS = [
   },
 ];
 
+/** The most the gateway added to the median answer at any tested load, for one kind of storage. */
+function addedMs(variant: string): number | null {
+  const rows = overhead?.rows.filter((r) => r.variant === variant) ?? [];
+  if (!rows.length) return null;
+  return Math.max(
+    ...rows.map((r) => {
+      const direct = overhead?.rows.find((d) => d.variant === "direct" && d.concurrency === r.concurrency);
+      return (r.p50_ms ?? 0) - (direct?.p50_ms ?? 0);
+    }),
+  );
+}
+
 /** The first screen: problem, what this is, results. Plain words only; every number is read from a result file. */
 function Hero() {
   const hang = chaos?.runs.find((r) => r.shape === "hang" && r.breaker);
-  const added = overhead
-    ? Math.max(
-        ...overhead.rows
-          .filter((r) => r.variant === "gateway (memory state)")
-          .map((r) => {
-            const direct = overhead?.rows.find((d) => d.variant === "direct" && d.concurrency === r.concurrency);
-            return (r.p50_ms ?? 0) - (direct?.p50_ms ?? 0);
-          }),
-      )
-    : null;
+  const waited = outageWaits();
+  const added = addedMs("gateway (memory state)");
   const results = [
     {
       value: hang ? `${int(hang.phases.outage.ok)} of ${int(hang.phases.outage.requests)}` : "pending",
@@ -331,8 +355,8 @@ function Hero() {
       href: runHref("cache", "zipf"),
     },
     {
-      value: added != null ? `${(added / 1000).toFixed(3)} s` : "pending",
-      text: "extra wait for a typical answer, at most",
+      value: added != null ? `about ${(added / 1000).toFixed(3)} s` : "pending",
+      text: "extra wait for a typical answer, in the default setup",
       href: runHref("overhead", "memory-state"),
     },
   ];
@@ -368,6 +392,12 @@ function Hero() {
         ))}
       </ul>
       <p className="mt-2.5 text-[12.5px] leading-5 text-muted">
+        {waited && hang && (
+          <>
+            During the freeze, {int(waited)} of the {int(hang.phases.outage.requests)} questions reached the frozen model
+            first and waited about 1 second for the backup.{" "}
+          </>
+        )}
         Measured on one laptop with simulated AI models, not real customers.
       </p>
       <div className="mt-6 flex flex-wrap gap-3">
@@ -397,9 +427,87 @@ function Part({ title, lead, rest, children }: { title: string; lead: string; re
   );
 }
 
-/** What the router eval found, stated as counts so a weak result reads as one. */
-function routerVerdict(): string {
-  const summary = routerEval?.summary as
+const FIRST_SCREENS = [
+  {
+    version: "v1",
+    note: "Opened with shell commands",
+    alt: "The v1 website: a headline, a paragraph of technical terms and a block of shell commands",
+  },
+  {
+    version: "v2",
+    note: "Opens with the problem",
+    alt: "The v2 website: a picture of one question answered by a backup model, above three measured results",
+  },
+];
+
+/** Before and after. A row says "Not yet" until the change works and is measured. */
+function VersionStory() {
+  const router = routerSummary();
+  const matched = (p: { quality: number }) => Math.round(p.quality * (router?.scored ?? 0));
+  const rows = [
+    {
+      topic: "Trying it",
+      v1: "A live demo that spent the author's key.",
+      v2: "Recorded requests here, and your own key on your computer.",
+    },
+    {
+      topic: "Cheap or expensive model",
+      v1: router
+        ? `The automatic choice was as good as the expensive model on ${matched(router.policies.auto)} of ${router.scored} prompts. Always using the cheap one: ${matched(router.policies.always_fast)}, at ${pct(router.policies.always_fast.cost_usd / router.policies.auto.cost_usd, 0)} of the cost.`
+        : "An automatic choice that was not measured.",
+      v2: "The same rule, now described as weak.",
+    },
+    { topic: "Answers sent piece by piece", v1: "No.", v2: "Not yet." },
+    {
+      topic: "Different from other gateways",
+      v1: "No. Backup models and saved answers already existed elsewhere.",
+      v2: "Not yet.",
+    },
+  ];
+  return (
+    <>
+      <div className="mt-10 grid gap-6 sm:grid-cols-2 sm:gap-4">
+        {FIRST_SCREENS.map((s) => (
+          <figure key={s.version}>
+            <Image
+              src={`/story/${s.version}.png`}
+              alt={s.alt}
+              width={860}
+              height={800}
+              sizes="(min-width: 640px) 420px, 100vw"
+              className="h-auto w-full border border-line"
+            />
+            <figcaption className="mt-2.5 text-[13.5px] leading-5 text-muted">
+              <span className="font-medium text-ink">{s.version}</span> {s.note}
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+      <dl className="mt-10 divide-y divide-line border-y border-line">
+        {rows.map((r) => (
+          <div key={r.topic} className="grid gap-x-4 gap-y-2 py-5 sm:grid-cols-[180px_1fr_1fr]">
+            <dt className="text-[14.5px] font-medium leading-6 text-ink">{r.topic}</dt>
+            <dd className="text-[14.5px] leading-6 text-muted">
+              <span className="mr-2 font-mono text-[12px]">v1</span>
+              {r.v1}
+            </dd>
+            <dd className="text-[14.5px] leading-6 text-ink">
+              <span className="mr-2 font-mono text-[12px] text-accent-ink">v2</span>
+              {r.v2}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-5 flex flex-wrap gap-x-5 gap-y-2">
+        <ExtLink href={blob("docs/v1-to-v2.md")}>The full story</ExtLink>
+        <ExtLink href={`${GITHUB}/tree/v0.1.0`}>The v1 code</ExtLink>
+      </p>
+    </>
+  );
+}
+
+function routerSummary() {
+  return routerEval?.summary as
     | {
         scored: number;
         needs_smart: number;
@@ -407,49 +515,39 @@ function routerVerdict(): string {
         policies: Record<"always_fast" | "auto", { quality: number; cost_usd: number }>;
       }
     | undefined;
+}
+
+/** What the router eval found, stated as counts so a weak result reads as one. */
+function routerVerdict(): string {
+  const summary = routerSummary();
   if (!summary) return "The score and its reasons come back in a response header.";
   const { tp, fp } = summary.router.confusion;
   const { always_fast: cheap, auto } = summary.policies;
   return `The rule is weak: of the ${tp + fp} times it paid for the expensive model, only ${tp} needed it. On ${summary.scored} test prompts, always using the cheap model matched the expensive one ${pct(cheap.quality, 0)} of the time, against ${pct(auto.quality, 0)} for the rule, at ${pct(cheap.cost_usd / auto.cost_usd, 0)} of the rule's cost.`;
 }
 
-/** The bug the overhead benchmark found, with its before and after numbers. */
+/** The bug the overhead benchmark found: the before and after runs saved with ADR 0003. */
 function PoolStory() {
-  const at = (v: string, c: number) => overhead?.rows.find((r) => r.variant === v && r.concurrency === c);
-  const top = overhead ? Math.max(...overhead.rows.map((r) => r.concurrency)) : 128;
-  const direct = at("direct", top);
-  const gwVariant = overhead?.rows.find((r) => r.variant !== "direct")?.variant ?? "gateway (memory state)";
-  const gw = at(gwVariant, top);
-  const href = runHref("overhead", variantSlug(gwVariant));
-  // The httpx numbers predate the current results file; they are recorded in ADR 0003.
   const adr = "docs/adr/0003-aiohttp-for-upstream-calls.md";
-  const before = { rps: 284, p99Ms: 2800 };
-  const afterReady = Boolean(gw && gw.throughput_rps > before.rps * 2);
-
+  // Recorded in ADR 0003 and its README, next to the raw output of both runs.
+  const before = { rps: 284, p99Ms: 2848 };
+  const after = { rps: 2429, p99Ms: 63 };
+  const upstreamRps = 2424;
   return (
       <div className="mt-10 border border-line bg-surface p-5 sm:p-7">
         <h3 className="text-[17px] font-medium tracking-[-0.02em] text-ink">
-            {afterReady && gw
-              ? `The bug this found: a connection pool that cost ${pct(1 - before.rps / gw.throughput_rps, 0)} of throughput`
-              : "The bug this found: a connection pool that capped throughput"}
-          </h3>
+          The bug this found: a connection pool that cost {pct(1 - before.rps / after.rps, 0)} of throughput
+        </h3>
         <p className="mt-2 max-w-[64ch] text-[14.5px] leading-6 text-ink-2">
-          At 128 concurrent requests the first version did {int(before.rps)} req/s with a {ms(before.p99Ms)} p99. The
-          bottleneck was httpx&apos;s connection pool, not the gateway&apos;s own work.{" "}
-          {afterReady && gw && direct ? (
-            <>
-              After moving upstream calls to aiohttp it does {rps(gw.throughput_rps)} with a {ms(gw.p99_ms)} p99, against
-              an upstream that does {rps(direct.throughput_rps)} when called directly.
-            </>
-          ) : (
-            <span className="text-muted">The after numbers appear here once the overhead benchmark is re-run on the aiohttp client.</span>
-          )}
+          At 128 concurrent requests the first version was slow because of httpx&apos;s connection pool, not the
+          gateway&apos;s own work. Moving upstream calls to aiohttp fixed it.{" "}
+          <span className="text-muted">These are separate 25-second runs with another load tool, so they differ slightly from the chart above.</span>
         </p>
         <dl className="mt-6 grid grid-cols-1 gap-px border border-line bg-line sm:grid-cols-3">
           {[
-            { k: "httpx, before", v: `${int(before.rps)} req/s`, s: `p99 ${ms(before.p99Ms)}` },
-            { k: "aiohttp, after", v: afterReady && gw ? rps(gw.throughput_rps) : "pending", s: afterReady && gw ? `p99 ${ms(gw.p99_ms)}` : "re-run in progress", accent: true },
-            { k: "upstream, direct", v: direct ? rps(direct.throughput_rps) : "pending", s: direct ? `p99 ${ms(direct.p99_ms)}` : "" },
+            { k: "httpx, before", v: rps(before.rps), s: `p99 ${ms(before.p99Ms)}` },
+            { k: "aiohttp, after", v: rps(after.rps), s: `p99 ${ms(after.p99Ms)}`, accent: true },
+            { k: "upstream, direct", v: rps(upstreamRps), s: "no gateway" },
           ].map((c) => (
             <div key={c.k} className="bg-surface px-4 py-4">
               <dt className="text-[12px] text-muted">{c.k}</dt>
@@ -459,13 +557,8 @@ function PoolStory() {
           ))}
         </dl>
         <p className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
-          {exists(adr) && <ExtLink href={blob(adr)}>ADR 0003: aiohttp for upstream calls</ExtLink>}
-          {overhead && (
-            <Link href={href} className="inline-flex items-center gap-1 text-[14px] text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink">
-              Overhead run details
-              <ArrowRight size={12} className="text-muted" aria-hidden />
-            </Link>
-          )}
+          <ExtLink href={blob(adr)}>ADR 0003: aiohttp for upstream calls</ExtLink>
+          <ExtLink href={tree("bench/results/adr-0003")}>Both raw runs</ExtLink>
         </p>
       </div>
   );

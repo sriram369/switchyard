@@ -105,7 +105,7 @@ function cacheTab(): BenchTab {
     ],
     groups: [
       {
-        title: "Spend for the workload",
+        title: "Simulated spend for the workload",
         note: cache.workload,
         bars: [
           { label: "without cache", value: cache.cost_without_cache_usd, display: usd(cache.cost_without_cache_usd), series: "base", href },

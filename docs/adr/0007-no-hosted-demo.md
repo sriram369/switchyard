@@ -26,7 +26,8 @@ Option 3.
 
 - `/demo/chat`, `/demo/stats`, the `demo` config section, fault injection in the engine and the
   hosted gateway's config are removed. A config that still has a `demo:` section fails validation,
-  because unknown keys are rejected.
+  because unknown keys are rejected. The code is kept in the `v0.1.0` tag
+  ([where to find it](../v1-to-v2.md#where-the-hosted-demo-went)).
 - The site replays requests read at build time from committed result files: a frozen model and a
   repeated question from the benchmarks (simulated models), and one real answer from the router eval
   (Claude Haiku 5.5, provider-billed cost). Each replay shows its date, its commit and whether the

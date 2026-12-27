@@ -165,6 +165,7 @@ export function LedgerCard({ result }: { result: CacheResult | null }) {
       </dl>
       <p className="border-t border-line bg-tray px-4 py-2.5 text-[12px] text-muted sm:px-5">
         From the cache benchmark of {date(result.environment.date)}: {pct(result.saved_fraction)} of spend saved.
+        The models and their costs are simulated.
       </p>
     </Card>
   );

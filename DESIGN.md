@@ -1,6 +1,6 @@
 # Switchyard design
 
-Status: implemented in v0.1. This document records what the gateway does, why each decision was
+Status: implemented in release 0.1.0 (v1). This document records what the gateway does, why each decision was
 made, and what it deliberately does not do.
 
 ## 1. Problem
@@ -32,12 +32,12 @@ Goals:
 - Behavior is explainable per request, in response headers, without reading logs.
 - Runs on a laptop with no dependencies, and on serverless with shared state.
 
-Non-goals for v0.1:
+Non-goals for 0.1.0:
 
 - **Streaming.** Rejected with a clear 400. Streaming changes failover semantics (you can't
   fail over after the first token is sent) and deserves its own design.
 - **Semantic caching.** Returning an answer for a *similar* prompt is a correctness risk that
-  needs an eval of its own. v0.1 caches exact matches only.
+  needs an eval of its own. 0.1.0 caches exact matches only.
 - **Prompt or response logging.** The gateway records tokens and cost, never content.
 
 ## 3. Architecture
