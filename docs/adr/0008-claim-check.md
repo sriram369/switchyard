@@ -348,7 +348,7 @@ Results are always reported by cause.
 
 | Option | For | Against |
 |---|---|---|
-| Ask a model to judge the whole run | Easy to build | [Advani 2026](https://arxiv.org/html/2606.09863) tested 5 judge models with 5 kinds of prompt. None scored above 0.65 on one benchmark, where 0.5 is guessing and 1 is perfect. Judges trusted confident closing words |
+| Ask a model to judge the whole run | Easy to build | [Advani 2026](https://arxiv.org/html/2606.09863) tested 5 judge models with 5 kinds of prompt. None scored above 0.65 on one benchmark, where 0.5 is guessing and 1 is perfect. Judges trusted confident closing words. [ADR 0014](0014-reviewer.md) proposes a different kind of second model |
 | Fixed word rules only | Free, fast, repeatable | Misses other wordings. The authors of [toolreceipt](https://github.com/yohannesjoya/toolreceipt) report that rules alone caught 1 of 18 made-up claims in their unseen test set |
 | **A small model lists claims, code judges** | Handles free wording. The same authors report 15 of 18, with 1 false alarm on 7 trap answers | One extra call for each checked answer. It can miss or misread a claim |
 

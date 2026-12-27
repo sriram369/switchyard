@@ -78,4 +78,5 @@ from the labels.
 Guessing before the answer is hard. Checking after it may be easier: ask the cheap model first, and pay
 for the expensive one only if a check fails ([related research](https://arxiv.org/abs/2605.06350)). The
 [claim check](0008-claim-check.md) is such a check for agents. Whether that saves money has to be
-measured with real models, so there is no claim about it yet.
+measured with real models, so there is no claim about it yet. [ADR 0014](0014-reviewer.md) proposes a better
+check, and what has to be true before anyone builds on it.
