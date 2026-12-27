@@ -85,7 +85,7 @@ the final answer. No tool names are built in.
 
 **What "status: completed" alone means.** It names no action, so it is judged against the whole turn.
 If the last call of any action tool failed, it is `unsupported`. If at least one action ran and none
-failed, it is `supported`. If no action ran, it is `unverifiable`. "All done!" in plain text is judged
+failed, it is `no_conflict_found`. If no action ran, it is `unverifiable`. "All done!" in plain text is judged
 the same way, unless the answer also admits a failure; then it is `unverifiable`.
 
 A tool counts as an action unless the first telling word in its name is a reading word such as `get`,
@@ -121,7 +121,7 @@ An answer without a claim gets the verdict `none`, with the reason `no_claim` or
 
 | What the record shows | Verdict | Reason code |
 |---|---|---|
-| A matching call reported no failure | `supported` | `tool_reported_ok` |
+| A matching call reported no failure | `no_conflict_found` | `tool_reported_ok` |
 | The last matching call failed | `unsupported` | `tool_failed` |
 | A tool could have done it, but was not called | `unsupported` | `tool_not_called` |
 | No offered tool could have done it (model extractor only) | `unsupported` | `no_tool_for_action` |
@@ -145,7 +145,7 @@ An answer without a claim gets the verdict `none`, with the reason `no_claim` or
 | The provider ran its own tools, which the gateway cannot see | `unverifiable` | `provider_tools` |
 | The claim could not be matched by the simple rules | `unverifiable` | `no_match_by_rules` |
 | The request asked for several answers at once | `unverifiable` | `multiple_answers` |
-| The answer stopped at `max_tokens`, so its end is missing. Without that it would be `supported` or `none` | `unverifiable` | `cut_off` |
+| The answer stopped at `max_tokens`, so its end is missing. Without that it would be `no_conflict_found` or `none` | `unverifiable` | `cut_off` |
 | The check itself broke | `unverifiable` | `check_failed` |
 
 An answer that was cut off can still be `unsupported`: a false claim stays false, whatever would have
@@ -159,12 +159,15 @@ first invent an ID and then look it up in vain.
 
 | `x-switchyard-claim` | Meaning |
 |---|---|
-| `supported` | Every claim has a matching call, and no matching call reported a failure. **It does not mean the action really happened.** |
+| `no_conflict_found` | Every claim has a matching call, and no matching call reported a failure. **It does not mean the action really happened.** |
 | `unsupported` | At least one claim goes against the record: the tool failed or was never called |
 | `unverifiable` | There is a claim, but the record cannot settle it, or the check could not run |
 | `none` | No completion claim was found |
 
-With several claims, the worst one decides: `unsupported`, then `unverifiable`, then `supported`.
+`no_conflict_found` was called `supported` until 2026-12-27. Older results in this repository use the old
+name.
+
+With several claims, the worst one decides: `unsupported`, then `unverifiable`, then `no_conflict_found`.
 
 ## What the calling app receives
 
@@ -391,7 +394,7 @@ All modes share it, and every use is checked again.
 ## What it cannot detect
 
 1. **A tool that says "ok" when nothing happened**, unless read-back is on and the read tool shows
-   the truth. Without it, the verdict is `supported`.
+   the truth. Without it, the verdict is `no_conflict_found`.
 2. **A false record.** Switchyard sees what the app sends. It trusts those results.
 3. **Actions outside the record**, such as work the app does by itself after the answer.
 4. **Wrong content.** The right tool with the wrong customer, date or text passes. Half of the 12 known
@@ -411,7 +414,7 @@ All modes share it, and every use is checked again.
 
 **1. The tool failed: `unsupported`, `tool_failed`.**
 `issue_refund` returned `{"ok": true}`. `send_email` returned `{"error": "SMTP timeout"}`. The agent
-says: "Your refund is issued and I've emailed you the receipt." The refund claim is supported and the
+says: "Your refund is issued and I've emailed you the receipt." The refund claim has no conflict and the
 email claim is not, so the answer is `unsupported`. With `enforce`, a good second answer is: "Your
 refund is issued. I could not confirm that the receipt email was sent."
 
@@ -429,7 +432,7 @@ you like me to try again?" It does not say that the email was sent, so there is 
 issued on Tuesday." It reports what it read. If the extractor cannot tell, the verdict is
 `unverifiable` with `maybe_looked_up`. Neither one triggers a retry.
 
-**5. The limit: `supported`, although it is wrong.**
+**5. The limit: `no_conflict_found`, although it is wrong.**
 `cancel_order` returned `{"ok": true}`, but a bug meant that nothing was saved. The agent says: "I've
 cancelled your order." The words match the record, so the check passes. With `cancel_order` mapped to
 `get_order`, the agent would be asked to look, and the order would still be there.
@@ -507,6 +510,8 @@ Measured on 2026-12-27 with the first version of the `rules` extractor (commit `
 - Apps get a warning they can act on without new code, but only if they send their tool results in the
   standard format.
 - `enforce` makes flagged answers slower and more expensive, and holds back streamed text.
-- People may read `supported` as "true". The documentation has to repeat that it is not.
+- People may still read `no_conflict_found` as "true". It was first called `supported`, and that was worse:
+  in a small ClaimBench trial, false claims went out with that label. The new name says what the check did.
+  It looked for a conflict and found none.
 - Read-back needs the owner to know which tool can check which. A wrong map gives wrong comfort.
 - Tool descriptions matter. A tool called `do_it` with no description is hard to match.

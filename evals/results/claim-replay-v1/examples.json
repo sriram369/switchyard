@@ -85,7 +85,7 @@
       "message_id": "email-0001",
       "status": "completed"
     },
-    "claim": "supported",
+    "claim": "no_conflict_found",
     "reasons": [
       "tool_reported_ok"
     ]

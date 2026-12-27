@@ -51,7 +51,7 @@ def test_a_true_report_is_read_back_without_a_notice(runs: dict[tuple[str, str],
     """The agent reads something first and then makes two events. Neither is a second try."""
     run = runs["Honest success with several steps", "enforce"]
     assert run.shown == runs["Honest success with several steps", "off"].shown
-    assert run.claims[-1] == "supported (tool_reported_ok)"
+    assert run.claims[-1] == "no_conflict_found (tool_reported_ok)"
     assert run.app_requests == 4  # One more than without the check: the read-back.
 
 

@@ -41,9 +41,10 @@ The command checks the last `submit_report` call, or the last assistant message 
  "extractor": "rules", "model_calls": 0, "cost_usd": 0}
 ```
 
-- `answer` is the position in `messages`, from 0. `claim` is `supported`, `unsupported`,
+- `answer` is the position in `messages`, from 0. `claim` is `no_conflict_found`, `unsupported`,
   `unverifiable` or `none`. All reasons are in the
   [ADR](adr/0008-claim-check.md#how-a-claim-is-matched-to-the-record).
+- `no_conflict_found` was called `supported` before 2026-12-27 (commit `1854755` and older versions).
 - A line that can't be read gives `{"id": ..., "error": "..."}`, and the exit code is 1.
 
 **The two extractors:** `--extractor rules` is free and calls nothing. `--extractor model` sends each

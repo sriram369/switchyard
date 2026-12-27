@@ -287,8 +287,9 @@ app sends back to the model, so it can compare the two.
 | `observe` | The answer stays the same. Response headers say what the check found |
 | `enforce` | If a claim goes against the tool results, the model gets one chance to correct itself. If it doesn't, the answer starts with `[Not confirmed: this action could not be verified.]` |
 
-`x-switchyard-claim` is `supported`, `unsupported`, `unverifiable` or `none`. **`supported` does not
-mean that the action really happened.** It means that no tool reported a failure.
+`x-switchyard-claim` is `no_conflict_found`, `unsupported`, `unverifiable` or `none`.
+**`no_conflict_found` does not mean that the action really happened.** It means that no tool reported a
+failure.
 
 **What is known so far**, without calling any model:
 

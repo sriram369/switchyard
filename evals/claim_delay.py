@@ -90,7 +90,7 @@ def over_http(rounds: int = 1500) -> dict[str, Any]:
                 )
                 elapsed = (time.perf_counter() - started) * 1000
                 assert response.status_code == 200
-                assert (response.headers.get("x-switchyard-claim") == "supported") == (
+                assert (response.headers.get("x-switchyard-claim") == "no_conflict_found") == (
                     mode == "observe"
                 )
                 if number >= 100:  # Warm-up.

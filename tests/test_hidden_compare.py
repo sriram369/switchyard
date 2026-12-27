@@ -61,7 +61,7 @@ async def test_a_refusal_of_our_message_never_reaches_the_app(
         assert [compared(r) for r in upstream.requests] == [True, True, False]
         line = stack.log[-1]
         assert line["attempts"] == "up/a=error:400, up/b=error:400, up/a=ok"
-        assert (line["status"], line["claim"]) == (200, "supported")
+        assert (line["status"], line["claim"]) == (200, "no_conflict_found")
         assert (await stack.spent())[0] == 1  # A refused call costs nothing.
 
 
@@ -136,7 +136,7 @@ async def test_an_empty_or_cut_off_answer_to_our_message_is_replaced(useless: An
     gateway.a.script("m1", {**useless, "cost": 0.01}, said(DONE, completion_tokens=9, cost=0.02))
     response = await gateway.post({**LOOKED, "max_tokens": 50})
     assert answer(response)["content"] == DONE
-    assert claim(response) == ("supported", "tool_reported_ok")
+    assert claim(response) == ("no_conflict_found", "tool_reported_ok")
     assert response.headers["x-switchyard-cost-usd"] == "0.03000000"
     assert asked(gateway) == [("m1", True), ("m1", False)]
 

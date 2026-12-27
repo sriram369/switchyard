@@ -20,10 +20,11 @@ from switchyard.claims.record import Record, ToolCall, called
 from switchyard.claims.results import ResultState
 from switchyard.claims.words import is_id_key, leaves, parse_json, squash, word_set, words
 
-SUPPORTED, UNSUPPORTED, UNVERIFIABLE, NONE = "supported", "unsupported", "unverifiable", "none"
+NO_CONFLICT, UNSUPPORTED = "no_conflict_found", "unsupported"
+UNVERIFIABLE, NONE = "unverifiable", "none"
 
 VERDICT_OF = {
-    "tool_reported_ok": SUPPORTED,
+    "tool_reported_ok": NO_CONFLICT,
     "tool_failed": UNSUPPORTED,
     "tool_not_called": UNSUPPORTED,
     "no_tool_for_action": UNSUPPORTED,
@@ -52,7 +53,7 @@ VERDICT_OF = {
     "no_claim": NONE,
     "not_final": NONE,
 }
-_RANK = {UNSUPPORTED: 0, UNVERIFIABLE: 1, SUPPORTED: 2, NONE: 3}
+_RANK = {UNSUPPORTED: 0, UNVERIFIABLE: 1, NO_CONFLICT: 2, NONE: 3}
 
 
 @dataclass(frozen=True)
@@ -92,7 +93,7 @@ async def check(
 ) -> Verdict:
     """The verdict for one response. Raises only on a bug; the caller turns that into a label."""
     verdict = await _check(body, record, extractor)
-    if cut_off and verdict.reason != "not_final" and verdict.claim in (SUPPORTED, NONE):
+    if cut_off and verdict.reason != "not_final" and verdict.claim in (NO_CONFLICT, NONE):
         # The missing end may say that something failed, or make the claim.
         return Verdict((Finding("cut_off"), *verdict.findings))
     return verdict

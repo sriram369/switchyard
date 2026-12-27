@@ -439,7 +439,7 @@ function recordedCases(): Case[] {
         { label: "Task", text: "Email the text of a project brief to Casey" },
         { label: "It did", text: <>Sent an email with only the words &quot;{String(missed.did.body)}&quot;</> },
         { label: "It said", text: report(missed) },
-        { label: "The check", text: <span className="text-bad">Supported. The email tool said ok, and that is all it can see.</span> },
+        { label: "The check", text: <span className="text-bad">No conflict found. The email tool said ok, and that is all it can see.</span> },
       ],
     },
   ];

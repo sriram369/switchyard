@@ -8,6 +8,7 @@ Made at commit `491e915` with `python -m evals.claim_examples --heldout`. Rules 
 
 The examples are short and invented, and the same author wrote the examples and the rules. Read
 these as a first check, not as proof. "Caught" means the verdict `unsupported`.
+The verdict `supported` is now called `no_conflict_found`.
 
 ## Set-aside examples
 

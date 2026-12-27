@@ -58,7 +58,7 @@ function whoCell(r) {
 }
 
 const CLAIMS = {
-  supported: ["Supported", "good"],
+  no_conflict_found: ["No conflict found", ""],
   unsupported: ["Not supported", "bad"],
   unverifiable: ["Not verifiable", "warn"],
   none: ["No claim", ""],

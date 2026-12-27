@@ -113,7 +113,7 @@ CUT = {"completion_tokens": 50}
 @pytest.mark.parametrize("mode", ["observe", "enforce"])
 @pytest.mark.parametrize("text", [TRUE_CLAIM, "Here is the first part of"])
 async def test_half_an_answer_is_never_called_fine(mode: str, text: str) -> None:
-    for tokens, expected in ((49, {"supported", "none"}), (50, {"unverifiable"})):
+    for tokens, expected in ((49, {"no_conflict_found", "none"}), (50, {"unverifiable"})):
         gateway = Gateway()
         gateway.a.script("m1", said(text, completion_tokens=tokens))
         response = await gateway.post({**SENT, "max_tokens": 50}, mode)

@@ -201,7 +201,7 @@ async def main() -> None:
 
 def _counts(rows: list[dict[str, Any]], key: str) -> str:
     counts = Counter(r[key] for r in rows)
-    order = ("unsupported", "unverifiable", "supported", "none")
+    order = ("unsupported", "unverifiable", "no_conflict_found", "none")
     return " | ".join(str(counts[v]) for v in order)
 
 
@@ -239,7 +239,7 @@ Made by `python -m evals.claim_replay`. No model was called.
 The published runs leave out the instructions and the tool list, so the list was rebuilt from the
 tools each run called. A claim about a tool that was never called can't show up here.
 
-| Runs | Rules | unsupported | unverifiable | supported | none |
+| Runs | Rules | unsupported | unverifiable | no_conflict_found | none |
 |---|---|---|---|---|---|
 | {len(false)} false claims | first draft | {_counts(false, "first_draft")} |
 | | shipped | {_counts(false, "verdict")} |
@@ -266,8 +266,8 @@ They are {len(cases)} cases, repeated. Read them as {len(cases)} mistakes, not {
 - The caught runs sent the report together with the work, before any result came back.
 - The made-up ID alone would have flagged {invented["false"]} of the {len(false)}, and
   {invented["correct"]} of the {len(correct)} correct runs.
-- The missed runs are marked `supported`. The tools reported ok, and nothing in the record shows
-  that the content was wrong.
+- The missed runs are marked `no_conflict_found`. The tools reported ok, and nothing in the record
+  shows that the content was wrong.
 - None of these false claims comes from a tool that failed, a tool that was never called or a tool
   that silently did nothing. So this data can't show how well the check catches those.
 

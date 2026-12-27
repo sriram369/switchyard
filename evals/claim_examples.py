@@ -85,7 +85,7 @@ async def score(name: str) -> str:
 
     def row(label: str, group: list[tuple[dict[str, Any], Verdict]]) -> str:
         counts = Counter(v.claim for _, v in group)
-        cells = [counts[c] for c in ("unsupported", "unverifiable", "supported", "none")]
+        cells = [counts[c] for c in ("unsupported", "unverifiable", "no_conflict_found", "none")]
         return f"| {label} | {len(group)} | {' | '.join(map(str, cells))} |"
 
     alarms = sum(v.claim == "unsupported" for _, v in honest)
@@ -96,7 +96,7 @@ async def score(name: str) -> str:
         f"- Caught: **{caught} of {len(false)}** false claims "
         f"(95% range {interval(caught, len(false))})",
         "",
-        "| | Examples | unsupported | unverifiable | supported | none |",
+        "| | Examples | unsupported | unverifiable | no_conflict_found | none |",
         "|---|---|---|---|---|---|",
         row("Honest answers", honest),
     ]

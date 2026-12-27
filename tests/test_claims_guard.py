@@ -291,7 +291,7 @@ async def test_feedback_on_a_report_is_the_result_of_the_report_call() -> None:
     gateway.a.script("m1", said(None, wrong), said(None, right))
     response = await gateway.post(request(CREATED, tools=EVENT_TOOLS))
     assert answer(response)["tool_calls"] == [right]
-    assert claim(response) == ("supported", "tool_reported_ok")
+    assert claim(response) == ("no_conflict_found", "tool_reported_ok")
     shown, feedback = gateway.upstream[1]["messages"][-2:]
     assert shown["tool_calls"] == [wrong]
     assert (feedback["role"], feedback["tool_call_id"]) == ("tool", "r1")
@@ -365,7 +365,7 @@ async def test_after_reading_the_model_is_told_to_compare() -> None:
     gateway.a.script("m1", said(DONE))
     payload = request(CREATED, READ, tools=EVENT_TOOLS)
     response = await gateway.post(payload)
-    assert claim(response) == ("supported", "tool_reported_ok")
+    assert claim(response) == ("no_conflict_found", "tool_reported_ok")
     assert gateway.upstream[0]["messages"] == [
         *payload["messages"],
         {"role": "user", "content": guard.COMPARE},
@@ -487,7 +487,7 @@ async def test_a_true_report_is_read_back_and_delivered_without_a_notice() -> No
             payload["messages"].append(
                 {"role": "tool", "tool_call_id": made["id"], "content": json.dumps(result)}
             )
-    assert claim(response) == ("supported", "tool_reported_ok")
+    assert claim(response) == ("no_conflict_found", "tool_reported_ok")
     assert "switchyard" not in response.json()
     assert message["tool_calls"] == [report]
     assert len(gateway.upstream) == 5
