@@ -173,6 +173,7 @@ an OpenAI library switches over by changing its address (`base_url`), key and mo
 | **Routes** | `fast` and `smart` are ordered lists of models across vendors. `auto` picks between them with a simple rule, which [does not work well yet](#evals). |
 | **Exact cache** | Requests with temperature 0 are answered from cache for $0 in under a millisecond. |
 | **Retry and failover** | Errors are classified: transient ones retry with full-jitter backoff, then move to the next model, all under a deadline. |
+| **Streaming** | Answers can arrive piece by piece. A backup model can take over until the first piece has been sent, never after it ([ADR 0009](docs/adr/0009-streaming.md)). |
 | **Circuit breakers** | Per model and shared across instances, so a dead model is skipped instead of costing a timeout per request. |
 | **Cost ledger** | Every request is charged at the provider-billed price to a client key and a feature. |
 | **Client keys and limits** | Apps hold gateway keys; only the gateway holds provider keys. Each key sees only its own usage and can have a rate limit and a daily budget. |
@@ -268,6 +269,11 @@ The gateway adds 0 to 2.1 ms at p50 with in-memory state and 0.4 to 4.1 ms with 
 and at 128 concurrent requests it keeps 99.6% of the upstream's throughput (97.6% with shared
 state). Zero errors in every
 run. Source: [`overhead.json`](bench/results/overhead.json).
+
+**Streaming:** the first piece arrives 1.7 ms later than without the gateway (median of 200 rounds, one
+request at a time, 2026-12-27). If the first model refuses the connection, the backup's first piece
+arrives another 0.5 ms later. A model that hangs costs the whole timeout instead. Source:
+[`streaming.json`](bench/results/streaming.json), `make bench-streaming`.
 
 **The bug this benchmark found.** At 128 concurrent requests the first version did **284 req/s
 with a 2.8 s p99** because of httpx's connection pool. With aiohttp: **2,429 req/s with a 63 ms
@@ -366,7 +372,7 @@ v1 is release 0.1.0 (2026-12-10). v2 is the work happening now, planned as relea
 | **First screen** | Opened with shell commands and technical terms | Opens with the problem, one picture and three results |
 | **Trying it** | A live demo that spent the author's key | Recorded requests on the site, and your own key on your computer |
 | **Cheap or expensive model** | `auto` was as good as the expensive model on 56 of 58 prompts. Always using the cheap one: 55, at a third of the cost | Same rule, now described as weak |
-| **Streaming** (answers sent piece by piece) | No | Not yet |
+| **Streaming** (answers sent piece by piece) | No | Yes, with a backup model until the first piece. Tested with simulated models only |
 | **Different from other gateways** | No: backup models and saved answers already existed elsewhere | Not yet |
 
 The benchmark and eval numbers in this README are v1 numbers and stay as they are.
@@ -375,8 +381,9 @@ The benchmark and eval numbers in this README are v1 numbers and stay as they ar
 ## Status
 
 The latest release is 0.1.0 (v1). Everything above works and is measured, but the `auto` rule is
-weak. Still missing: streaming (rejected with a clear 400), one shared call for identical questions
-that arrive together, and a better router ([DESIGN.md section 8](DESIGN.md#8-future-work)).
+weak. Streaming is newer than that release and was tested with simulated models only. Still missing:
+one shared call for identical questions that arrive together, and a better router
+([DESIGN.md section 8](DESIGN.md#8-future-work)).
 
 ## Contributing
 

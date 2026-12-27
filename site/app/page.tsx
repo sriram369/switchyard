@@ -461,7 +461,11 @@ function VersionStory() {
         : "An automatic choice that was not measured.",
       v2: "The same rule, now described as weak.",
     },
-    { topic: "Answers sent piece by piece", v1: "No.", v2: "Not yet." },
+    {
+      topic: "Answers sent piece by piece",
+      v1: "No.",
+      v2: "Yes. A backup model can take over until the first words arrive. Tested with simulated models only.",
+    },
     {
       topic: "Different from other gateways",
       v1: "No. Backup models and saved answers already existed elsewhere.",

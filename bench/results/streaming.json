@@ -1,0 +1,33 @@
+{
+  "environment": {
+    "date": "2026-12-27T21:46:58+00:00",
+    "commit": "3f35bad",
+    "machine": "Apple M4",
+    "cpus": 10,
+    "memory_gb": 16,
+    "os": "Darwin 27.0.0",
+    "python": "3.12.12",
+    "note": "gateway, mock upstream and load generator on the same machine",
+    "load_average_at_start": 19.4
+  },
+  "upstream_latency_ms": 50.0,
+  "rounds": 200,
+  "added_to_first_piece_median_ms": 1.68,
+  "rows": {
+    "direct": {
+      "first_piece_median_ms": 51.95,
+      "first_piece_p95_ms": 52.55,
+      "whole_answer_median_ms": 52.87
+    },
+    "gateway": {
+      "first_piece_median_ms": 53.63,
+      "first_piece_p95_ms": 56.8,
+      "whole_answer_median_ms": 54.37
+    },
+    "gateway, first model down": {
+      "first_piece_median_ms": 54.09,
+      "first_piece_p95_ms": 57.67,
+      "whole_answer_median_ms": 54.86
+    }
+  }
+}

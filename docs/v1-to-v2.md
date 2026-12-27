@@ -48,7 +48,7 @@ when one failed, reused answers to exact repeats, recorded the cost of each requ
 | Visitors spent the author's key | The demo is gone. The site replays recorded requests, and users run Switchyard with their own key | [ADR 0007](adr/0007-no-hosted-demo.md) |
 | The router barely helped | The rule is the same. The README and the site now say that it is weak | [Evals](../README.md#evals) |
 | Same features as other gateways | Not solved yet | |
-| No streaming | Not solved yet | |
+| No streaming | Answers can arrive piece by piece, and a backup model can take over until the first piece. Tested with simulated models, not yet with real ones | [ADR 0009](adr/0009-streaming.md), [tests](../tests/test_streaming.py) |
 
 This page gets a new line only when something works and has been measured.
 

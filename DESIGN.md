@@ -34,8 +34,7 @@ Goals:
 
 Non-goals for 0.1.0:
 
-- **Streaming.** Rejected with a clear 400. Streaming changes failover semantics (you can't
-  fail over after the first token is sent) and deserves its own design.
+- **Streaming.** 0.1.0 rejected it with a clear 400. It was added later: section 4.10.
 - **Semantic caching.** Returning an answer for a *similar* prompt is a correctness risk that
   needs an eval of its own. 0.1.0 caches exact matches only.
 - **Prompt or response logging.** The gateway records tokens and cost, never content.
@@ -162,6 +161,20 @@ With the header off, none of this runs. A test compares requests, responses and 
 of the v0.1.0 release, byte for byte. An error inside the check is logged and the answer goes out
 marked `unverifiable`.
 
+### 4.10 Streaming: failover until the first piece
+
+With `stream: true` the executor waits for the first chunk with real content. Until then, retry,
+failover and breakers work as above, and a total failure is an ordinary HTTP error. After it, the
+model is never switched: if the stream breaks, the client gets a chunk with an `error` and no
+`[DONE]` ([ADR 0009](docs/adr/0009-streaming.md)).
+
+| Module | Job |
+|---|---|
+| `providers/sse.py` | Reads a provider's event stream and turns every kind of broken stream into a `ProviderError` |
+| `chunks.py` | Decides what counts as a first piece, puts chunks together into an answer, and the reverse |
+| `answer_stream.py` | One running answer: time limits, the error chunk, the claim check at the end |
+| `engine.py` | Opens the stream, then charges and saves the answer when it ends, also if the client hung up |
+
 ## 5. The serverless problem: state
 
 The first version kept the cache, breakers and ledger in process memory. That is correct for a
@@ -244,7 +257,6 @@ savings per group.
 
 ## 8. Future work
 
-- Streaming with failover before the first token.
 - OpenTelemetry spans per attempt.
 - Semantic cache behind an eval gate.
 - Learned router trained on ClaimBench and production outcomes.

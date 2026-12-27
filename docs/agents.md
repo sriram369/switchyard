@@ -167,8 +167,15 @@ const reply = await client.chat.completions.create(
 ```
 
 Everything else in the request (tools, tool_choice, response_format, temperature, max_tokens)
-passes through unchanged. Streaming (`stream: true`) is not supported yet and returns a 400; if
-the project streams, tell the user instead of changing their code.
+passes through unchanged.
+
+Streaming (`stream: true`) works the same way. Two differences matter to the project's code:
+
+- If a model breaks off in the middle, the stream ends with an `error` chunk (code
+  `stream_interrupted`), and the OpenAI libraries raise `APIError`. The project should handle that, for
+  example by asking again. No other model takes over once the first words were sent.
+- `x-switchyard-cost-usd` is missing from the headers, because the cost isn't known yet. It is in the
+  access log and in `/v1/usage`.
 
 Check: run the project's existing code path (or its tests) and confirm the requests now appear in
 `switchyard.log` as JSON lines with `"kind":"chat","status":200`.
@@ -215,6 +222,9 @@ Send `x-switchyard-verify: observe`. The answer stays the same, and these header
 put `[Not confirmed: this action could not be verified.]` in front of the answer. Two more headers
 appear: `x-switchyard-claim-first` (the verdict before the retry) and `x-switchyard-claim-retries`.
 
+With `stream: true`, `observe` puts the same facts into the last chunk before `[DONE]`, under
+`switchyard`. `enforce` sends nothing until the answer is checked.
+
 If the agent finishes by calling a tool, list that tool in `switchyard.yaml`. To have the agent look
 at its work before it reports, map each write tool to the tools that can read its result:
 
@@ -248,7 +258,7 @@ Tell the user, briefly:
 | `502 all_targets_failed` with `error:401` in attempts | `OPENROUTER_API_KEY` is missing or wrong in the gateway's environment. |
 | `502` with `error:402` | The OpenRouter account is out of credit. |
 | `400 invalid_verify_mode` | `x-switchyard-verify` must be `off`, `observe` or `enforce`. |
-| `400 stream_unsupported` | The client sent `stream: true`. Not supported yet. |
+| A stream ends with `stream_interrupted` | The model stopped in the middle, was silent for longer than the provider's `timeout_s`, or took longer than `resilience.stream_max_s`. Ask again. |
 | Empty reply text with `finish_reason: length` | Claude 5.5 models spend `max_tokens` on reasoning first. Raise `max_tokens`, or send `"reasoning": {"effort": "low"}` in the request. |
 | `address already in use` | Port 8080 is taken: `--port 8081`, and use that port everywhere above. |
 | `invalid config ... extra inputs are not permitted` | A key in `switchyard.yaml` is misspelled. `switchyard check` names it. |
