@@ -209,11 +209,11 @@ async def test_postgres_ledger_survives_a_new_instance(ledger: PostgresLedger) -
 
 
 @needs_redis
-async def test_redis_demo_counters_are_shared_and_expire(redis_client: Any, prefix: str) -> None:
+async def test_redis_counters_are_shared_and_expire(redis_client: Any, prefix: str) -> None:
     from switchyard.limits import RedisCounters
 
-    one = RedisCounters(redis_client, prefix=prefix, namespace="demo")
-    two = RedisCounters(redis_client, prefix=prefix, namespace="demo")  # A second instance.
+    one = RedisCounters(redis_client, prefix=prefix, namespace="limits")
+    two = RedisCounters(redis_client, prefix=prefix, namespace="limits")  # A second instance.
     assert await one.incr("ip:1.1.1.1:1", 1) == 1
     assert await two.incr("ip:1.1.1.1:1", 1) == 2
     assert await one.add("spend:20261209", 0.25, 60) == pytest.approx(0.25)

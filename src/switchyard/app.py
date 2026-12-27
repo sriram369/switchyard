@@ -12,7 +12,6 @@ from dataclasses import asdict
 from typing import Annotated, Any
 
 from fastapi import FastAPI, Header, Query, Request
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
@@ -21,7 +20,6 @@ from switchyard import __version__
 from switchyard.auth import AuthError, KeyRing
 from switchyard.cache import CacheMode
 from switchyard.config import GatewayConfig, load_config
-from switchyard.demo import Demo, DemoRequest, attempts_json, client_ip
 from switchyard.engine import Completion, Engine, GatewayError, RequestContext
 from switchyard.limits import ClientLimiter, Counters, MemoryCounters, RedisCounters
 from switchyard.providers import build_providers
@@ -57,18 +55,12 @@ def create_app(config: GatewayConfig, engine: Engine | None = None) -> FastAPI:
     tracing = configure_tracing()
     redis_client = state.redis if state else None
 
-    def counters(namespace: str) -> Counters:
-        if redis_client is None:
-            return MemoryCounters()
-        return RedisCounters(redis_client, prefix=config.state.key_prefix, namespace=namespace)
-
-    limiter = ClientLimiter(dict(config.auth.client_limits), counters("limits"))
-    shared = redis_client is not None
-    demo = (
-        Demo(config.demo, engine, counters("demo"), state="shared" if shared else "memory")
-        if config.demo.enabled
-        else None
+    counters: Counters = (
+        MemoryCounters()
+        if redis_client is None
+        else RedisCounters(redis_client, prefix=config.state.key_prefix, namespace="limits")
     )
+    limiter = ClientLimiter(dict(config.auth.client_limits), counters)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -79,15 +71,6 @@ def create_app(config: GatewayConfig, engine: Engine | None = None) -> FastAPI:
 
     app = FastAPI(title="Switchyard", version="0.1.0", lifespan=lifespan)
     app.add_middleware(RequestIdMiddleware)
-    if config.demo.enabled and config.demo.allowed_origins:
-        app.add_middleware(
-            CORSMiddleware,
-            allow_origins=list(config.demo.allowed_origins),
-            allow_methods=["GET", "POST"],
-            allow_headers=["content-type"],
-            expose_headers=["x-request-id", "x-switchyard-attempts"],
-            max_age=600,
-        )
     app.state.engine = engine
 
     def authenticate(authorization: str | None) -> str | None:
@@ -102,7 +85,7 @@ def create_app(config: GatewayConfig, engine: Engine | None = None) -> FastAPI:
         error: dict[str, Any] = {"message": exc.message, "type": "switchyard", "code": exc.code}
         if exc.attempts:
             headers["x-switchyard-attempts"] = _attempts_header(exc.attempts)
-            error["attempts"] = attempts_json(exc.attempts)
+            error["attempts"] = [asdict(a) for a in exc.attempts]
         return JSONResponse(status_code=exc.status, content={"error": error}, headers=headers)
 
     @app.get("/healthz")
@@ -112,7 +95,6 @@ def create_app(config: GatewayConfig, engine: Engine | None = None) -> FastAPI:
             "version": __version__,
             "state": state_description,
             "tracing": tracing,
-            "demo": config.demo.enabled,
         }
 
     @app.get("/v1/models")
@@ -179,51 +161,6 @@ def create_app(config: GatewayConfig, engine: Engine | None = None) -> FastAPI:
             "scope": "all" if scope is None else scope,
             "data": {name: asdict(t) for name, t in sorted(totals.items())},
         }
-
-    @app.post("/demo/chat")
-    async def demo_chat(
-        request: Request,
-        x_forwarded_for: Annotated[str | None, Header()] = None,
-    ) -> dict[str, Any]:
-        if demo is None:
-            raise GatewayError(404, "the demo is not enabled here", code="demo_disabled")
-        try:
-            body = DemoRequest.model_validate(await request.json())
-        except (ValueError, ValidationError) as exc:
-            message = _first_error(exc) if isinstance(exc, ValidationError) else "body must be JSON"
-            raise GatewayError(400, message, code="invalid_request") from None
-        peer = request.client.host if request.client else None
-        ip = client_ip(x_forwarded_for, peer, trust_forwarded=config.demo.trust_forwarded_for)
-        started = time.perf_counter()
-        try:
-            result = await demo.chat(body, ip)
-        except GatewayError as exc:
-            log_access(
-                kind="demo",
-                status=exc.status,
-                code=exc.code,
-                attempts=len(exc.attempts),
-                latency_ms=_since(started),
-            )
-            raise
-        log_access(
-            kind="demo",
-            status=200,
-            route=result["route"],
-            target=result["target"],
-            cache=result["cache"],
-            attempts=len(result["attempts"]),
-            cost_usd=result["cost_usd"],
-            latency_ms=result["latency_ms"],
-            simulated_outage=body.simulate_outage,
-        )
-        return result
-
-    @app.get("/demo/stats")
-    async def demo_stats() -> dict[str, Any]:
-        if demo is None:
-            raise GatewayError(404, "the demo is not enabled here", code="demo_disabled")
-        return await demo.stats()
 
     return app
 

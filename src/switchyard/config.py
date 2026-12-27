@@ -7,7 +7,7 @@ know what the gateway will do. Validation fails at startup, never mid-request.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Literal, Self
+from typing import Literal, Self
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -24,7 +24,7 @@ class ProviderConfig(_Strict):
     base_url: str | None = None
     api_key_env: str | None = None
     timeout_s: float = Field(default=20.0, gt=0)
-    # Mock-only knobs, used by tests and local demos.
+    # Mock-only knobs, used by tests and the no-key mock mode.
     latency_ms: float = Field(default=0.0, ge=0)
     failure_rate: float = Field(default=0.0, ge=0, le=1)
     failure_status: int = 503
@@ -106,27 +106,6 @@ class StateConfig(_Strict):
     key_prefix: str = Field(default="switchyard", pattern=r"^[a-z0-9_-]+$")
 
 
-class DemoConfig(_Strict):
-    """A public, keyless endpoint for the website's live demo. Every limit here exists because the
-    gateway spends real money on behalf of anonymous visitors."""
-
-    enabled: bool = False
-    routes: tuple[str, ...] = ("auto", "fast")
-    max_prompt_chars: int = Field(default=500, gt=0, le=4000)
-    max_tokens: int = Field(default=200, gt=0, le=2000)
-    per_ip_per_minute: int = Field(default=10, gt=0)
-    global_per_minute: int = Field(default=120, gt=0)
-    daily_budget_usd: float = Field(default=1.0, gt=0)
-    allowed_origins: tuple[str, ...] = ()
-    # Use the first X-Forwarded-For entry as the client IP. Only safe behind a proxy that sets it
-    # and discards client-sent values (Vercel does); otherwise anyone can rotate the header to
-    # dodge the per-IP limit, so the default is the TCP peer address.
-    trust_forwarded_for: bool = False
-    # Merged into every demo request, e.g. {"reasoning": {"effort": "low"}} so a reasoning model
-    # doesn't spend the small max_tokens budget thinking and return an empty reply.
-    extra_params: dict[str, Any] = Field(default_factory=dict)
-
-
 class GatewayConfig(_Strict):
     auth: AuthConfig = AuthConfig()
     state: StateConfig = StateConfig()
@@ -135,7 +114,6 @@ class GatewayConfig(_Strict):
     auto: AutoRouting | None = None
     cache: CacheConfig = CacheConfig()
     resilience: ResilienceConfig = ResilienceConfig()
-    demo: DemoConfig = DemoConfig()
 
     @model_validator(mode="after")
     def _references_resolve(self) -> Self:
@@ -154,11 +132,6 @@ class GatewayConfig(_Strict):
                     f"provider {name!r} timeout_s {provider.timeout_s:g} must be under half of "
                     f"resilience.request_deadline_s ({deadline:g}) so a timeout can fail over"
                 )
-        for name in self.demo.routes if self.demo.enabled else ():
-            if name == "auto" and self.auto is None:
-                raise ValueError('demo allows "auto" but auto routing is not configured')
-            if name != "auto" and name not in self.routes:
-                raise ValueError(f"demo allows unknown route {name!r}")
         if self.auto is not None:
             for tier in (self.auto.simple, self.auto.complex):
                 if tier not in self.routes:

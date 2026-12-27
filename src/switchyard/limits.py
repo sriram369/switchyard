@@ -70,7 +70,7 @@ class RedisCounters:
 
 
 class ClientLimiter:
-    """Per-client request rate and daily budget, from `auth.client_limits` (ADR 0006)."""
+    """Per-client request rate and daily budget, from `auth.client_limits`."""
 
     def __init__(
         self,

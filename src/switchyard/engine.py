@@ -28,10 +28,6 @@ class RequestContext:
     user: str = "anonymous"
     feature: str = "default"
     cache_mode: CacheMode = CacheMode.AUTO
-    # Fault injection: the first target fails with a 503 on every attempt, so the real retry,
-    # backoff and failover path runs. Injected failures never touch the shared breaker state:
-    # one demo visitor must not open a circuit for everyone else.
-    inject_primary_failure: bool = False
 
 
 @dataclass(frozen=True)
@@ -142,8 +138,7 @@ class Engine:
         last_error: ProviderError | None = None
         rejections = 0
 
-        for index, target in enumerate(route.targets):
-            injected = ctx.inject_primary_failure and index == 0
+        for target in route.targets:
             breaker = self.breaker(target)
             provider = self.providers[target.provider]
             provider_timeout = self.config.providers[target.provider].timeout_s
@@ -156,7 +151,7 @@ class Engine:
                         code="deadline_exceeded",
                         attempts=tuple(attempts),
                     )
-                if not injected and not await breaker.allow():
+                if not await breaker.allow():
                     attempts.append(Attempt(target.key, "circuit_open"))
                     break
                 started = self._clock()
@@ -167,7 +162,6 @@ class Engine:
                         target,
                         attempt_no=attempt_no,
                         timeout_s=min(provider_timeout, remaining),
-                        injected=injected,
                     )
                 except ProviderError as exc:
                     attempts.append(
@@ -178,8 +172,7 @@ class Engine:
                         await breaker.release_probe()
                         rejections += 1
                         break
-                    if not injected:  # Injected faults never reach the shared breaker.
-                        await breaker.record_failure()
+                    await breaker.record_failure()
                     if exc.disposition is Disposition.FAILOVER:
                         break
                     if attempt_no + 1 < resilience.attempts_per_target:
@@ -281,19 +274,11 @@ class Engine:
         *,
         attempt_no: int,
         timeout_s: float,
-        injected: bool,
     ) -> ChatResult:
         with tracer.start_as_current_span("switchyard.upstream_attempt") as span:
             span.set_attribute("switchyard.target", target.key)
             span.set_attribute("switchyard.attempt", attempt_no)
-            span.set_attribute("switchyard.fault_injected", injected)
             try:
-                if injected:
-                    raise ProviderError(
-                        f"{target.provider}: injected fault, HTTP 503 (simulated outage)",
-                        status=503,
-                        disposition=Disposition.RETRY,
-                    )
                 # The provider's own timeout bounds network waits, but a response that keeps
                 # trickling in, or a client that rounds timeouts up, could still run past it.
                 # This hard cap is what keeps an attempt inside the request deadline.

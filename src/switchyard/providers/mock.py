@@ -1,4 +1,4 @@
-"""A deterministic in-process provider for tests, demos and load tests that spend nothing."""
+"""A deterministic in-process provider for tests, load tests and the no-key mode. Spends nothing."""
 
 from __future__ import annotations
 

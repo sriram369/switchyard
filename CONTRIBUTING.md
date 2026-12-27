@@ -20,7 +20,7 @@ Without Docker, the Redis and Postgres tests skip themselves and everything else
 | `src/switchyard/resilience.py` | Circuit breaker over a pluggable store, backoff |
 | `src/switchyard/state.py` | Redis and Postgres backends for serverless |
 | `src/switchyard/providers/` | Upstream adapters and the failure classification |
-| `src/switchyard/app.py` | HTTP API, auth, demo endpoint, access log |
+| `src/switchyard/app.py` | HTTP API, auth, access log |
 | `bench/` | Mock upstream, load generator, benchmarks, regression gates |
 | `evals/` | Router eval with real models |
 | `docs/adr/` | Why things are the way they are |

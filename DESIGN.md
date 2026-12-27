@@ -185,39 +185,13 @@ the response is still returned, because the client already received the model's 
 
 `GET /v1/usage` returns only the caller's own rows; clients listed in `auth.admin_clients` see
 everyone's. `auth.client_limits` gives a client a per-minute rate and a daily spend cap, counted in
-Redis like the demo's limits, so a key handed to another system (ClaimBench's live demo) has a hard
-ceiling.
+Redis when state is shared, so a key handed to another app has a hard ceiling.
 
-### 5.2 The hosted demo runs without shared state
+### 5.2 There is no hosted gateway
 
-The public gateway at `switchyard-gateway.vercel.app` runs `deploy/vercel.yaml`: serverless with
-in-memory state, no Redis and no Postgres. That is a deliberate trade for a demo. It costs us
-these guarantees, and we say so instead of implying the production ones:
-
-| Feature | With shared state (`deploy/vercel-shared.yaml`) | Hosted demo (in-memory) |
-|---|---|---|
-| Cache | Shared by every instance | Per warm instance: a repeat request hits only if it lands on the instance that stored it |
-| Circuit breakers | One view of each model's health | Each instance learns about an outage on its own |
-| Rate limits and spend caps | Global | Per instance |
-| Ledger (`/v1/usage`) | Durable | Lost when an instance is recycled |
-| Retry, failover, fault injection, routing, cost per request | Same | Same: none of these need shared state |
-
-The site shows which instance served each demo request (`instance` in the response) and labels
-the state, so a cache hit it displays is one that really happened.
-
-**The spend guarantee that does hold.** Each instance enforces: 500-character prompts,
-`max_tokens` 300, 4 requests a minute per IP, 20 a minute in total, and a $0.25 daily budget.
-The budget is an admission threshold, not a reservation: a request is admitted while recorded
-spend is under $0.25 and charged its real cost when it finishes, so requests already in flight
-can carry an instance past it. One request costs at most about $0.004 (300 output tokens of the
-most expensive route target plus a 500-character prompt), and at most 20 are admitted a minute,
-so one instance spends at most about $0.33 a day. The total is that times the number of instances
-Vercel runs that day. That number is not ours to bound, so the hard global ceiling is the
-OpenRouter key's own spending limit, set outside this code. We do not claim a global daily cap
-for the hosted demo. ClaimBench's `claimbench-demo` key works the same way: $0.50 a day per
-instance, backed by ClaimBench's own per-IP and per-run limits.
-
-The benchmarks in the README measure the shared-state setup, reproducible with `make bench`.
+Switchyard is something you run, with your own provider key. The website calls no model: it replays
+requests recorded in this repository and labels each with its date, commit and whether the models
+were real or simulated ([ADR 0007](docs/adr/0007-no-hosted-demo.md)).
 
 ## 6. Observability
 

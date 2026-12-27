@@ -10,4 +10,5 @@ ones we don't like. Format: [Michael Nygard's ADRs](https://cognitect.com/blog/2
 | [0003](0003-aiohttp-for-upstream-calls.md) | aiohttp, not httpx, for upstream calls | 2026-12-09 |
 | [0004](0004-rule-based-auto-router.md) | A rule-based auto router, measured against outcomes | 2026-12-09 |
 | [0005](0005-exact-cache-deterministic-only.md) | Exact-match cache for deterministic requests only | 2026-12-09 |
-| [0006](0006-public-demo-protection.md) | Protecting a public demo that spends real money | 2026-12-09 |
+| [0006](0006-public-demo-protection.md) | Protecting a public demo that spends real money (superseded by 0007) | 2026-12-09 |
+| [0007](0007-no-hosted-demo.md) | No hosted demo: replay recordings, and users bring their own key | 2026-12-27 |

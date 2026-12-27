@@ -1,6 +1,6 @@
 # 0006. Protecting a public demo that spends real money
 
-Date: 2026-12-09. Status: accepted.
+Date: 2026-12-09. Status: superseded by [0007](0007-no-hosted-demo.md); the demo and its code are removed.
 
 ## Context
 
