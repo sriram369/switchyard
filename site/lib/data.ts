@@ -25,7 +25,7 @@ export function read(rel: string): string | null {
   }
 }
 
-function readJson<T>(rel: string): T | null {
+export function readJson<T>(rel: string): T | null {
   const text = read(rel);
   if (text == null) return null;
   try {

@@ -22,6 +22,7 @@ export function prettyModel(id: string): { vendor: string; name: string } {
     .map((w) => WORDS[w] ?? (/^v\d/.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)))
     .join(" ")
     .replace(/^GPT /, "GPT-")
-    .replace("Flash Lite", "Flash-Lite");
+    .replace("Flash Lite", "Flash-Lite")
+    .replace(/ (\d+)b Instruct$/, " $1B");
   return { vendor, name };
 }

@@ -108,6 +108,24 @@ the `x-switchyard-attempts` line shows what failed and which backup answered.
 
 ### Point your app at it
 
+An app that uses OpenAI's library changes two lines. This is everything that differs between
+[before and after](examples/existing_app/) in a small app, and a test runs both:
+
+```diff
+-client = OpenAI()
++client = OpenAI(base_url="http://127.0.0.1:8080/v1", api_key="not-needed")
+```
+
+```diff
+-        model="gpt-6-luna",
++        model="fast",
+```
+
+Going back is the same two lines. Switchyard speaks OpenAI's Chat Completions format. An app that uses
+another one, such as Anthropic's Messages API or OpenAI's Responses API, has to change more than this.
+
+You can also say which feature of your app is asking:
+
 ```python
 from openai import OpenAI
 
@@ -115,7 +133,7 @@ client = OpenAI(base_url="http://127.0.0.1:8080/v1", api_key="not-needed")
 client.chat.completions.create(
     model="fast",  # or "smart", or "best"
     messages=[{"role": "user", "content": "hi"}],
-    extra_headers={"x-switchyard-feature": "search"},  # spend is grouped by feature
+    extra_headers={"x-switchyard-feature": "search"},  # optional: groups the cost by feature
 )
 ```
 
@@ -250,11 +268,18 @@ Upstream failures are classified before anything is retried
 
 An AI agent uses tools: functions in your app such as `send_email`. Sometimes it says "I've emailed
 the customer" although the email failed or was never sent. Switchyard sees the tool results that your
-app sends back to the model, so it can compare the two. Add one header:
+app sends back to the model, so it can compare the two.
 
-```
-x-switchyard-verify: observe
-```
+**A safe way in:**
+
+1. **Watch.** Add `default_headers={"x-switchyard-verify": "observe"}` to `OpenAI(...)`. Your users get the
+   same answers. Each one only gets a label in its response headers, on the status page and in the log.
+2. **Read what it found** in your own traffic: the answers labeled `unsupported`, and some of the others.
+   You see how often it is right for your app.
+3. **Act where it matters.** If it is right often enough, send `enforce` instead of `observe`, only on
+   requests where a false "done" is expensive, such as refunds or emails.
+
+**To turn it off,** remove the header. A test compares such answers byte by byte with version 0.1.0.
 
 | Value | What happens |
 |---|---|
@@ -277,8 +302,8 @@ The rules were improved after the second test, so the first two rows describe an
 current one still needs a new blind test.
 
 The check misses claims in unusual wording and most cases where the agent did the wrong thing and the tool
-said ok. An optional read-back asks the agent to look at its own work first. Whether real models then
-correct themselves is not measured yet. It adds about 0.4 ms to a typical request.
+said ok. An optional read-back asks the agent to look at its own work first. A first small trial with real
+models did not show that the check helps yet. It adds about 0.4 ms to a typical request.
 
 [Design and limits](docs/adr/0008-claim-check.md) ·
 [examples](evals/results/claim-examples.md) ·
@@ -286,6 +311,30 @@ correct themselves is not measured yet. It adds about 0.4 ms to a typical reques
 [end-to-end run with a scripted model](evals/results/claim-demo.md) ·
 [delay](evals/results/claim-delay.json) ·
 [test it yourself](docs/claim-check-testing.md)
+
+## What went wrong, and what we changed
+
+- **Claude refused its own notes.** Newer Claude models sign their thinking together with everything said
+  before. The claim check had asked a question in between that the app never saw, so by Anthropic's rules
+  the next turn is an error: 12 of 30 test conversations broke. Switchyard now leaves out thinking that
+  Claude would refuse, and tells the app. *Found by a code review, then a strict fake model. Not yet tried
+  with the real one.* [Details](docs/adr/0008-claim-check.md#the-models-thinking)
+- **Half an answer that looked whole.** Llama 3.1 8B stopped at exactly its limit of 8,192 tokens, in the
+  middle of 372 tool calls, and the provider didn't say that it was cut off. Switchyard now compares the
+  length with the limit itself. *Found by a real call in a ClaimBench run.*
+  [Details](docs/adr/0012-prompt-caching.md#decision-4-show-what-the-provider-reported-and-nothing-else)
+- **An error for a question nobody asked.** If a model refused the check's own extra question, the app got
+  that error. Switchyard now sends the app's own request too. *Found by ClaimBench, then a code review and
+  a test.* [Details](docs/adr/0008-claim-check.md#read-back-look-before-you-say-done)
+
+## When you don't need this
+
+- **An error now and then is fine.** Ask the AI company directly. That is one server less to run.
+- **You only want a backup model.** [OpenRouter](https://openrouter.ai/docs/guides/routing/model-fallbacks),
+  [LiteLLM](https://docs.litellm.ai/docs/proxy/reliability) and
+  [Portkey](https://portkey.ai/docs/product/ai-gateway/fallbacks) have that too.
+- **You need proof that something happened.** Look in your own system. Switchyard sees what your tools
+  answer, not if the email arrived.
 
 ## Benchmarks
 

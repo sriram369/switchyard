@@ -33,10 +33,10 @@ export function Wordmark() {
 function Nav() {
   const links = [
     { href: "/#how", label: "How it works" },
-    { href: "/#replays", label: "Recordings" },
+    { href: "/#done", label: "Checking \"done\"" },
     { href: "/#run", label: "Run it" },
     { href: "/#benchmarks", label: "Benchmarks" },
-      ];
+  ];
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-page/85 backdrop-blur-md">
       <a

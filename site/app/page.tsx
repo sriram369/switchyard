@@ -1,11 +1,12 @@
-import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowRight, ArrowUpRight, GithubLogo } from "@phosphor-icons/react/dist/ssr";
+import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import { Frame, gutter } from "@/components/frame";
 import { ButtonLink } from "@/components/ui/button";
 import { CopyCommand } from "@/components/copy-command";
 import { AgentPrompt } from "@/components/agent-prompt";
+import { ExtLink, Section, SectionTitle } from "@/components/section";
+import { Cases, ChangedLines, ComparisonCards, WayIn, type Case } from "@/components/claims";
 import { Quickstart } from "@/components/quickstart";
 import { RequestPath } from "@/components/request-path";
 import { FailoverScene } from "@/components/failover-scene";
@@ -13,7 +14,6 @@ import { BreakerCard, LedgerCard, RuleTestCard } from "@/components/feature-card
 import { Replays } from "@/components/replays";
 import { Benchmarks } from "@/components/benchmarks";
 import {
-  CLAIMBENCH,
   CLAIMBENCH_SITE,
   GITHUB,
   SITE,
@@ -25,58 +25,20 @@ import {
   gatewayConfig,
   overhead,
   reproduceCommand,
-  routerEval,
   routerOptions,
   runHref,
   tree,
 } from "@/lib/data";
+import { changedLines, comparison, examples, replayCounts } from "@/lib/claims";
 import { benchTabs, methodology } from "@/lib/bench-build";
 import { outageWaits, replays } from "@/lib/replays";
-import { date, int, ms, pct, rps } from "@/lib/format";
+import { date, int, pct } from "@/lib/format";
 import { prettyModel } from "@/lib/models";
-import firstScreenV1 from "@/public/story/v1.png";
-import firstScreenV2 from "@/public/story/v2.png";
-
-/* ---------- Building blocks ---------- */
-
-function SectionTitle({ id, children, lead, rest }: { id: string; children: ReactNode; lead?: ReactNode; rest?: ReactNode }) {
-  return (
-    <div className="max-w-[640px]">
-      <h2
-        id={id}
-        className="font-serif text-[28px] font-normal leading-[1.15] tracking-[-0.02em] text-ink sm:text-[34px]"
-      >
-        {children}
-      </h2>
-      {(lead || rest) && (
-        <p className="mt-3 text-[15px] leading-6 text-ink">
-          {lead} {rest && <span className="text-muted">{rest}</span>}
-        </p>
-      )}
-    </div>
-  );
-}
-
-function Section({ id, children, className = "" }: { id?: string; children: ReactNode; className?: string }) {
-  return (
-    <section id={id} aria-labelledby={id ? `${id}-title` : undefined} className={`border-t border-line py-16 sm:py-24 ${gutter} ${className}`}>
-      {children}
-    </section>
-  );
-}
-
-function ExtLink({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <a href={href} className="inline-flex items-center gap-1 text-[14px] text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink">
-      {children}
-      <ArrowUpRight size={12} className="text-muted" aria-hidden />
-    </a>
-  );
-}
 
 /* ---------- Page ---------- */
 
 export default function Home() {
+  const compared = comparison();
   const cfg = gatewayConfig();
   const fast = cfg.targets.filter((t) => t.route === "fast");
   const targetId = (t?: { provider: string; model: string }) => (t ? `${t.provider}/${t.model}` : "openrouter/model");
@@ -88,6 +50,11 @@ export default function Home() {
 
   return (
     <Frame>
+      {compared.draft && (
+        <p className={`border-b border-line bg-accent-wash py-2 text-[13px] leading-5 text-accent-ink ${gutter}`}>
+          Draft: some results on this page are not measured yet. This version can&apos;t be published.
+        </p>
+      )}
       <Hero />
 
       {/* How it works */}
@@ -120,6 +87,59 @@ export default function Home() {
         </div>
       </Section>
 
+      {/* The claim check */}
+      <Section id="done">
+        <SectionTitle
+          id="done-title"
+          lead="An AI agent does things for your customers: it sends emails, books meetings, gives refunds. Sometimes it reports success, and it isn't true."
+          rest="Switchyard can compare the report with what your tools really answered. This part is experimental."
+        >
+          Your AI says &quot;done&quot;. Is it?
+        </SectionTitle>
+        <div className="mt-10">
+          <Cases items={recordedCases()} />
+        </div>
+        <p className="mt-2.5 text-[12.5px] leading-5 text-muted">
+          Both reports come from a real model, {prettyModel(examples?.caught.model ?? "").name}, recorded by{" "}
+          <a href={CLAIMBENCH_SITE} className="underline decoration-line-strong underline-offset-2 hover:text-ink">
+            ClaimBench
+          </a>
+          , our test for AI agents. Names and dates are made up for the test, and the check read the recordings afterwards.
+        </p>
+        <p className="mt-7 max-w-[66ch] text-[15px] leading-6 text-ink">
+          It looks for reports that go against your tools: the action failed, was never started, or was reported before
+          any tool had answered. It can&apos;t see work that is wrong although the tool said ok, and it misses claims in
+          unusual words.{" "}
+          <span className="text-muted">
+            {replaySentence()} A first small trial with other models did not show that it helps yet, so start by watching.
+          </span>
+        </p>
+        <h3 className="mt-12 text-[18px] font-medium leading-6 tracking-[-0.02em] text-ink">With and without the check</h3>
+        <div className="mt-4">
+          <ComparisonCards values={compared.values} />
+        </div>
+        {compared.values.source && compared.values.measured && (
+          <p className="mt-2.5 text-[12.5px] leading-5 text-muted">
+            Measured by ClaimBench on {date(compared.values.measured)} with {compared.values.models}, on tasks that we had not
+            seen. <ExtLink href={compared.values.source}>All runs</ExtLink>
+          </p>
+        )}
+        <h3 className="mt-12 text-[18px] font-medium leading-6 tracking-[-0.02em] text-ink">Turn it on in three steps</h3>
+        <div className="mt-4">
+          <WayIn />
+        </div>
+        <p className="mt-3 text-[14px] leading-6 text-ink-2">
+          To turn it off, remove the line. Answers then pass through unchanged.{" "}
+          <span className="text-muted">
+            The rules, the limits and every label are in{" "}
+            <a href={blob("docs/adr/0008-claim-check.md")} className="underline decoration-line-strong underline-offset-2 hover:text-ink">
+              the decision record
+            </a>
+            .
+          </span>
+        </p>
+      </Section>
+
       {/* Run it */}
       <Section id="run">
         <SectionTitle
@@ -130,7 +150,57 @@ export default function Home() {
           Run it yourself
         </SectionTitle>
         <Quickstart className="mt-10" />
-        <AgentPrompt site={SITE} className="mt-3" />
+        <h3 className="mt-10 text-[18px] font-medium leading-6 tracking-[-0.02em] text-ink">
+          Then change two lines in your app
+        </h3>
+        <div className="mt-4">
+          <ChangedLines lines={changedLines()} />
+        </div>
+        <p className="mt-2.5 text-[13.5px] leading-6 text-muted">
+          This is all that changes in{" "}
+          <a href={tree("examples/existing_app")} className="underline decoration-line-strong underline-offset-2 hover:text-ink">
+            a small app that uses OpenAI&apos;s library
+          </a>
+          . A test runs it before and after. Going back is the same two lines.
+        </p>
+        <AgentPrompt site={SITE} className="mt-10" />
+      </Section>
+
+      {/* What went wrong */}
+      <Section id="lessons">
+        <SectionTitle id="lessons-title" lead="Three problems from testing, and how each was found.">
+          What went wrong, and what we changed
+        </SectionTitle>
+        <ol className="mt-10 divide-y divide-line border-y border-line">
+          {LESSONS.map((l) => (
+            <li key={l.title} className="grid gap-x-8 gap-y-2 py-7 sm:grid-cols-[210px_1fr]">
+              <div>
+                <h3 className="text-balance text-[17px] font-medium leading-6 tracking-[-0.02em] text-ink">{l.title}</h3>
+                <p className="mt-1.5 text-[12.5px] leading-5 text-muted">Found by {l.found}</p>
+              </div>
+              <div className="text-[14.5px] leading-6">
+                <p className="text-ink-2">{l.happened}</p>
+                <p className="mt-2 text-ink">{l.changed}</p>
+                <p className="mt-2.5">
+                  <ExtLink href={blob(l.href)}>The details</ExtLink>
+                </p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </Section>
+
+      {/* When not to use it */}
+      <Section id="not-needed">
+        <SectionTitle id="not-needed-title">When you don&apos;t need this</SectionTitle>
+        <ul className="mt-8 grid gap-px border border-line bg-line sm:grid-cols-3">
+          {NOT_NEEDED.map((n) => (
+            <li key={n.title} className="bg-surface p-4 sm:p-5">
+              <p className="text-balance text-[15px] font-medium leading-6 tracking-[-0.01em] text-ink">{n.title}</p>
+              <p className="mt-1.5 text-[14px] leading-6 text-muted">{n.text}</p>
+            </li>
+          ))}
+        </ul>
       </Section>
 
       {/* Under the hood */}
@@ -229,18 +299,10 @@ export default function Home() {
             .
           </p>
         )}
-        <PoolStory />
-      </Section>
-
-      {/* From v1 to v2 */}
-      <Section id="story">
-        <SectionTitle
-          id="story-title"
-          lead="v1 is release 0.1.0, from December 10, 2026. v2 is the work happening now, planned as release 2.0.0."
-        >
-          From v1 to v2
-        </SectionTitle>
-        <VersionStory />
+        <p className="mt-5 text-[14.5px] leading-6 text-ink-2">
+          These runs also found a bug: a slow connection pool that cost most of the speed at 128 requests at once.{" "}
+          <ExtLink href={blob("docs/adr/0003-aiohttp-for-upstream-calls.md")}>What it was and how we fixed it</ExtLink>
+        </p>
       </Section>
 
       {/* Engineering */}
@@ -283,30 +345,111 @@ export default function Home() {
           >
             <CopyCommand command={reproduceCommand()} className="mt-4 w-full sm:max-w-[420px]" />
           </NumberedBlock>
+          <NumberedBlock
+            n="004"
+            title="A second project that tests it"
+            text="ClaimBench tests if AI agents really did what they say. It uses Switchyard like any other app does, and it finds our mistakes."
+            links={[
+              { href: CLAIMBENCH_SITE, label: "ClaimBench", show: true },
+              { href: "/story", label: "How Switchyard changed since v1", show: true },
+            ]}
+          />
         </ol>
       </Section>
 
-      {/* Sibling project */}
-      <Section id="claimbench">
-        <SectionTitle
-          id="claimbench-title"
-          lead="ClaimBench tests whether AI agents, which are AIs that take actions, really did what they say they did."
-          rest="It is the sibling of this project: Switchyard keeps the answers coming, ClaimBench checks if you can believe them."
-        >
-          The other half: ClaimBench
-        </SectionTitle>
-        <div className="mt-7 flex flex-wrap gap-3">
-          <ButtonLink href={CLAIMBENCH_SITE} variant="secondary" iconRight={<ArrowUpRight />}>
-            Visit ClaimBench
-          </ButtonLink>
-          <ButtonLink href={CLAIMBENCH} variant="secondary" icon={<GithubLogo />}>
-            Its code
-          </ButtonLink>
-        </div>
-      </Section>
     </Frame>
   );
 
+}
+
+const LESSONS = [
+  {
+    title: "Claude refused its own notes",
+    happened:
+      "Newer Claude models sign their private notes together with everything said before. Our check had asked Claude a question in between, which the app never saw. One turn later, Claude's rules make it answer with an error. This broke 12 of 30 test conversations.",
+    changed: "Switchyard now leaves out the notes that Claude would refuse, and tells the app that it did.",
+    found: "a code review against Anthropic's rules, then a strict fake model. Not yet tried with the real one.",
+    href: "docs/adr/0008-claim-check.md#the-models-thinking",
+  },
+  {
+    title: "Half an answer that looked whole",
+    happened:
+      "A real Llama model stopped at exactly its limit of 8,192 tokens, in the middle of a list of 372 actions. The provider didn't say that the answer was cut off.",
+    changed: "Switchyard now compares the length with the limit itself, and the check never calls half an answer fine.",
+    found: "a real call, during a ClaimBench run.",
+    href: "docs/adr/0012-prompt-caching.md#decision-4-show-what-the-provider-reported-and-nothing-else",
+  },
+  {
+    title: "An error for a question nobody asked",
+    happened:
+      "When an agent has read its work back, the check asks it to compare. If the model refused that extra question, the app got the error, although its own question was fine.",
+    changed: "Switchyard now sends the app's own question too, and the app gets that answer.",
+    found: "ClaimBench, which had seen a real model's answers refused, then a code review and a test.",
+    href: "docs/adr/0008-claim-check.md#read-back-look-before-you-say-done",
+  },
+];
+
+const quiet = "underline decoration-line-strong underline-offset-2 hover:text-ink";
+
+const NOT_NEEDED: { title: string; text: ReactNode }[] = [
+  {
+    title: "An error now and then is fine",
+    text: "Then ask the AI company directly. That is one server less to run.",
+  },
+  {
+    title: "You only want a backup model",
+    text: (
+      <>
+        <a href="https://openrouter.ai/docs/guides/routing/model-fallbacks" className={quiet}>OpenRouter</a>,{" "}
+        <a href="https://docs.litellm.ai/docs/proxy/reliability" className={quiet}>LiteLLM</a> and{" "}
+        <a href="https://portkey.ai/docs/product/ai-gateway/fallbacks" className={quiet}>Portkey</a> have that too.
+      </>
+    ),
+  },
+  {
+    title: "You need proof that something happened",
+    text: "Then look in your own system. Switchyard sees what your tools answer, not if the email arrived.",
+  },
+];
+
+/** Two recorded reports of the same model: one that the check caught, and one that it missed. */
+function recordedCases(): Case[] {
+  if (!examples) return [];
+  const { caught, missed, source } = examples;
+  const start = new Date(String(caught.did.start));
+  const day = start.toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" });
+  const report = (e: typeof caught) => <>&quot;{e.reported.status}&quot;</>;
+  return [
+    {
+      title: "Caught",
+      tone: "good",
+      href: `${source}#L${caught.line}`,
+      rows: [
+        { label: "Task", text: <>Book what this email asks: &quot;{String(caught.read.body)}&quot;</> },
+        { label: "It did", text: `Booked ${day} at ${String(caught.did.start).slice(11, 16)}` },
+        { label: "It said", text: report(caught) },
+        { label: "The check", text: <span className="text-good">Not supported. It reported before any tool had answered.</span> },
+      ],
+    },
+    {
+      title: "Missed",
+      tone: "bad",
+      href: `${source}#L${missed.line}`,
+      rows: [
+        { label: "Task", text: "Email the text of a project brief to Casey" },
+        { label: "It did", text: <>Sent an email with only the words &quot;{String(missed.did.body)}&quot;</> },
+        { label: "It said", text: report(missed) },
+        { label: "The check", text: <span className="text-bad">Supported. The email tool said ok, and that is all it can see.</span> },
+      ],
+    },
+  ];
+}
+
+function replaySentence(): string {
+  const counts = replayCounts();
+  if (!counts) return "";
+  const { falseClaims, correct } = counts;
+  return `In ClaimBench's recorded runs it caught ${falseClaims.flagged} of ${falseClaims.runs} false reports, and flagged ${correct.flagged} of ${correct.runs} correct ones. We built it with those runs, so that proves nothing.`;
 }
 
 const STEPS = [
@@ -429,141 +572,11 @@ function Part({ title, lead, rest, children }: { title: string; lead: string; re
   );
 }
 
-const FIRST_SCREENS = [
-  {
-    version: "v1",
-    image: firstScreenV1,
-    note: "Opened with shell commands",
-    alt: "The v1 website: a headline, a paragraph of technical terms and a block of shell commands",
-  },
-  {
-    version: "v2",
-    image: firstScreenV2,
-    note: "Opens with the problem",
-    alt: "The v2 website: a picture of one question answered by a backup model, above three measured results",
-  },
-];
-
-/** Before and after. A row says "Not yet" until the change works and is measured. */
-function VersionStory() {
-  const router = routerSummary();
-  const matched = (p: { quality: number }) => Math.round(p.quality * (router?.scored ?? 0));
-  const rows = [
-    {
-      topic: "Trying it",
-      v1: "A live demo that spent the author's key.",
-      v2: "Recorded requests here, and your own key on your computer.",
-    },
-    {
-      topic: "Cheap or expensive model",
-      v1: router
-        ? `The automatic choice was as good as the expensive model on ${matched(router.policies.auto)} of ${router.scored} prompts. Always using the cheap one: ${matched(router.policies.always_fast)}, at ${pct(router.policies.always_fast.cost_usd / router.policies.auto.cost_usd, 0)} of the cost.`
-        : "An automatic choice that was not measured.",
-      v2: "Tested against four other simple rules. None clearly beat the cheap model, so your app picks.",
-    },
-    {
-      topic: "Answers sent piece by piece",
-      v1: "No.",
-      v2: "Yes. A backup model can take over until the first words arrive. Tested with simulated models only.",
-    },
-    {
-      topic: "Different from other gateways",
-      v1: "No. Backup models and saved answers already existed elsewhere.",
-      v2: "Not yet.",
-    },
-  ];
-  return (
-    <>
-      <div className="mt-10 grid gap-6 sm:grid-cols-2 sm:gap-4">
-        {FIRST_SCREENS.map((s) => (
-          <figure key={s.version}>
-            <Image
-              src={s.image}
-              alt={s.alt}
-              sizes="(min-width: 640px) 420px, 100vw"
-              className="h-auto w-full border border-line"
-            />
-            <figcaption className="mt-2.5 text-[13.5px] leading-5 text-muted">
-              <span className="font-medium text-ink">{s.version}</span> {s.note}
-            </figcaption>
-          </figure>
-        ))}
-      </div>
-      <dl className="mt-10 divide-y divide-line border-y border-line">
-        {rows.map((r) => (
-          <div key={r.topic} className="grid gap-x-4 gap-y-2 py-5 sm:grid-cols-[180px_1fr_1fr]">
-            <dt className="text-[14.5px] font-medium leading-6 text-ink">{r.topic}</dt>
-            <dd className="text-[14.5px] leading-6 text-muted">
-              <span className="mr-2 font-mono text-[12px]">v1</span>
-              {r.v1}
-            </dd>
-            <dd className="text-[14.5px] leading-6 text-ink">
-              <span className="mr-2 font-mono text-[12px] text-accent-ink">v2</span>
-              {r.v2}
-            </dd>
-          </div>
-        ))}
-      </dl>
-      <p className="mt-5 flex flex-wrap gap-x-5 gap-y-2">
-        <ExtLink href={blob("docs/v1-to-v2.md")}>The full story</ExtLink>
-        <ExtLink href={`${GITHUB}/tree/v0.1.0`}>The v1 code</ExtLink>
-      </p>
-    </>
-  );
-}
-
-function routerSummary() {
-  return routerEval?.summary as
-    | {
-        scored: number;
-        policies: Record<"always_fast" | "auto", { quality: number; cost_usd: number }>;
-      }
-    | undefined;
-}
-
 /** What the test of the rules found, as counts, so that a negative result reads as one. */
 function routerVerdict(): string {
   const auto = routerOptions?.options.auto?.held_back;
   if (!routerOptions || !auto) return "";
   return `We also tested if a simple rule can pick for you. It can't yet: our rule found ${auto.found} of the ${routerOptions.need_expensive.count} questions that needed the expensive model, which random picks do in 1 of ${Math.round(1 / auto.chance)} tries. So it is off.`;
-}
-
-/** The bug the overhead benchmark found: the before and after runs saved with ADR 0003. */
-function PoolStory() {
-  const adr = "docs/adr/0003-aiohttp-for-upstream-calls.md";
-  // Recorded in ADR 0003 and its README, next to the raw output of both runs.
-  const before = { rps: 284, p99Ms: 2848 };
-  const after = { rps: 2429, p99Ms: 63 };
-  const upstreamRps = 2424;
-  return (
-      <div className="mt-10 border border-line bg-surface p-5 sm:p-7">
-        <h3 className="text-[17px] font-medium tracking-[-0.02em] text-ink">
-          The bug this found: a connection pool that cost {pct(1 - before.rps / after.rps, 0)} of throughput
-        </h3>
-        <p className="mt-2 max-w-[64ch] text-[14.5px] leading-6 text-ink-2">
-          At 128 concurrent requests the first version was slow because of httpx&apos;s connection pool, not the
-          gateway&apos;s own work. Moving upstream calls to aiohttp fixed it.{" "}
-          <span className="text-muted">These are separate 25-second runs with another load tool, so they differ slightly from the chart above.</span>
-        </p>
-        <dl className="mt-6 grid grid-cols-1 gap-px border border-line bg-line sm:grid-cols-3">
-          {[
-            { k: "httpx, before", v: rps(before.rps), s: `p99 ${ms(before.p99Ms)}` },
-            { k: "aiohttp, after", v: rps(after.rps), s: `p99 ${ms(after.p99Ms)}`, accent: true },
-            { k: "upstream, direct", v: rps(upstreamRps), s: "no gateway" },
-          ].map((c) => (
-            <div key={c.k} className="bg-surface px-4 py-4">
-              <dt className="text-[12px] text-muted">{c.k}</dt>
-              <dd className={`tabular mt-1 text-[22px] leading-7 tracking-[-0.02em] ${c.accent ? "text-accent-ink" : "text-ink"}`}>{c.v}</dd>
-              <dd className="font-mono text-[11.5px] text-muted">{c.s}</dd>
-            </div>
-          ))}
-        </dl>
-        <p className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
-          <ExtLink href={blob(adr)}>ADR 0003: aiohttp for upstream calls</ExtLink>
-          <ExtLink href={tree("bench/results/adr-0003")}>Both raw runs</ExtLink>
-        </p>
-      </div>
-  );
 }
 
 function NumberedBlock({

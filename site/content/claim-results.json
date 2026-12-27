@@ -1,0 +1,11 @@
+{
+  "about": "The comparison with and without the claim check, on real models. Fill it from a ClaimBench run on tasks that Switchyard's authors have not seen. null means not measured, and then `npm run build` stops. Never write an estimate here.",
+  "measured": null,
+  "models": null,
+  "runs": null,
+  "source": null,
+  "false_done_without": null,
+  "false_done_with": null,
+  "correct_made_worse": null,
+  "extra_cost_percent": null
+}
