@@ -6,16 +6,13 @@
   </picture>
 </p>
 
-<p align="center">
-  <strong>Keep answering when a model doesn't.</strong><br/>
-  An OpenAI-compatible LLM gateway with routing, caching, failover and cost per feature.
-</p>
+<h3 align="center">When one AI model fails, your app still answers.</h3>
 
 <p align="center">
-  <a href="https://switchyard-llm.vercel.app">Site</a> ·
-  <a href="#quickstart">Quickstart</a> ·
+  <a href="https://switchyard-llm.vercel.app">Website</a> ·
+  <a href="#try-it">Try it</a> ·
+  <a href="#how-it-works">How it works</a> ·
   <a href="#benchmarks">Benchmarks</a> ·
-  <a href="#give-it-to-your-coding-agent">For your agent</a> ·
   <a href="https://github.com/sriram369/claimbench">ClaimBench</a>
 </p>
 
@@ -27,110 +24,77 @@
   <a href="pyproject.toml"><img src="https://img.shields.io/badge/python-3.12%2B-3776ab?style=flat-square" alt="Python 3.12+" /></a>
 </p>
 
-<p align="center">
-  <strong>0 client errors while the primary model hung for 15 s under load, at 54 ms p50 (1,055 ms without the breaker).</strong><br/>
-  <strong>0 to 2.1 ms p50 overhead · 77% of upstream spend saved by the cache on a Zipf workload.</strong><br/>
-  <a href="#benchmarks">Every number, with its raw data and the command that reproduces it →</a>
-</p>
-
 ---
 
-Apps that call one model directly show that model's 429s, 503s and slow tails to their users, and
-the invoice says what the company spent, not which feature spent it. Switchyard sits between your
-apps and the models they call. Change one `base_url` and every request gets:
+**The problem.** A customer asks your support chat "Where is my refund?" The AI model behind it is
+overloaded, so the customer gets an error.
+
+**What Switchyard is.** A small server you start with one command. It sits between your app and AI
+models such as Claude and GPT. When one model fails, it asks another, and the customer still gets
+an answer. It also reuses answers to repeated questions and records what every answer cost. The
+[website](https://switchyard-llm.vercel.app) explains it and replays recorded requests.
+
+**The results.**
 
 | | |
 |---|---|
-| 🔀 **Routing** | Named routes (`fast`, `smart`) are fallback chains across vendors; `auto` scores each request and picks one. |
-| ♻️ **Exact cache** | Deterministic requests (temperature 0) are answered from cache for $0 in under a millisecond. |
-| 🔁 **Retry and failover** | Errors are classified: transient ones retry with full-jitter backoff, then move to the next model, all under a deadline. |
-| 🧯 **Circuit breakers** | Per model and shared across instances, so a dead model is skipped instead of costing a timeout per request. |
-| 💸 **Cost ledger** | Every request is charged at the provider-billed price to a client key and a feature. |
-| 🔑 **Client keys and limits** | Apps hold gateway keys; only the gateway holds provider keys. Each key sees only its own usage and can have a rate limit and a daily budget. |
-| 🔭 **Tracing** | OpenTelemetry spans per request and per upstream attempt, a JSON access log, and headers that explain every response. |
+| **1,500 of 1,500** | questions answered while the main model was frozen for 15 seconds |
+| **77%** | lower AI bill in a test where most questions were exact repeats |
+| **0.002 seconds** | extra wait for a typical answer, at most |
+
+These are lab tests on one laptop with simulated AI models, not real customers.
+[Every number, its raw data and the command that reproduces it](#benchmarks).
 
 <p align="center">
-  <a href="https://switchyard-llm.vercel.app"><img src="https://raw.githubusercontent.com/sriram369/switchyard/main/docs/assets/site-hero.jpg" alt="The Switchyard site: headline, install command and the request-path diagram" width="760" /></a>
+  <a href="https://switchyard-llm.vercel.app"><img src="https://raw.githubusercontent.com/sriram369/switchyard/main/docs/assets/site-hero.jpg" alt="The same question with and without Switchyard: the main AI model is overloaded, and only the app using Switchyard gets an answer, from a backup model" width="760" /></a>
 </p>
 
----
+**Its sibling, [ClaimBench](https://github.com/sriram369/claimbench),** tests whether AI agents
+(AIs that take actions, not only answer) really did what they say they did.
 
-## Use Switchyard
+## How it works
 
-<table>
-<tr>
-<td width="33%" valign="top">
+1. **Your app sends a question** to Switchyard instead of straight to one AI company. Switchyard
+   holds your keys for the AI companies, so your app never has to.
+2. **Asked before?** The saved answer comes back for $0. Only for an exact repeat, and only when
+   your app asks for repeatable answers.
+3. **New?** It asks a model. If that fails it retries short glitches, then asks a backup. A model
+   that keeps failing is skipped for a while, so nobody waits on it.
+4. **Your app gets the answer, and you get the cost,** filed under the app and feature that asked.
 
-<h3>🔌 Point my app at it</h3>
+## Try it
 
-Keep your OpenAI SDK. Change `base_url` and the model name; tools, JSON mode and every other
-field pass through.
-
-**[→ Point an app at it](#point-your-app-at-it)**
-
-</td>
-<td width="33%" valign="top">
-
-<h3>🛠️ Run it myself</h3>
-
-One `uvx` command runs it from GitHub with mock upstreams: no install, no keys. `switchyard init` writes a config you own;
-Docker Compose adds Redis and Postgres.
-
-**[→ Quickstart](#quickstart)**
-
-</td>
-<td width="33%" valign="top">
-
-<h3>🤖 Give it to my coding agent</h3>
-
-One line for Claude Code, Cursor or Codex. The agent installs it, writes the config, points your
-client at it and verifies with a real request.
-
-**[→ For your agent](#give-it-to-your-coding-agent)**
-
-</td>
-</tr>
-</table>
-
----
-
-## Quickstart
-
-Requires Python 3.12+ and [uv](https://docs.astral.sh/uv/). Try it without installing anything
-or holding any key:
+You run Switchyard yourself, with your own key for the AI models. To look around first, use
+simulated models: no key, no account, no cost. You need [uv](https://docs.astral.sh/uv/), a free
+Python tool.
 
 ```shell
-uvx --from git+https://github.com/sriram369/switchyard switchyard serve --mock    # mock upstreams: no keys, no spend
+uvx --from git+https://github.com/sriram369/switchyard switchyard serve --mock
 ```
 
-Or install the `switchyard` command and write a config you can edit:
+That is the whole server. In a second terminal, ask it something:
 
 ```shell
-uv tool install git+https://github.com/sriram369/switchyard      # or: pip install "git+https://github.com/sriram369/switchyard"
-switchyard init --mock          # writes switchyard.yaml
-switchyard serve --port 8080
-```
-
-In another terminal:
-
-```shell
-curl -s -D - -o /dev/null localhost:8080/v1/chat/completions \
+curl -i localhost:8080/v1/chat/completions \
   -H 'content-type: application/json' \
   -d '{"model": "fast", "temperature": 0, "messages": [{"role": "user", "content": "hello"}]}'
 ```
 
-The mock config's first upstream fails half its calls on purpose, so the `x-switchyard-attempts`
-header shows retries and failover. Send the same request again and `x-switchyard-cache` says
-`hit`.
+Send the same question again and `x-switchyard-cache` says `hit`: that was the saved answer. Then
+change `hello` a few times. The first simulated model fails half its calls on purpose, and the
+`x-switchyard-attempts` line shows what failed and which backup answered.
 
-**Real models.** `switchyard init --force` writes a config with Claude, Gemini, GPT and DeepSeek
-through [OpenRouter](https://openrouter.ai/keys). Then:
+### Use real models
 
 ```shell
-export OPENROUTER_API_KEY=...                              # your provider key
-export SWITCHYARD_API_KEYS="app:$(openssl rand -hex 16)"   # keys your apps use; "app" is who pays
-switchyard serve --port 8080
+uv tool install git+https://github.com/sriram369/switchyard      # or: pip install "git+https://github.com/sriram369/switchyard"
+switchyard init                                            # writes switchyard.yaml: Claude, Gemini, GPT, DeepSeek
+export OPENROUTER_API_KEY=...                              # your own key, from https://openrouter.ai/keys
+export SWITCHYARD_API_KEYS="app:$(openssl rand -hex 16)"   # the key your app will use; "app" is who pays
+switchyard serve
 ```
+
+[OpenRouter](https://openrouter.ai) sells access to many AI companies' models with one key.
 
 ### Point your app at it
 
@@ -139,7 +103,7 @@ from openai import OpenAI
 
 client = OpenAI(base_url="http://localhost:8080/v1", api_key="<a key from SWITCHYARD_API_KEYS>")
 client.chat.completions.create(
-    model="auto",  # or "fast" / "smart"
+    model="fast",  # or "smart"
     messages=[{"role": "user", "content": "hi"}],
     extra_headers={"x-switchyard-feature": "search"},  # spend is grouped by feature
 )
@@ -193,16 +157,24 @@ DATABASE_URL=postgresql://switchyard:switchyard@localhost:5432/switchyard \
   .venv/bin/switchyard serve --config switchyard.yaml
 ```
 
-Deploy targets: Vercel (`api/index.py`, `vercel.json`, `deploy/deploy.sh`) with shared state
-([`deploy/vercel-shared.yaml`](deploy/vercel-shared.yaml)), or any container platform
-(`Dockerfile`, `docker compose --profile gateway up`).
+To deploy your own: any container platform (`Dockerfile`, `docker compose --profile gateway up`),
+or Vercel with shared state (`api/index.py`, `vercel.json`,
+[`deploy/vercel-shared.yaml`](deploy/vercel-shared.yaml)).
 
-The [hosted demo](https://switchyard-llm.vercel.app/#demo) runs on serverless instances with
-in-memory state ([`deploy/vercel.yaml`](deploy/vercel.yaml)), so its cache, breakers and spend
-caps are per warm instance; [DESIGN.md section 5.2](DESIGN.md#52-the-hosted-demo-runs-without-shared-state)
-lists exactly what that changes. Routing, retries, failover and per-request cost behave the same.
+## Under the hood
 
-## How a request flows
+Switchyard is an LLM gateway: it speaks the same format as OpenAI's API, so an app that already uses
+an OpenAI library switches over by changing its address (`base_url`), key and model name.
+
+| | |
+|---|---|
+| **Routes** | `fast` and `smart` are ordered lists of models across vendors. `auto` picks between them with a simple rule, which [does not work well yet](#evals). |
+| **Exact cache** | Requests with temperature 0 are answered from cache for $0 in under a millisecond. |
+| **Retry and failover** | Errors are classified: transient ones retry with full-jitter backoff, then move to the next model, all under a deadline. |
+| **Circuit breakers** | Per model and shared across instances, so a dead model is skipped instead of costing a timeout per request. |
+| **Cost ledger** | Every request is charged at the provider-billed price to a client key and a feature. |
+| **Client keys and limits** | Apps hold gateway keys; only the gateway holds provider keys. Each key sees only its own usage and can have a rate limit and a daily budget. |
+| **Tracing** | OpenTelemetry spans per request and per upstream attempt, and a JSON access log. |
 
 ```mermaid
 flowchart LR
@@ -234,8 +206,7 @@ Upstream failures are classified before anything is retried
 Every number below comes from commands in this repo, run against the real gateway process. Raw
 requests, access logs and OpenTelemetry traces for each run are in
 [`bench/results/raw/`](bench/results/raw/), and the [site](https://switchyard-llm.vercel.app) has
-a drill-down page per run. They measure the shared-state setup (Redis and Postgres), not the
-in-memory hosted demo.
+a drill-down page per run.
 
 Measured 2026-12-10 on an Apple M4 (10 cores, 16 GB), all suites at commit
 [`a22183e`](https://github.com/sriram369/switchyard/commit/a22183e). The gateway, a mock
@@ -315,16 +286,12 @@ answers. Source: [`router.json`](evals/results/router.json); reproduce with `mak
 The eval also caught a deployment hazard: Claude 5.5 models spend `max_tokens` on reasoning
 first, and at 600 tokens 25 of 60 answers came back truncated or empty.
 
-[ClaimBench](https://github.com/sriram369/claimbench), the sibling project, benchmarks whether
-agents falsely claim they finished a task. Its [live demo](https://claimbench-lake.vercel.app/#demo)
-runs real models through this gateway with its own capped client key.
-
 ## Architecture and decisions
 
 - [DESIGN.md](DESIGN.md): goals and non-goals, the request path, failure classes, the serverless
   state problem, observability
 - [Architecture decision records](docs/adr/): failure classes, shared state, aiohttp, the router,
-  the cache, protecting the public demo
+  the cache, why there is no hosted demo
 
 ## Development
 
@@ -344,7 +311,7 @@ coverage, the site build and the benchmark gates on every push. The
 
 ## Status
 
-v0.1. Working and measured: everything above. Not yet: streaming (rejected with a clear 400),
+v0.1. Working and measured: everything above except the `auto` rule, which is measured and weak. Not yet: streaming (rejected with a clear 400),
 request coalescing, a learned router
 ([DESIGN.md section 8](DESIGN.md#8-future-work)).
 
