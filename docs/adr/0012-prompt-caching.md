@@ -76,7 +76,9 @@ factor:
 Read, write and long-prompt prices come from
 [OpenRouter's list](https://openrouter.ai/api/v1/models) of 2026-12-27, and the 12 hours from
 [OpenAI](https://developers.openai.com/api/docs/guides/prompt-caching). Google says "all Gemini 4 models"
-and doesn't say if that includes Helium. We assume so. Cached tokens count toward the length of a prompt.
+and doesn't say if that includes Helium. We assume so. For Gemini 3.5 Flash-Lite the list has a write
+price of $0.0833, which is the storage that Google adds to the input price. The config has the sum,
+$0.3834, because we price written tokens instead of input tokens, not on top of them. Cached tokens count toward the length of a prompt.
 
 - **Cost of a request.** The bill that OpenRouter reports still comes first. These prices are used when
   there is none.
