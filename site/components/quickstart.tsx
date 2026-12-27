@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState } from "react";
 import { Check, Copy } from "@phosphor-icons/react/dist/ssr";
+import { Breakable } from "@/components/breakable";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 
 /*
@@ -16,7 +17,7 @@ const TABS: { id: TabId; label: string; code: string; note: string }[] = [
     id: "start",
     label: "1. Start it",
     code: "uv tool install git+https://github.com/sriram369/switchyard\nswitchyard start",
-    note: "Needs uv, a free Python tool. It asks for your OpenRouter key and keeps it in your computer's keychain. No key? Press Enter for simulated models, for free. Ctrl+C stops it.",
+    note: "Needs uv, a free Python tool. It asks for your OpenRouter key and keeps it in your computer’s keychain. No key? Press Enter for simulated models, for free. Ctrl+C stops it.",
   },
   {
     id: "ask",
@@ -77,7 +78,7 @@ export function Quickstart({ className }: { className?: string }) {
                 <span className="select-none text-faint" aria-hidden="true">
                   ${" "}
                 </span>
-                {line}
+                <Breakable text={line} />
               </span>
             ))}
           </code>

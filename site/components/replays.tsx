@@ -99,7 +99,7 @@ export function Replays({ items }: { items: Replay[] }) {
       <div id={`replay-${replay.id}`} role="tabpanel" aria-label={replay.label}>
         <div className="flex flex-col gap-4 border-b border-line px-4 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-6 sm:py-5">
           <div className="max-w-[58ch]">
-            {replay.question && <p className="mb-2 text-[15px] leading-6 text-ink">&quot;{replay.question}&quot;</p>}
+            {replay.question && <p className="mb-2 text-[15px] leading-6 text-ink">“{replay.question}”</p>}
             <p className="text-[14px] leading-6 text-ink-2">{replay.summary}</p>
           </div>
           <button

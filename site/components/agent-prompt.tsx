@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Check, Copy } from "@phosphor-icons/react/dist/ssr";
+import { Breakable } from "@/components/breakable";
 
 /*
  * "For your agent": one prompt a visitor pastes into Claude Code, Cursor or Codex. The wording is
@@ -42,7 +43,7 @@ export function AgentPrompt({ site, className }: { site: string; className?: str
         <span className="select-none text-faint" aria-hidden="true">
           &gt;{" "}
         </span>
-        {prompt}
+        <Breakable text={prompt} />
       </p>
       <p className="px-4 pb-3 pt-2 text-[12.5px] leading-5 text-muted">
         Works in Claude Code, Cursor or Codex. The agent installs the gateway, writes a config, points your OpenAI

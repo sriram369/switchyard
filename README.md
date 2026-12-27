@@ -317,9 +317,9 @@ models did not show that the check helps yet. It adds about 0.4 ms to a typical 
 
 - **Claude refused its own notes.** Newer Claude models sign their thinking together with everything said
   before. The claim check had asked a question in between that the app never saw, so by Anthropic's rules
-  the next turn is an error: 12 of 30 test conversations broke. Switchyard now leaves out thinking that
-  Claude would refuse, and tells the app. *Found by a code review, then a strict fake model. Not yet tried
-  with the real one.* [Details](docs/adr/0008-claim-check.md#the-models-thinking)
+  the next turn is an error. Switchyard now leaves out thinking that Claude would refuse, and tells the
+  app. It did so in 18 real runs with Claude Haiku 5.5, and none got an error. *Found by a code review,
+  then a strict fake model. A real Claude never showed us the error.* [Details](docs/adr/0008-claim-check.md#the-models-thinking)
 - **Half an answer that looked whole.** Llama 3.1 8B stopped at exactly its limit of 8,192 tokens, in the
   middle of 372 tool calls, and the provider didn't say that it was cut off. Switchyard now compares the
   length with the limit itself. *Found by a real call in a ClaimBench run.*

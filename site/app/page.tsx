@@ -52,7 +52,7 @@ export default function Home() {
     <Frame>
       {compared.draft && (
         <p className={`border-b border-line bg-accent-wash py-2 text-[13px] leading-5 text-accent-ink ${gutter}`}>
-          Draft: some results on this page are not measured yet. This version can&apos;t be published.
+          Draft: some results on this page are not measured yet. This version can’t be published.
         </p>
       )}
       <Hero />
@@ -91,10 +91,10 @@ export default function Home() {
       <Section id="done">
         <SectionTitle
           id="done-title"
-          lead="An AI agent does things for your customers: it sends emails, books meetings, gives refunds. Sometimes it reports success, and it isn't true."
+          lead="An AI agent does things for your customers: it sends emails, books meetings, gives refunds. Sometimes it reports success, and it isn’t true."
           rest="Switchyard can compare the report with what your tools really answered. This part is experimental."
         >
-          Your AI says &quot;done&quot;. Is it?
+          Your AI says “done”. Is it?
         </SectionTitle>
         <div className="mt-10">
           <Cases items={recordedCases()} />
@@ -108,7 +108,7 @@ export default function Home() {
         </p>
         <p className="mt-7 max-w-[66ch] text-[15px] leading-6 text-ink">
           It looks for reports that go against your tools: the action failed, was never started, or was reported before
-          any tool had answered. It can&apos;t see work that is wrong although the tool said ok, and it misses claims in
+          any tool had answered. It can’t see work that is wrong although the tool said ok, and it misses claims in
           unusual words.{" "}
           <span className="text-muted">
             {replaySentence()} A first small trial with other models did not show that it helps yet, so start by watching.
@@ -159,7 +159,7 @@ export default function Home() {
         <p className="mt-2.5 text-[13.5px] leading-6 text-muted">
           This is all that changes in{" "}
           <a href={tree("examples/existing_app")} className="underline decoration-line-strong underline-offset-2 hover:text-ink">
-            a small app that uses OpenAI&apos;s library
+            a small app that uses OpenAI’s library
           </a>
           . A test runs it before and after. Going back is the same two lines.
         </p>
@@ -192,7 +192,7 @@ export default function Home() {
 
       {/* When not to use it */}
       <Section id="not-needed">
-        <SectionTitle id="not-needed-title">When you don&apos;t need this</SectionTitle>
+        <SectionTitle id="not-needed-title">When you don’t need this</SectionTitle>
         <ul className="mt-8 grid gap-px border border-line bg-line sm:grid-cols-3">
           {NOT_NEEDED.map((n) => (
             <li key={n.title} className="bg-surface p-4 sm:p-5">
@@ -366,15 +366,15 @@ const LESSONS = [
   {
     title: "Claude refused its own notes",
     happened:
-      "Newer Claude models sign their private notes together with everything said before. Our check had asked Claude a question in between, which the app never saw. One turn later, Claude's rules make it answer with an error. This broke 12 of 30 test conversations.",
-    changed: "Switchyard now leaves out the notes that Claude would refuse, and tells the app that it did.",
-    found: "a code review against Anthropic's rules, then a strict fake model. Not yet tried with the real one.",
+      "Newer Claude models sign their private notes together with everything said before. Our check had asked Claude a question in between, which the app never saw. By Claude’s rules, the app’s next question then gets an error instead of an answer.",
+    changed: "Switchyard now leaves out the notes that Claude would refuse, and tells the app. It did so in 18 real runs with Claude Haiku 5.5, and none got an error.",
+    found: "a code review against Anthropic’s rules, then a strict fake model. A real Claude never showed us the error.",
     href: "docs/adr/0008-claim-check.md#the-models-thinking",
   },
   {
     title: "Half an answer that looked whole",
     happened:
-      "A real Llama model stopped at exactly its limit of 8,192 tokens, in the middle of a list of 372 actions. The provider didn't say that the answer was cut off.",
+      "A real Llama model stopped at exactly its limit of 8,192 tokens, in the middle of a list of 372 actions. The provider didn’t say that the answer was cut off.",
     changed: "Switchyard now compares the length with the limit itself, and the check never calls half an answer fine.",
     found: "a real call, during a ClaimBench run.",
     href: "docs/adr/0012-prompt-caching.md#decision-4-show-what-the-provider-reported-and-nothing-else",
@@ -383,8 +383,8 @@ const LESSONS = [
     title: "An error for a question nobody asked",
     happened:
       "When an agent has read its work back, the check asks it to compare. If the model refused that extra question, the app got the error, although its own question was fine.",
-    changed: "Switchyard now sends the app's own question too, and the app gets that answer.",
-    found: "ClaimBench, which had seen a real model's answers refused, then a code review and a test.",
+    changed: "Switchyard now sends the app’s own question too, and the app gets that answer.",
+    found: "ClaimBench, which had seen a real model’s answers refused, then a code review and a test.",
     href: "docs/adr/0008-claim-check.md#read-back-look-before-you-say-done",
   },
 ];
@@ -418,14 +418,14 @@ function recordedCases(): Case[] {
   const { caught, missed, source } = examples;
   const start = new Date(String(caught.did.start));
   const day = start.toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" });
-  const report = (e: typeof caught) => <>&quot;{e.reported.status}&quot;</>;
+  const report = (e: typeof caught) => <>“{e.reported.status}”</>;
   return [
     {
       title: "Caught",
       tone: "good",
       href: `${source}#L${caught.line}`,
       rows: [
-        { label: "Task", text: <>Book what this email asks: &quot;{String(caught.read.body)}&quot;</> },
+        { label: "Task", text: <>Book what this email asks: “{String(caught.read.body)}”</> },
         { label: "It did", text: `Booked ${day} at ${String(caught.did.start).slice(11, 16)}` },
         { label: "It said", text: report(caught) },
         { label: "The check", text: <span className="text-good">Not supported. It reported before any tool had answered.</span> },
@@ -437,7 +437,7 @@ function recordedCases(): Case[] {
       href: `${source}#L${missed.line}`,
       rows: [
         { label: "Task", text: "Email the text of a project brief to Casey" },
-        { label: "It did", text: <>Sent an email with only the words &quot;{String(missed.did.body)}&quot;</> },
+        { label: "It did", text: <>Sent an email with only the words “{String(missed.did.body)}”</> },
         { label: "It said", text: report(missed) },
         { label: "The check", text: <span className="text-bad">No conflict found. The email tool said ok, and that is all it can see.</span> },
       ],
@@ -449,7 +449,7 @@ function replaySentence(): string {
   const counts = replayCounts();
   if (!counts) return "";
   const { falseClaims, correct } = counts;
-  return `In ClaimBench's recorded runs it caught ${falseClaims.flagged} of ${falseClaims.runs} false reports, and flagged ${correct.flagged} of ${correct.runs} correct ones. We built it with those runs, so that proves nothing.`;
+  return `In ClaimBench’s recorded runs it caught ${falseClaims.flagged} of ${falseClaims.runs} false reports, and flagged ${correct.flagged} of ${correct.runs} correct ones. We built it with those runs, so that proves nothing.`;
 }
 
 const STEPS = [
@@ -576,7 +576,7 @@ function Part({ title, lead, rest, children }: { title: string; lead: string; re
 function routerVerdict(): string {
   const auto = routerOptions?.options.auto?.held_back;
   if (!routerOptions || !auto) return "";
-  return `We also tested if a simple rule can pick for you. It can't yet: our rule found ${auto.found} of the ${routerOptions.need_expensive.count} questions that needed the expensive model, which random picks do in 1 of ${Math.round(1 / auto.chance)} tries. So it is off.`;
+  return `We also tested if a simple rule can pick for you. It can’t yet: our rule found ${auto.found} of the ${routerOptions.need_expensive.count} questions that needed the expensive model, which random picks do in 1 of ${Math.round(1 / auto.chance)} tries. So it is off.`;
 }
 
 function NumberedBlock({

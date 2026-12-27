@@ -33,7 +33,7 @@ export function Wordmark() {
 function Nav() {
   const links = [
     { href: "/#how", label: "How it works" },
-    { href: "/#done", label: "Checking \"done\"" },
+    { href: "/#done", label: "Checking “done”" },
     { href: "/#run", label: "Run it" },
     { href: "/#benchmarks", label: "Benchmarks" },
   ];

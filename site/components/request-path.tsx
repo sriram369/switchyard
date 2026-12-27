@@ -76,7 +76,7 @@ export function RequestPath({ models }: { models: string[] }) {
 
   // ---- Wide layout (sm and up). Captions keep at least 10 px to the box edge. ----
   const H = { client: { x: 0, y: 78, w: 62, h: 40, label: "client", sub: "any SDK" } } as Record<string, Box>;
-  H.auth = { x: 80, y: 78, w: 82, h: 40, label: "auth", sub: "app's key" };
+  H.auth = { x: 80, y: 78, w: 82, h: 40, label: "auth", sub: "app’s key" };
   H.router = { x: 180, y: 78, w: 98, h: 40, label: "router", sub: "route by name" };
   H.cache = { x: 296, y: 78, w: 88, h: 40, label: "cache", sub: "exact match" };
   H.exec = { x: 402, y: 78, w: 104, h: 40, label: "executor", sub: "retry, backup" };
@@ -96,7 +96,7 @@ export function RequestPath({ models }: { models: string[] }) {
   const bw = 168;
   const V: Box[] = [
     { x: cx, y: 0, w: bw, h: 46, label: "client", sub: "any OpenAI SDK" },
-    { x: cx, y: 68, w: bw, h: 46, label: "auth", sub: "app's key" },
+    { x: cx, y: 68, w: bw, h: 46, label: "auth", sub: "app’s key" },
     { x: cx, y: 136, w: bw, h: 46, label: "router", sub: "route by name" },
     { x: cx, y: 204, w: bw, h: 46, label: "cache", sub: "exact match" },
     { x: cx, y: 272, w: bw, h: 46, label: "executor", sub: "retry, backup" },
@@ -123,7 +123,7 @@ export function RequestPath({ models }: { models: string[] }) {
         <desc id="rp-desc">
           A request goes from the client through auth, the router and the exact cache to the executor. A cache hit
           returns to the client at zero cost. The executor tries targets in order behind circuit breakers: here the
-          first target&apos;s breaker is open, so it is skipped and the second answers. Every request is written to the
+          first target’s breaker is open, so it is skipped and the second answers. Every request is written to the
           cost ledger per client and feature.
         </desc>
         {/* cache hit returns straight to the client */}
@@ -168,7 +168,7 @@ export function RequestPath({ models }: { models: string[] }) {
         <title id="rpm-title">The request path through Switchyard</title>
         <desc id="rpm-desc">
           Client, auth, router, exact cache and executor in a column. The executor tries three upstream models in
-          order; the first target&apos;s breaker is open, so the second answers. A cache hit returns to the client at zero
+          order; the first target’s breaker is open, so the second answers. A cache hit returns to the client at zero
           cost, and every request is written to the cost ledger.
         </desc>
         <path d={`M${cx} 227 H6 V23 H${cx}`} className={wire} strokeDasharray="2 4" />

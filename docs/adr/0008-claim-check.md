@@ -230,7 +230,10 @@ the system text, the tools and every earlier message. If any of that has changed
 answer and what was wrong with it. The thinking of that answer doesn't fit the history that the app
 has. Until 2026-12-27 we passed it on, and the app's next request would have failed on Claude Opus 5.6
 and Sonnet 5.6, and possibly on others. We found this in the documentation, and showed it with a fake
-model that checks its signatures in the same way. It has not been tried with a real model yet.
+model that checks its signatures in the same way. We have never seen the error from a real Claude.
+Since the fix, Claude Haiku 5.5 has gone through `enforce` in 18 of ClaimBench's real runs. Its thinking
+was removed 18 times, and no request got a 400. That shows that the fix does no harm. It doesn't show that
+Haiku would have refused without it, and Opus 5.6 and Sonnet 5.6 are not tried yet.
 
 - **An answer written after hidden messages is delivered without its thinking.** The newest thinking
   may be left out, but none in between. All later thinking is then tied to the history that the app

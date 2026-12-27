@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Breakable } from "@/components/breakable";
 import { Badge } from "@/components/ui/badge";
 import type { Comparison } from "@/lib/claims";
 import { int, pct } from "@/lib/format";
@@ -47,7 +48,7 @@ export function ComparisonCards({ values: v }: { values: Comparison }) {
   const cards = [
     {
       value: known(v.false_done_without, v.false_done_with) ? `${int(v.false_done_without)} to ${int(v.false_done_with)}` : null,
-      text: `false "done" reports, without and with the check${v.runs === null ? "" : `, in ${int(v.runs)} runs each`}`,
+      text: `false “done” reports, without and with the check${v.runs === null ? "" : `, in ${int(v.runs)} runs each`}`,
     },
     {
       value: known(v.correct_made_worse) ? int(v.correct_made_worse) : null,
@@ -88,7 +89,7 @@ const WAY_IN = [
   {
     title: "Act where it matters",
     code: "x-switchyard-verify: enforce",
-    text: "If it is right often enough, turn this on where a false \"done\" is expensive, such as refunds or emails. The AI gets one chance to correct itself. If it can't, the answer says \"not confirmed\".",
+    text: "If it is right often enough, turn this on where a false “done” is expensive, such as refunds or emails. The AI gets one chance to correct itself. If it can’t, the answer says “not confirmed”.",
   },
 ];
 
@@ -114,7 +115,7 @@ export function ChangedLines({ lines }: { lines: { before: string; after: string
   const row = (sign: "-" | "+", text: string) => (
     <span key={sign + text} className={`grid grid-cols-[2ch_1fr] px-4 ${sign === "+" ? "bg-accent-wash text-ink" : "text-muted"}`}>
       <span className={sign === "+" ? "text-accent-ink" : ""}>{sign}</span>
-      <span className="[overflow-wrap:anywhere]">{text}</span>
+      <span className="[overflow-wrap:anywhere]"><Breakable text={text} /></span>
     </span>
   );
   return (

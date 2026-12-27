@@ -54,7 +54,7 @@ function VersionStory() {
   const rows = [
     {
       topic: "Trying it",
-      v1: "A live demo that spent the author's key.",
+      v1: "A live demo that spent the author’s key.",
       v2: "Recorded requests on the site, and your own key on your computer.",
     },
     {
@@ -73,8 +73,8 @@ function VersionStory() {
       topic: "Different from other gateways",
       v1: "No. Backup models and saved answers already existed elsewhere.",
       v2: values.false_done_with === null || values.false_done_without === null
-        ? "Not measured yet: the check of false \"done\" reports."
-        : `It checks "done" reports of AI agents. False ones went from ${int(values.false_done_without)} to ${int(values.false_done_with)} in ${int(values.runs)} runs each.`,
+        ? "Not measured yet: the check of false “done” reports."
+        : `It checks “done” reports of AI agents. False ones went from ${int(values.false_done_without)} to ${int(values.false_done_with)} in ${int(values.runs)} runs each.`,
     },
   ];
   return (
