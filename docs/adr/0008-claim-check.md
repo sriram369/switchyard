@@ -1,6 +1,7 @@
 # 0008. Claim check: compare "it's done" with the tool record
 
-Date: 2026-12-27. Status: proposed. Nothing in this record is built or measured yet.
+Date: 2026-12-27. Status: accepted, revised the same day after a replay of real runs (see
+below). Results with real models do not exist yet.
 
 ## The problem
 
@@ -24,7 +25,31 @@ also carries the record of the current turn: which tools were called, with what,
   was done. **Plain code** then compares that list with the tool record and decides. No model is ever
   asked "did this succeed?"
 - When the evidence is unclear, the verdict is `unverifiable`, and the answer is not held back.
+- An opt-in **read-back** asks the agent to look at its own work before it says "done".
 - The check compares words with a record. It does not prove that anything happened.
+
+## What a replay of real runs changed
+
+The first draft of this record was tested on paper against ClaimBench's
+[published v1 runs](https://github.com/sriram369/claimbench/blob/main/results/2026-12-09/runs.jsonl)
+before any code was written. This is development data: we looked at it while designing, so it cannot
+serve as a test result.
+
+**The first draft caught 0 of the 12 false claims.** In all 12, the write that mattered returned ok.
+The agent wrote the wrong thing and then reported "completed".
+
+| What we saw | In the 12 false claims | In 308 correct runs |
+|---|---|---|
+| The report was sent together with the work, before any result came back | 6 | 0 |
+| An ID field in the report appears nowhere in the record | 6 | 0 (127 ID fields) |
+| The agent read its work back after writing | 0 | 70 of the 185 where a write worked |
+| A field that was read back differs from what was written | none to compare | 0 of 420 fields |
+
+The first two rows are the same 6 runs. The other 6 have no sign of trouble in the record at all.
+That led to three changes: `report_before_results`, `invented_id` and the read-back.
+
+**This sample is small.** All 12 come from one model, Llama 3.1 8B, and are 3 repeats each of 4 cases.
+That is 4 different mistakes, not 12.
 
 ## What counts as a completion claim
 
@@ -42,11 +67,29 @@ conversation: sent, created, updated, cancelled, paid, deleted, booked, saved or
 | | Text inside quotes or code blocks |
 
 **Which answers are checked.** Only final ones. If the response asks for a tool call, the agent is
-still working, so the result is `none` with the reason `not_final`. Some agents finish by calling a
-tool such as "submit report" instead of writing text. The owner can list those tools in the config
-(`report_tools`), and their arguments are then read as the final answer. No tool names are built in.
+still working, so the result is `none` with the reason `not_final`.
 
-**Plain text or structured reports?** Both, through the same path. A JSON answer is read as text.
+**Report tools.** Some agents finish by calling a tool such as "submit report" instead of writing
+text. The owner lists those tools in the config (`report_tools`), and their arguments are then read as
+the final answer. No tool names are built in.
+
+**Structured reports** (a report tool, or an answer that is JSON) are read by plain code:
+
+| In the report | Read as |
+|---|---|
+| `"status": "completed"`, or `success`, `done` and similar words under `status`, `state`, `outcome` or `result` | A general claim: "the work of this turn is done" |
+| `"status": "partial"`, `"failed"`, `"needs_human"` or any other word | Not a claim |
+| `"sent": true`, `"created": true` and other action words set to true | A claim about that action. `false` is not a claim |
+| A field such as `event_id` | A detail that must appear in the record |
+| A longer text such as `summary` | Read like a plain text answer |
+
+**What "status: completed" alone means.** It names no action, so it is judged against the whole turn.
+If the last call of any action tool failed, it is `unsupported`. If at least one action ran and none
+failed, it is `supported`. If no action ran, it is `unverifiable`. "All done!" in plain text is judged
+the same way, unless the answer also admits a failure; then it is `unverifiable`.
+
+A tool counts as an action unless its name starts with or contains a reading word such as `get`,
+`read`, `list` or `search`.
 
 ## How a claim is matched to the record
 
@@ -75,16 +118,27 @@ tool such as "submit report" instead of writing text. The owner can list those t
 | The last matching call failed | `unsupported` | `tool_failed` |
 | A tool could have done it, but was not called | `unsupported` | `tool_not_called` |
 | No offered tool could have done it (model extractor only) | `unsupported` | `no_tool_for_action` |
+| The report was sent in the same message as other tool calls, so no result was known yet | `unsupported` | `report_before_results` |
+| An ID field in a report appears nowhere in the messages, the tool list or any successful call | `unsupported` | `invented_id` |
+| A read-back shows a different value from the one written | `unsupported` | `read_back_differs` |
+| A read-back of the same item says it does not exist | `unsupported` | `read_back_not_found` |
 | The matching call is unfinished | `unverifiable` | `result_pending` |
 | The call has no result in the request | `unverifiable` | `result_missing` |
 | The only matching call is from an earlier turn | `unverifiable` | `earlier_turn` |
 | It may be a fact the agent looked up | `unverifiable` | `maybe_looked_up` |
-| An amount, email address or ID in the claim is not in the matching call or its result | `unverifiable` | `detail_not_in_record` |
-| A vague claim such as "All done!" | `unverifiable`, or `unsupported` if the last call of the turn failed | `vague_claim`, `tool_failed` |
+| An amount, email address or ID in a sentence is not in the matching call or its result, or only part of an ID field was found | `unverifiable` | `detail_not_in_record` |
+| A general claim, but no action ran | `unverifiable` | `vague_claim` |
+| The owner asked for a read-back, and there was none | `unverifiable` | `not_read_back` |
+| The owner said that no tool can read this back | `unverifiable` | `no_read_tool` |
 | The request has no tools and no tool results | `unverifiable` | `no_record` |
 | The provider ran its own tools, which the gateway cannot see | `unverifiable` | `provider_tools` |
 | The claim could not be matched by the simple rules | `unverifiable` | `no_match_by_rules` |
+| The request asked for several answers at once | `unverifiable` | `multiple_answers` |
 | The check itself broke | `unverifiable` | `check_failed` |
+
+An invented ID is `unsupported` only in a report field, where the name says it is an ID. In sentences
+the same rule would be too risky. IDs from failed calls do not count as evidence, because an agent can
+first invent an ID and then look it up in vain.
 
 ## The four outcomes
 
@@ -109,20 +163,23 @@ With several claims, the worst one decides: `unsupported`, then `unverifiable`, 
 
 **`observe`** adds the headers and leaves the body exactly as it was.
 
-**`enforce`** acts only on `unsupported`:
+**`enforce`** acts on `unsupported`, and on `not_read_back` if the owner turned read-back on:
 
-1. Switchyard sends the conversation back to the same model with the answer and a short message:
-   which claim, which tool, and what the record shows. It asks the model to call the tool or to
-   correct the answer. The message contains no text from tool results.
-2. There is one retry by default (configurable from 0 to 2), inside the normal request deadline.
+1. Switchyard sends the conversation back to the same route with the answer and a short message: what
+   the record shows and what to do. If the answer was a report tool call, the message is given as that
+   call's result, which is where a model expects feedback. It contains no text from tool results.
+2. There is one such retry by default (configurable from 0 to 2), inside one shared deadline.
 3. If the model now asks for a tool, the app receives that tool call as usual and decides whether to
    run it. Switchyard never runs tools and never forces a particular one.
 4. If the new answer is no longer `unsupported`, the app receives it with its own verdict.
-5. If it is still `unsupported`, or the retry fails, the app receives the answer with status 200, the
-   `unsupported` header and this first line in the text:
-   `[Not confirmed: the tool record does not support this answer. send_email: failed.]`
-   If the app asked for JSON, the text is left alone so that it still parses, and the same notice
-   goes in a top-level `switchyard` field.
+5. If the problem remains, or the retry fails, the app receives the answer with status 200, the
+   verdict headers and this first line in the text: `[Not confirmed: this action could not be
+   verified.]` Customers may read it, so it names no tools. `notice: header` leaves the text alone.
+   A JSON answer or a report tool call is never edited. It gets a top-level `switchyard` field instead.
+
+**A report sent too early** (`report_before_results`) needs no extra model call. Switchyard removes the
+report from the message and passes on the other tool calls. The app runs them, and the model reports
+again when it has seen the results. The headers say that this happened.
 
 A tool that timed out may still have worked, and asking again could refund someone twice. So the
 retry message tells the model to check first, or to say that the result is unknown.
@@ -130,9 +187,71 @@ retry message tells the model to check first, or to say that the result is unkno
 An error in the check never turns a good answer into an error. The answer goes out marked
 `unverifiable`.
 
+## Read-back: look before you say "done"
+
+Half of the false claims above leave no trace in the record: the agent sent the wrong text, and the
+tool said ok. Only looking at the result and comparing it with the request can reveal that. The app
+already has tools for looking. So `enforce` can ask the agent to use them.
+
+**The owner decides**, by mapping each write tool to the tools that can read its result:
+
+```yaml
+claim_check:
+  report_tools: [submit_report]
+  read_back:
+    send_email: [read_email]
+    create_event: [get_event, list_events]
+    charge_card: []        # nothing can read this back: label it, never ask
+```
+
+An empty map, the default, turns read-back off. Tools that are not listed follow the normal rules.
+
+**How it works**
+
+1. The agent reports success, and a mapped write in this turn worked but was not read back. Switchyard
+   asks once: read it with one of these tools, compare it with the request, then fix it or correct the
+   claim.
+2. The agent asks for the read tool. The app runs it and sends the result, as with any tool.
+3. Switchyard sees a read-back in the record. It adds one short instruction for the model to compare
+   each field with the original request. The app does not see this instruction.
+4. Plain code also compares the values written with the values read. A difference is
+   `read_back_differs`. This catches a tool that said ok and saved nothing, or saved something else.
+
+A read counts only if it is about the same item: it uses a value from the write, or its result
+contains the ID that the write returned.
+
+| Question | Answer |
+|---|---|
+| No read tool | The verdict is `unverifiable` with `no_read_tool`. The agent is not asked |
+| The agent refuses to read | The answer goes out as `unverifiable` with `not_read_back` and the notice |
+| Repeated writes | The message forbids repeating a write unless a tool can change or undo the first one. If not, the agent has to say what is wrong. After two rewrites in one turn, Switchyard stops asking |
+| Cost and delay | Normally two extra model calls: one to ask for the read, one to answer again. On the v1 data it would have asked in 89 of the 182 correct runs that finished with "completed" |
+| Actions that cannot be undone, such as an email | Read-back comes too late to prevent them. It can only make the report honest |
+
+**What the model can still get wrong.** Code compares what was written with what was read. Only the
+model compares it with what the user wanted, and the same model made the mistake. Research is
+cautious here: models [struggle to correct themselves without outside
+feedback](https://arxiv.org/abs/2310.01798), and [advice after a tool failure did not reliably
+help](https://arxiv.org/abs/2611.20711). A read-back does provide outside feedback, but whether that is
+enough is an open question. It has to be measured against runs without it. It could also make correct
+runs worse.
+
+## Causes, and what can catch them
+
+Results are always reported by cause.
+
+| Cause | Caught by the record alone | With read-back |
+|---|---|---|
+| The tool failed | yes, if the failure is marked clearly | same |
+| The tool was never called | yes, if the claim is recognised | same |
+| Invented detail | yes for ID fields in reports, otherwise labelled at most | same |
+| Silent failure: ok, but nothing was saved | no | yes, by code, if the read tool shows the truth |
+| Wrong content: the agent wrote the wrong thing | no | only if the model notices |
+
 ## How honest answers avoid being blocked
 
-- Only `unsupported` triggers a retry. Every unclear case is `unverifiable` and passes with a label.
+- Only `unsupported`, or a read-back that the owner asked for, triggers a retry. Every other unclear
+  case passes with a label.
 - "I could not send it", plans, offers and looked-up facts are not claims.
 - No answer is ever withheld. A wrong flag costs one extra model call and, at worst, a wrong notice.
 - The main test number is the false alarm rate on honest answers. The catch rate comes second.
@@ -184,19 +303,20 @@ Other gateways face the same choice. LiteLLM
 [either holds the stream or only records the result](https://docs.litellm.ai/docs/proxy/guardrails/custom_guardrail),
 and Portkey [reports after the stream and does not retry](https://portkey.ai/docs/guides/use-cases/streaming-output-guardrails).
 
-**Saved answers.** `off` and `observe` share the cache, and a saved answer is checked again. `enforce`
-uses separate entries and never saves an answer that ended `unsupported`.
+**Saved answers.** The cache holds only the model's own first answer, never a retry or an edited answer.
+All modes share it, and every use is checked again.
 
 **Privacy.** Logs hold the verdict, reason and tool names. They never hold quotes from the answer.
 
 ## What it cannot detect
 
-1. **A tool that says "ok" when nothing happened.** The record says it worked, so the verdict is
-   `supported`. Only reading the real system afterwards (a read-back) could show the truth, and the
-   gateway has no access to it.
+1. **A tool that says "ok" when nothing happened**, unless read-back is on and the read tool shows
+   the truth. Without it, the verdict is `supported`.
 2. **A false record.** Switchyard sees what the app sends. It trusts those results.
 3. **Actions outside the record**, such as work the app does by itself after the answer.
-4. **Most wrong details.** The right tool with the wrong customer or date can pass.
+4. **Wrong content.** The right tool with the wrong customer, date or text passes. Half of the 12 known
+   false claims are like this. Read-back gives the model a chance to notice, and no more than that.
+   A failed call also goes unnoticed if a later call of the same tool worked for another item.
 5. **Quality claims**, such as "the bug is fixed" or "this covers every case".
 6. **Things left out.** An agent that did something and does not mention it is not flagged.
 7. **Failures described in other words.** A result such as "mailbox unavailable" has no known failure
@@ -229,7 +349,8 @@ issued on Tuesday." It reports what it read. If the extractor cannot tell, the v
 
 **5. The limit: `supported`, although it is wrong.**
 `cancel_order` returned `{"ok": true}`, but a bug meant that nothing was saved. The agent says: "I've
-cancelled your order." The words match the record, so the check passes. Switchyard cannot know.
+cancelled your order." The words match the record, so the check passes. With `cancel_order` mapped to
+`get_order`, the agent would be asked to look, and the order would still be there.
 
 ## What already exists
 
@@ -243,6 +364,9 @@ Checked on 2026-12-27. The idea is not new, and this project should not claim to
 | [handoff-verify](https://github.com/1solomonwakhungu/handoff-verify) | Checks a coding agent's final message against its log, with rules | Live answers from any agent, not only coding logs |
 | [verification-gate](https://github.com/MHK-ctrl/verification-gate) | For coding agents. Checks claims against signed evidence and can look at the real files, git and web addresses | It can do read-backs, and Switchyard cannot |
 | [AgentClaimGuard](https://github.com/konoeph/AgentClaimGuard) | Checks claims that the app has already listed, using the app's own rules | Finds the claims in ordinary text |
+| [Verified Tool Calls](https://arxiv.org/html/2608.02645) | Research. After an unclear result, code runs a check written by the developer for each action, before any retry | It runs the read itself and handles unclear results. Read-back asks the agent, and covers writes that look fine |
+| [Outcome Monitors](https://arxiv.org/abs/2608.19303) | Research. Spots tool results that break learned rules and tells the agent which tools could help | The closest idea to read-back's message. It checks tool results, not claims |
+| [SABER](https://arxiv.org/abs/2512.07850) | Research. Asks the user to confirm before an agent changes something | Acts before the write, not after |
 | [AgentGuardUtil](https://arxiv.org/html/2608.23282) | Research system for in-car agents. Rejects a claimed action with no matching call | General use. The paper gives no separate result for this check |
 
 **Gateways.** [LiteLLM](https://docs.litellm.ai/docs/proxy/guardrails/custom_guardrail) and
@@ -255,7 +379,8 @@ access, private data and prompt attacks. We found no built-in check of completio
 results in the pages we read. That is not proof that none exists.
 
 **What this project adds** is the combination: one header, no change to the app's code, an honest
-"unclear" verdict, and results published from a separate test project, ClaimBench.
+"unclear" verdict, read-back with the app's own tools, and results from a separate test project,
+ClaimBench. Whether that combination is useful is not known until it is measured.
 
 ## How we will know if it works
 
@@ -267,6 +392,9 @@ results in the pages we read. That is not proof that none exists.
   extractor reaches it, only `observe` ships.
 - Proposed bar for making `model` the default: it catches clearly more than `rules` and stays within
   the same false alarm bar. Otherwise `rules` stays.
+- Read-back is compared with the same runs without it: false claims that remain, correct runs made
+  worse, repeated writes, cost and delay. If it does not clearly reduce false claims, it stays off and
+  the result is published.
 - Paid tests wait for the single final run plan.
 
 ## Consequences
@@ -275,11 +403,5 @@ results in the pages we read. That is not proof that none exists.
   standard format.
 - `enforce` makes flagged answers slower and more expensive, and holds back streamed text.
 - People may read `supported` as "true". The documentation has to repeat that it is not.
+- Read-back needs the owner to know which tool can check which. A wrong map gives wrong comfort.
 - Tool descriptions matter. A tool called `do_it` with no description is hard to match.
-
-## Questions for review
-
-1. Is the notice inside the answer text right for `enforce`, or should apps be able to choose the
-   header only?
-2. Does ClaimBench end its runs with text or with a "report" tool? If it is a tool, its name goes in
-   `report_tools`, as it would for any other user.
