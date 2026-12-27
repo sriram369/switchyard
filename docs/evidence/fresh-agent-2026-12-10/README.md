@@ -22,7 +22,9 @@ Set up Switchyard in this project: read https://switchyard-llm.vercel.app/agents
 It skipped the "point your client" step because the project has no OpenAI client yet, which is
 correct, and said so.
 
-The full transcript is [`transcript.jsonl`](transcript.jsonl) (Claude Code `stream-json`).
+The transcript is [`transcript.jsonl`](transcript.jsonl) (Claude Code `stream-json`). On 2026-12-27
+details of the author's computer and account were trimmed: local paths, the user name, installed
+plugins and tools, start-up hooks and usage limits. The agent's steps and results are unchanged.
 Before it was committed, it was checked for the OpenRouter key and the generated client key;
 neither appears.
 
