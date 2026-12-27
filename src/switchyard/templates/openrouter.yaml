@@ -1,4 +1,6 @@
 # Switchyard config: real models through OpenRouter. Docs: https://github.com/sriram369/switchyard
+# Model list 2 (2026-12-27). `switchyard start` says when a newer list exists. It never changes
+# this file.
 #
 # `switchyard start` asks for your OpenRouter key and needs nothing else.
 # `switchyard serve` needs two environment variables (never put their values in this file):
@@ -19,9 +21,9 @@ providers:
     base_url: https://openrouter.ai/api/v1
     api_key_env: OPENROUTER_API_KEY
     # How long to wait for an answer, or for the next piece of a streamed answer. These models
-    # think before they answer. Haiku 5.5 takes about 10 s for that, Sonnet 5.5 about 11 s, and an
-    # answer that isn't streamed must be complete in this time. 45 s is enough for about 7,000
-    # tokens from Haiku. `smart` has its own limit below.
+    # think before they answer. An answer that isn't streamed must be complete in this time, and
+    # 45 s is enough for about 7,000 tokens from Claude Haiku, thinking included. `smart` and `best`
+    # have their own limits below.
     # A model that is too slow counts as failed, may be billed anyway, and the next one is paid too.
     # Raise this for more thinking ("reasoning": {"effort": "high"}), long answers, or when you
     # compare models. Lower it to leave a frozen model sooner. It must be under half of
@@ -30,18 +32,26 @@ providers:
 
 # Routes are the model names your app sends. Targets are tried in order: the first is
 # preferred, the rest are fallbacks (ideally from different vendors).
+# These models ignore `temperature`, except Gemini. The Claude models here can't be forced to call a
+# tool (`tool_choice: required`), the others can.
 routes:
   fast:
     targets:
       - {provider: openrouter, model: anthropic/claude-haiku-5.5, input_per_mtok: 0.10, output_per_mtok: 0.50}
-      - {provider: openrouter, model: google/gemini-3.1-flash-lite, input_per_mtok: 0.25, output_per_mtok: 1.50}
-      - {provider: openrouter, model: deepseek/deepseek-v3.2, input_per_mtok: 0.26, output_per_mtok: 0.38}
+      - {provider: openrouter, model: openai/gpt-6-luna, input_per_mtok: 0.10, output_per_mtok: 0.50}
+      - {provider: openrouter, model: google/gemini-3.5-flash-lite, input_per_mtok: 0.30, output_per_mtok: 2.50}
   smart:
-    timeout_s: 120   # Enough for about 15,000 tokens from Sonnet 5.5, thinking included.
+    timeout_s: 150   # Enough for 16,000 tokens from Claude or Gemini, and 9,500 from GPT.
     targets:
-      - {provider: openrouter, model: anthropic/claude-sonnet-5.5, input_per_mtok: 2.00, output_per_mtok: 10.00}
-      - {provider: openrouter, model: openai/gpt-4.1, input_per_mtok: 2.00, output_per_mtok: 8.00}
-      - {provider: openrouter, model: google/gemini-3.8-flash, input_per_mtok: 0.825, output_per_mtok: 4.125}
+      - {provider: openrouter, model: anthropic/claude-sonnet-5.6, input_per_mtok: 2.00, output_per_mtok: 10.00}
+      - {provider: openrouter, model: openai/gpt-6.2-sol, input_per_mtok: 2.00, output_per_mtok: 10.00}
+      - {provider: openrouter, model: google/gemini-helium, input_per_mtok: 1.50, output_per_mtok: 7.50}
+  best:   # The strongest models, for hard work. One answer can cost up to $0.32, or $0.64 with GPT.
+    timeout_s: 240
+    targets:
+      - {provider: openrouter, model: anthropic/claude-opus-5.6, input_per_mtok: 4.00, output_per_mtok: 20.00}
+      - {provider: openrouter, model: google/gemini-4-carbon, input_per_mtok: 4.00, output_per_mtok: 20.00}
+      - {provider: openrouter, model: openai/gpt-6.3-astra, input_per_mtok: 8.00, output_per_mtok: 40.00}
 
 # model: "auto" scores each request (code, reasoning words, tools, length) and picks a route.
 auto:
@@ -63,4 +73,4 @@ resilience:
   backoff_max_s: 2.0
   breaker_failure_threshold: 5
   breaker_reset_s: 30
-  request_deadline_s: 300   # Over all models that are tried. Leaves time for a backup model.
+  request_deadline_s: 540   # Over all models that are tried. Under the 10 minutes that OpenAI's library waits.

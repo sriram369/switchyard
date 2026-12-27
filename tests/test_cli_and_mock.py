@@ -75,7 +75,7 @@ def test_init_writes_a_valid_config(tmp_path: Path, mock: bool) -> None:
     args = ["init", "--config", str(target)] + (["--mock"] if mock else [])
     assert main(args) == 0
     config = load_config(target)
-    assert set(config.routes) == {"fast", "smart"}
+    assert set(config.routes) == {"fast", "smart"} | (set() if mock else {"best"})
     assert config.auth.required is not mock
 
 

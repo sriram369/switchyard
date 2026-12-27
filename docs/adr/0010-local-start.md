@@ -90,18 +90,9 @@ OpenRouter lets you set [on the key itself](https://openrouter.ai/keys).
 
 A model that is silent for longer than the time limit counts as failed, may be billed anyway, and a
 second model is paid too. The old limit of 25 seconds was too short. An answer that isn't streamed
-must be *complete* in that time, including the thinking. Median speeds from Artificial Analysis
-(read 2026-12-27):
-
-| Model | Thinking, before the first word | Then |
-|---|---|---|
-| [Claude Haiku 5.5](https://artificialanalysis.ai/models/claude-haiku-5-5), medium effort (the default) | 10 s | 223 tokens/s |
-| [Claude Sonnet 5.5](https://artificialanalysis.ai/models/claude-sonnet-5-5), high effort (the default) | 11 s | 142 tokens/s |
-| [GPT-4.1](https://artificialanalysis.ai/models/gpt-4-1) | 2 s | 95 tokens/s |
-
-So `fast` gets 45 seconds and `smart` 120, with 300 for the whole request. That leaves room for an
-answer of about 7,000 and 15,000 tokens. A route can have its own `timeout_s`, which is new. The
-price: a frozen model is noticed only after that time. Errors are still noticed at once.
+must be *complete* in that time, including the thinking. So the limits come from measured speeds, and
+a route can have its own `timeout_s`, which is new. [ADR 0011](0011-starter-models.md) has the numbers.
+The price: a frozen model is noticed only after that time. Errors are still noticed at once.
 
 With streaming, thinking counts as progress when the provider sends it.
 [OpenRouter sends summaries of it for Claude](https://openrouter.ai/docs/guides/best-practices/reasoning-tokens-providers).
@@ -121,7 +112,8 @@ For Gemini its documentation doesn't say, and with `"reasoning": {"exclude": tru
 ## Consequences
 
 - A few cut-off answers can use up the cap, although they cost less. The page shows them separately.
-- With the $1.00 cap, about six `smart` requests without `max_tokens` can run at once.
+- With the $1.00 cap, about six `smart` requests without `max_tokens` can run at once, and three
+  `best` ones.
 - On macOS, any Python script run by the same Python program can read the saved key without a
   question. The keychain protects against other apps, copies and backups, not against everything.
 - On a computer shared with other people, their programs can reach 127.0.0.1 too. Set

@@ -15,12 +15,11 @@ const WORDS: Record<string, string> = { gpt: "GPT", deepseek: "DeepSeek" };
 export function prettyModel(id: string): { vendor: string; name: string } {
   const [vendorId, model = vendorId] = id.split("/");
   const vendor = VENDORS[vendorId] ?? vendorId;
-  // "gpt-4.1" stays joined; other ids split on hyphens into words.
-  const name = /^gpt-/.test(model)
-    ? model.replace(/^gpt/, "GPT")
-    : model
-        .split("-")
-        .map((w) => WORDS[w] ?? (/^v\d/.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)))
-        .join(" ");
+  // Ids split on hyphens into words, but OpenAI writes "GPT-4.1" and "GPT-6 Luna".
+  const name = model
+    .split("-")
+    .map((w) => WORDS[w] ?? (/^v\d/.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)))
+    .join(" ")
+    .replace(/^GPT /, "GPT-");
   return { vendor, name };
 }

@@ -296,6 +296,29 @@ def test_the_config_in_the_current_folder_is_ignored(
     assert start_module.own_config(None)[0].providers["openrouter"].timeout_s == 60  # Kept.
 
 
+def test_an_old_model_list_is_kept_and_the_new_one_is_named(tmp_path: Path) -> None:
+    config, path = start_module.own_config(None)
+    book = start_module.open_book()
+
+    def greeting() -> str:
+        return start_module.welcome(config, path, ["saved"], book, port=8080, simulated=False)
+
+    assert start_module.NEWER_MODELS not in greeting()
+    new = path.read_text()
+    for older in ("# Model list 1", "# My own list"):
+        mine = new.replace("# Model list 2", older)
+        path.write_text(mine)
+        assert start_module.NEWER_MODELS in greeting()
+        assert path.read_text() == mine
+    book.close()
+
+
+def test_every_starter_route_has_three_makers() -> None:
+    config, _ = start_module.own_config(None)
+    for name, route in config.routes.items():
+        assert len({t.model.split("/")[0] for t in route.targets}) == 3, name
+
+
 @pytest.mark.parametrize(
     ("text", "why"),
     [

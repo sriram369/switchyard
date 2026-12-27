@@ -15,3 +15,4 @@ ones we don't like. Format: [Michael Nygard's ADRs](https://cognitect.com/blog/2
 | [0008](0008-claim-check.md) | Claim check: compare "it's done" with the tool record and read results back on request | 2026-12-27 |
 | [0009](0009-streaming.md) | Streaming: another model can take over only before the first piece | 2026-12-27 |
 | [0010](0010-local-start.md) | `switchyard start`: keychain, local-only page, and a spending cap that holds the highest cost first | 2026-12-27 |
+| [0011](0011-starter-models.md) | The models in the starter config: three makers per route, and a third route for the strongest | 2026-12-27 |

@@ -22,7 +22,7 @@ from switchyard.resilience import (
 
 
 def test_shipped_configs_are_valid() -> None:
-    assert set(load_config("switchyard.yaml").routes) == {"fast", "smart"}
+    assert set(load_config("switchyard.yaml").routes) == {"fast", "smart", "best"}
     assert load_config("examples/mock.yaml").auth.required is False
 
 

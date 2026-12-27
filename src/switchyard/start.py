@@ -12,6 +12,7 @@ import getpass
 import logging
 import math
 import os
+import re
 import socket
 import sqlite3
 import sys
@@ -166,6 +167,18 @@ def own_config(config_path: str | None) -> tuple[GatewayConfig, Path]:
     return config, path
 
 
+def has_newer_models(path: Path) -> bool:
+    """Whether this version comes with a newer model list than the one in the user's file. The file
+    itself is never changed: the user may have edited it."""
+    template = files("switchyard.templates").joinpath("openrouter.yaml").read_text()
+    return _list_number(path.read_text()) < _list_number(template)
+
+
+def _list_number(config: str) -> int:
+    found = re.search(r"^# Model list (\d+)", config, re.MULTILINE)
+    return int(found[1]) if found else 1  # The first list had no number.
+
+
 _THIS_COMPUTER = ("127.0.0.1", "localhost", "::1")
 
 
@@ -223,6 +236,9 @@ def run(app: FastAPI, listener: socket.socket, greeting: str) -> int:
     return 0
 
 
+NEWER_MODELS = "This version has a newer model list. To see it: switchyard init --config new.yaml"
+
+
 def welcome(
     config: GatewayConfig,
     path: Path | None,
@@ -246,6 +262,7 @@ def welcome(
         *((("Key" if i == 0 else ""), line) for i, line in enumerate(key_lines)),
         ("Spending cap", f"{cap}, {used}. To change it: switchyard cap 5"),
         *([("Models", str(path))] if path else []),
+        *([("", NEWER_MODELS)] if path and has_newer_models(path) else []),
     ]
     model_names = ", ".join(f'"{name}"' for name in names)
     lines = [

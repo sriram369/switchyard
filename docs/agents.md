@@ -60,10 +60,12 @@ Never ask the user to paste a key into chat, and never write a key into any file
 terminal instead of steps 2 to 4. It asks for the key with hidden input, keeps it in the keychain and
 stops at $1.00 a day. Your part then begins at step 5, with any text as `SWITCHYARD_KEY`.)
 
-This writes `switchyard.yaml` (annotated) with two routes through OpenRouter:
+This writes `switchyard.yaml` (annotated) with three routes through OpenRouter:
 
-- `fast`: Claude Haiku 5.5, falling back to Gemini Flash Lite, then DeepSeek
-- `smart`: Claude Sonnet 5.5, falling back to GPT-4.1, then Gemini Flash
+- `fast`: Claude Haiku 5.5, falling back to GPT-6 Luna, then Gemini 3.5 Flash-Lite
+- `smart`: Claude Sonnet 5.6, falling back to GPT-6.2 Sol, then Gemini Helium
+- `best`: Claude Opus 5.6, falling back to Gemini 4 Carbon, then GPT-6.3 Astra. Twice the price of
+  `smart` or more, so use it only if the user asks for the strongest model
 - `auto`: scores each request and picks `fast` or `smart`
 
 Real configs require client keys: the keys your app uses to call Switchyard (not provider keys).

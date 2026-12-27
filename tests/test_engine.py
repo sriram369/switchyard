@@ -269,4 +269,4 @@ def test_the_starter_config_leaves_time_for_a_backup() -> None:
     slowest = {
         r: max(config.timeout_for(r, t) for t in config.routes[r].targets) for r in config.routes
     }
-    assert slowest == {"fast": 45, "smart": 120}
+    assert slowest == {"fast": 45, "smart": 150, "best": 240}

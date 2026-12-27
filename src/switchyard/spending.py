@@ -24,7 +24,7 @@ log = logging.getLogger("switchyard.spending")
 
 DEFAULT_CAP_USD = 1.00
 # The longest answer when the app sets no limit. Without one, a single answer can have 128,000
-# tokens, which is $1.28 with Claude Sonnet 5.5.
+# tokens, which is $1.28 with Claude Sonnet 5.6.
 MAX_ANSWER_TOKENS = 16_000
 # A picture or a file. Its size in bytes says little about its tokens.
 ATTACHMENT_TOKENS = 5_000

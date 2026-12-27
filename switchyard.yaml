@@ -17,14 +17,20 @@ routes:
   fast:
     targets:
       - {provider: openrouter, model: anthropic/claude-haiku-5.5, input_per_mtok: 0.10, output_per_mtok: 0.50}
-      - {provider: openrouter, model: google/gemini-3.1-flash-lite, input_per_mtok: 0.25, output_per_mtok: 1.50}
-      - {provider: openrouter, model: deepseek/deepseek-v3.2, input_per_mtok: 0.26, output_per_mtok: 0.38}
+      - {provider: openrouter, model: openai/gpt-6-luna, input_per_mtok: 0.10, output_per_mtok: 0.50}
+      - {provider: openrouter, model: google/gemini-3.5-flash-lite, input_per_mtok: 0.30, output_per_mtok: 2.50}
   smart:
-    timeout_s: 120
+    timeout_s: 150
     targets:
-      - {provider: openrouter, model: anthropic/claude-sonnet-5.5, input_per_mtok: 2.00, output_per_mtok: 10.00}
-      - {provider: openrouter, model: openai/gpt-4.1, input_per_mtok: 2.00, output_per_mtok: 8.00}
-      - {provider: openrouter, model: google/gemini-3.8-flash, input_per_mtok: 0.825, output_per_mtok: 4.125}
+      - {provider: openrouter, model: anthropic/claude-sonnet-5.6, input_per_mtok: 2.00, output_per_mtok: 10.00}
+      - {provider: openrouter, model: openai/gpt-6.2-sol, input_per_mtok: 2.00, output_per_mtok: 10.00}
+      - {provider: openrouter, model: google/gemini-helium, input_per_mtok: 1.50, output_per_mtok: 7.50}
+  best:
+    timeout_s: 240
+    targets:
+      - {provider: openrouter, model: anthropic/claude-opus-5.6, input_per_mtok: 4.00, output_per_mtok: 20.00}
+      - {provider: openrouter, model: google/gemini-4-carbon, input_per_mtok: 4.00, output_per_mtok: 20.00}
+      - {provider: openrouter, model: openai/gpt-6.3-astra, input_per_mtok: 8.00, output_per_mtok: 40.00}
 
 auto:
   simple: fast
@@ -42,4 +48,4 @@ resilience:
   backoff_max_s: 2.0
   breaker_failure_threshold: 5
   breaker_reset_s: 30
-  request_deadline_s: 300
+  request_deadline_s: 540

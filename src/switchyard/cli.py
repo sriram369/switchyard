@@ -170,10 +170,15 @@ def _init(path: Path, *, mock: bool, force: bool) -> int:
     path.write_text(files("switchyard.templates").joinpath(template).read_text())
     print(f"wrote {path} ({'mock upstreams' if mock else 'OpenRouter models'})")
     if not mock:
-        print("set OPENROUTER_API_KEY and SWITCHYARD_API_KEYS, then: switchyard serve")
+        print(f"on a server: set OPENROUTER_API_KEY and SWITCHYARD_API_KEYS, then: {_serve(path)}")
+        print("on your own computer: copy what you want from it to ~/.switchyard/switchyard.yaml")
     else:
-        print(f"next: switchyard serve --config {path}")
+        print(f"next: {_serve(path)}")
     return 0
+
+
+def _serve(path: Path) -> str:
+    return "switchyard serve" + ("" if str(path) == "switchyard.yaml" else f" --config {path}")
 
 
 if __name__ == "__main__":

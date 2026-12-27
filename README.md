@@ -113,7 +113,7 @@ from openai import OpenAI
 
 client = OpenAI(base_url="http://127.0.0.1:8080/v1", api_key="not-needed")
 client.chat.completions.create(
-    model="fast",  # or "smart"
+    model="fast",  # or "smart", or "best"
     messages=[{"role": "user", "content": "hi"}],
     extra_headers={"x-switchyard-feature": "search"},  # spend is grouped by feature
 )
@@ -143,9 +143,21 @@ Spend so far: `GET /v1/usage?group_by=feature` (or `user`, `route`, `target`).
 
 ### Change the models, or give them more time
 
-The first start writes `~/.switchyard/switchyard.yaml` with the models, prices and time limits. An
-answer from `fast` may take 45 seconds and one from `smart` 120. A model that takes longer counts as
-failed, may be billed anyway, and a second model is paid too. Raise `timeout_s` for long answers, for
+The first start writes `~/.switchyard/switchyard.yaml` with the models, prices and time limits:
+
+| Name | First choice, then the backups | Price per million tokens, in / out | Time limit |
+|---|---|---|---|
+| `fast` | Claude Haiku 5.5, GPT-6 Luna, Gemini 3.5 Flash-Lite | $0.10 / $0.50 (last backup $0.30 / $2.50) | 45 s |
+| `smart` | Claude Sonnet 5.6, GPT-6.2 Sol, Gemini Helium | $2 / $10 (last backup $1.50 / $7.50) | 150 s |
+| `best` | Claude Opus 5.6, Gemini 4 Carbon, GPT-6.3 Astra | $4 / $20 (last backup $8 / $40) | 240 s |
+
+Prices of 2026-12-27. [Why these models, and what `best` does to the $1 cap](docs/adr/0011-starter-models.md).
+
+**A new version never changes your file.** If it has a newer model list, `switchyard start` says so.
+`switchyard init --config new.yaml` writes the new list to a separate file, and you copy what you want.
+
+A model that takes longer than its limit counts as failed, may be billed anyway, and a second model is
+paid too. Raise `timeout_s` for long answers, for
 more thinking (`"reasoning": {"effort": "high"}`) and always when you compare models, so that a slow
 answer isn't mistaken for a bad one. It must stay under half of `request_deadline_s`.
 
@@ -154,7 +166,7 @@ answer isn't mistaken for a bad one. It must stay under half of `request_deadlin
 `switchyard serve` takes its keys from environment variables and asks nothing:
 
 ```shell
-switchyard init                                            # writes switchyard.yaml: Claude, Gemini, GPT, DeepSeek
+switchyard init                                            # writes switchyard.yaml: Claude, GPT and Gemini
 export OPENROUTER_API_KEY=...                              # your own key, from https://openrouter.ai/keys
 export SWITCHYARD_API_KEYS="app:$(openssl rand -hex 16)"   # the key your app must send; "app" is who pays
 switchyard serve
