@@ -11,12 +11,24 @@ from collections.abc import Iterator
 from datetime import datetime
 from typing import Any
 
-from switchyard.claims.record import Record, ResultState, ToolCall, is_id_key, leaves, squash
+from switchyard.claims.record import Record, ToolCall
+from switchyard.claims.results import ResultState
+from switchyard.claims.words import is_id_key, leaves, squash
 
 _NOT_FOUND = re.compile(
     r"not[ _]?found|no such|does(?: not|n't) exist|unknown|\b404\b", re.IGNORECASE
 )
 MAX_REWRITES = 2
+# A write whose plain-text answer was unclear deserves a look even more.
+_DONE = (ResultState.OK, ResultState.UNCLEAR)
+
+
+def _says_missing(read: ToolCall) -> bool:
+    if read.state is not ResultState.FAILED and not (
+        isinstance(read.result, str) and len(read.result) <= 100
+    ):
+        return False  # A document that was read may well contain the words "not found".
+    return bool(_NOT_FOUND.search(str(read.result)))
 
 
 def read_back_findings(
@@ -25,7 +37,7 @@ def read_back_findings(
     """A reason code for each write in this turn that has a problem. `tools` limits the writes."""
     for index, write in enumerate(record.calls):
         readers = record.roles.read_back.get(write.name)
-        if readers is None or write.state is not ResultState.OK:
+        if readers is None or write.state not in _DONE:
             continue
         if tools is not None and write.name not in tools:
             continue
@@ -36,11 +48,12 @@ def read_back_findings(
             yield "no_read_tool", write
             continue
         reads = [c for c in later if c.name in readers and same_item(write, c)]
-        good = [c for c in reads if c.state is ResultState.OK]
+        missing = any(_says_missing(c) for c in reads)
+        good = [c for c in reads if c.state is ResultState.OK and not _says_missing(c)]
         if good:
             if differs(write, good[-1]):
                 yield "read_back_differs", write
-        elif any(_NOT_FOUND.search(str(c.result)) for c in reads if c.result is not None):
+        elif missing:
             yield "read_back_not_found", write
         else:
             yield "not_read_back", write
@@ -54,7 +67,7 @@ def latest_results_read_back(record: Record) -> bool:
     return last.state is ResultState.OK and any(
         last.name in record.roles.read_back.get(w.name, ()) and same_item(w, last)
         for w in record.calls[:-1]
-        if w.state is ResultState.OK
+        if w.state in _DONE
     )
 
 

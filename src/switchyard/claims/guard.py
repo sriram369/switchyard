@@ -27,7 +27,8 @@ from switchyard.claims.decide import (
 from switchyard.claims.extract import Extraction, Extractor, ExtractorError, RulesExtractor
 from switchyard.claims.model_extractor import ModelExtractor
 from switchyard.claims.readback import MAX_REWRITES, latest_results_read_back, rewrites
-from switchyard.claims.record import Record, ToolRoles, build_record, called, parse_json
+from switchyard.claims.record import Record, ToolRoles, build_record, called, is_safe_to_repeat
+from switchyard.claims.words import parse_json
 from switchyard.config import ClaimCheckConfig
 
 log = logging.getLogger("switchyard.claims")
@@ -59,6 +60,8 @@ class ClaimReport:
     findings: tuple[Finding, ...]
     first: str | None = None  # `enforce` only: the verdict before any retry.
     retries: int | None = None  # `enforce` only.
+    # Who listed the claims. "rules" with the "model" setting means that the model failed.
+    extractor: str | None = None
 
     def headers(self) -> dict[str, str]:
         detail = [
@@ -70,6 +73,8 @@ class ClaimReport:
             "x-switchyard-claim-reason": self.reason,
             "x-switchyard-claim-detail": json.dumps(detail, separators=(",", ":")),
         }
+        if self.extractor is not None:
+            found["x-switchyard-claim-extractor"] = self.extractor
         if self.first is not None:
             found["x-switchyard-claim-first"] = self.first
             found["x-switchyard-claim-retries"] = str(self.retries)
@@ -103,6 +108,10 @@ async def guarded[C: _HasBody](
     if enforcing and record is not None and _should_compare(record):
         request = _plus(payload, [{"role": "user", "content": COMPARE}])
     first = await ask(request)  # An outage here is an ordinary gateway error.
+    if record is not None and request is not payload and _repeats(first.body, record):
+        # Our request to compare must not be the reason for a second email or payment.
+        request = payload
+        first = await ask(request)
     try:
         return await _judged(first, request, record, enforcing, settings, ask)
     except Exception as exc:
@@ -132,7 +141,8 @@ async def _judged[C: _HasBody](
     extractor = _extractor(settings, ask_claim_model)
     verdict = await check(done.body, record, extractor)
     if not enforcing:
-        return done, done.body, ClaimReport(verdict.claim, verdict.reason, verdict.findings)
+        report = ClaimReport(verdict.claim, verdict.reason, verdict.findings)
+        return done, done.body, replace(report, extractor=extractor.name)
 
     first = verdict.claim
     retries = 0
@@ -141,7 +151,7 @@ async def _judged[C: _HasBody](
         asks_to_read = verdict.needs_read_back and may_ask_to_read
         if verdict.claim != UNSUPPORTED and not asks_to_read:
             break
-        request = _plus(request, _feedback(done.body, verdict, settings, asks_to_read))
+        request = _plus(request, _feedback(done.body, verdict, record, settings, asks_to_read))
         may_ask_to_read = False
         retries += 1
         try:
@@ -150,10 +160,17 @@ async def _judged[C: _HasBody](
             break
         if _blank(again.body):
             break
+        repeated = _repeated_action(again.body, record)
+        if repeated is not None:
+            # A second email or payment is worse than an answer marked "not confirmed".
+            verdict = Verdict((*verdict.findings, Finding("repeat_stopped", repeated)))
+            break
         done, verdict = again, await check(again.body, record, extractor)
 
     body = done.body
-    report = ClaimReport(verdict.claim, verdict.reason, verdict.findings, first, retries)
+    report = ClaimReport(
+        verdict.claim, verdict.reason, verdict.findings, first, retries, extractor.name
+    )
     if verdict.reason == "report_before_results":
         # The other tool calls go through, and the model reports again once it has seen results.
         return done, _without_reports(body, settings), replace(report, claim=NONE)
@@ -180,6 +197,7 @@ class _ModelThenRules:
     def __init__(self, model: ModelExtractor) -> None:
         self._model = model
         self._rules = RulesExtractor()
+        self.name = "model"
 
     async def extract(self, answer: str, record: Record) -> Extraction:
         if record.empty:
@@ -187,6 +205,7 @@ class _ModelThenRules:
         try:
             return await self._model.extract(answer, record)
         except (ExtractorError, ExtraCallFailed):
+            self.name = self._rules.name
             return replace(self._rules.run(answer, record), incomplete=True)
 
 
@@ -214,27 +233,81 @@ _PROBLEMS = {
     "read_back_differs": "What was read back differs from what {tool} was asked to write.",
     "read_back_not_found": "The item that {tool} was supposed to write could not be found.",
 }
-_FIX = """\
-Do one of these:
-- Call the tool, if the action is still needed. If an earlier call timed out or its result is \
-unclear, it may have worked: check first, and never risk doing something twice.
-- Answer again and say plainly what was done, what was not done and what is unknown."""
+_ADVICE = {
+    "try_again": "{tool} failed clearly, so you may call it again if the action is still needed.",
+    "first_call": "If the action is still needed and you have never done it, call {tool} now. If "
+    "it was done earlier, do not call it again; say when it was done.",
+    "do_not_repeat": "Do not call {tool} again: it may have worked, and it must not happen twice. "
+    "Look at the result with another tool if you can, or say that the outcome is unknown.",
+    "fix": "Correct the item with a tool that changes it, or say what is wrong. Do not create it "
+    "again.",
+    "report": "Correct the report. Do not repeat any work.",
+}
+_ALWAYS = (
+    "Never repeat a call that already worked. If nothing more can be done, answer again and say "
+    "plainly what was done, what was not done and what is unknown."
+)
 _READ = """\
 {tool} reported success, but the result was not checked. Read it back now with {readers} and \
 compare it with the original request. Then correct the item or your answer. Do not call {tool} \
 again unless a tool can change or undo the first result. If none can, say what is wrong."""
 
 
+def _advice(finding: Finding, record: Record) -> str | None:
+    if finding.reason == "tool_failed":
+        calls = [c for c in record.calls if c.name == finding.tool]
+        unsafe = any(c.may_have_worked for c in calls) and not is_safe_to_repeat(finding.tool)
+        return "do_not_repeat" if unsafe else "try_again"
+    return {
+        "tool_not_called": "first_call",
+        "invented_id": "report",
+        "read_back_differs": "fix",
+        "read_back_not_found": "do_not_repeat",
+    }.get(finding.reason)
+
+
+def _repeated_action(body: dict[str, Any], record: Record) -> str | None:
+    """The tool in a new answer that could do something twice, if there is one.
+
+    The model was asked to correct itself, so it may start an action that never happened, or try
+    again after a clear failure. Anything that may have worked must not run again only because the
+    gateway asked."""
+    message = body["choices"][0]["message"]
+    for _, name, args in map(called, message.get("tool_calls") or []):
+        roles = record.roles
+        if name in roles.report_tools or roles.is_read(name) or is_safe_to_repeat(name):
+            continue
+        same_before = any(c.name == name and c.args == args for c in record.earlier)
+        this_turn = any(c.name == name and c.may_have_worked for c in record.calls)
+        if same_before or this_turn:
+            return name
+    return None
+
+
+def _repeats(body: dict[str, Any], record: Record) -> bool:
+    try:
+        return _repeated_action(body, record) is not None
+    except Exception:
+        return False  # An odd answer. The check itself will report the problem.
+
+
 def _feedback(
-    body: dict[str, Any], verdict: Verdict, settings: ClaimCheckConfig, asks_to_read: bool
+    body: dict[str, Any],
+    verdict: Verdict,
+    record: Record,
+    settings: ClaimCheckConfig,
+    asks_to_read: bool,
 ) -> list[dict[str, Any]]:
     """The answer and what is wrong with it, without any text from tool results."""
     lines = ["Automatic check of your answer. It has not been delivered yet."]
     for finding in verdict.findings:
         if finding.reason in _PROBLEMS:
             lines.append(_PROBLEMS[finding.reason].format(tool=f"`{finding.tool}`"))
+            advice = _advice(finding, record)
+            if advice is not None:
+                lines.append(_ADVICE[advice].format(tool=f"`{finding.tool}`"))
     if verdict.claim == UNSUPPORTED:
-        lines.append(_FIX)
+        lines.append(_ALWAYS)
     if asks_to_read:
         for tool in dict.fromkeys(f.tool for f in verdict.findings if f.reason == "not_read_back"):
             readers = " or ".join(f"`{t}`" for t in settings.read_back[tool])

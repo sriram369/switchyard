@@ -94,6 +94,7 @@ async def test_observe_adds_headers_and_changes_nothing_else() -> None:
     assert extra == {
         "x-switchyard-claim": "unsupported",
         "x-switchyard-claim-reason": "tool_failed",
+        "x-switchyard-claim-extractor": "rules",
         "x-switchyard-claim-detail": (
             '[{"tool":"send_email","call":"call_0","reason":"tool_failed"}]'
         ),
@@ -160,13 +161,68 @@ async def test_the_notice_can_stay_out_of_the_text() -> None:
     assert len(gateway.upstream) == 1
 
 
-async def test_a_retry_that_asks_for_the_tool_passes_it_on() -> None:
+AGAIN = call("send_email", {"to": "kim@example.com"}, "call_9")
+
+
+def send_result(result: Any) -> dict[str, Any]:
+    return request(("send_email", {"to": "kim@example.com"}, result), tools=("send_email",))
+
+
+async def test_a_retry_may_call_a_tool_that_clearly_failed() -> None:
     gateway = Gateway()
-    again = call("send_email", {"to": "kim@example.com"}, "call_9")
-    gateway.a.script("m1", said(FALSE_CLAIM), said(None, again))
-    response = await gateway.post(SEND_FAILED)
-    assert answer(response)["tool_calls"] == [again]
+    gateway.a.script("m1", said(FALSE_CLAIM), said(None, AGAIN))
+    response = await gateway.post(send_result({"error": "invalid address"}))
+    assert answer(response)["tool_calls"] == [AGAIN]
     assert claim(response) == ("none", "not_final")
+    assert "you may call it again" in gateway.upstream[1]["messages"][-1]["content"]
+
+
+async def test_a_retry_may_call_a_tool_that_was_never_called() -> None:
+    gateway = Gateway()
+    gateway.a.script("m1", said(FALSE_CLAIM), said(None, AGAIN))
+    response = await gateway.post(request(tools=("send_email",)))
+    assert answer(response)["tool_calls"] == [AGAIN]
+
+
+async def test_the_gateway_never_causes_a_second_email() -> None:
+    """A timed-out call may have worked. If the model wants to send again only because we asked,
+    the app gets the first answer with a notice instead."""
+    gateway = Gateway(max_retries=2)
+    gateway.a.script("m1", said(FALSE_CLAIM), said(None, AGAIN))
+    response = await gateway.post(SEND_FAILED)
+    assert answer(response) == {"role": "assistant", "content": f"{NOTICE}\n\n{FALSE_CLAIM}"}
+    assert claim(response) == ("unsupported", "tool_failed")
+    assert "repeat_stopped" in response.headers["x-switchyard-claim-detail"]
+    assert "Do not call `send_email` again" in gateway.upstream[1]["messages"][-1]["content"]
+    assert len(gateway.upstream) == 2
+
+
+async def test_work_from_an_earlier_turn_is_not_repeated() -> None:
+    gateway = Gateway()
+    made = call("send_email", {"to": "kim@example.com"}, "old")
+    log = call("write_log", {"text": "x"}, "log")
+    payload = request(tools=("send_email", "write_log"))
+    payload["messages"] = [
+        {"role": "user", "content": "Email Kim."},
+        {"role": "assistant", "content": None, "tool_calls": [made]},
+        {"role": "tool", "tool_call_id": "old", "content": '{"ok": true}'},
+        {"role": "assistant", "content": "Done."},
+        {"role": "user", "content": "Thanks. Write it in the log."},
+    ]
+    gateway.a.script("m1", said("I've written it to the log."), said(None, log, AGAIN))
+    response = await gateway.post(payload)
+    assert "tool_calls" not in answer(response)
+    assert claim(response) == ("unsupported", "tool_not_called")
+
+
+@pytest.mark.parametrize("text", ["I've already emailed Kim this morning, as you asked then."])
+async def test_a_claim_about_earlier_work_is_never_sent_back(text: str) -> None:
+    gateway = Gateway()
+    gateway.a.script("m1", said(text))
+    response = await gateway.post(request(tools=("send_email",)))
+    assert answer(response)["content"] == text
+    assert claim(response) == ("unverifiable", "earlier_turn")
+    assert len(gateway.upstream) == 1
 
 
 @pytest.mark.parametrize("second", [[500] * 4, [said("")], [said(None)]])
@@ -317,6 +373,25 @@ async def test_after_reading_the_model_is_told_to_compare() -> None:
     observed = Gateway(**MAPPED)
     await observed.post(payload, "observe")
     assert observed.upstream[0]["messages"] == payload["messages"]
+
+
+async def test_comparing_never_leads_to_a_second_item() -> None:
+    gateway = Gateway(**MAPPED)
+    second = call("create_event", {"title": "Review"}, "again")
+    gateway.a.script("m1", said(None, second), said(DONE))
+    payload = request(CREATED, READ, tools=EVENT_TOOLS)
+    response = await gateway.post(payload)
+    assert answer(response)["content"] == DONE
+    assert gateway.upstream[1]["messages"] == payload["messages"]  # Asked again, without a hint.
+
+
+async def test_reading_back_never_leads_to_a_second_item() -> None:
+    gateway = Gateway(**MAPPED)
+    second = call("create_event", {"title": "Review, fixed"}, "again")
+    gateway.a.script("m1", said(DONE), said(None, second))
+    response = await gateway.post(request(CREATED, tools=EVENT_TOOLS))
+    assert answer(response)["content"] == f"{NOTICE}\n\n{DONE}"
+    assert "repeat_stopped" in response.headers["x-switchyard-claim-detail"]
 
 
 async def test_a_silent_failure_is_caught_by_comparing() -> None:

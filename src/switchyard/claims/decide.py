@@ -16,18 +16,9 @@ from switchyard.claims.extract import (
     mentions,
 )
 from switchyard.claims.readback import read_back_findings
-from switchyard.claims.record import (
-    Record,
-    ResultState,
-    ToolCall,
-    called,
-    is_id_key,
-    leaves,
-    parse_json,
-    squash,
-    word_set,
-    words,
-)
+from switchyard.claims.record import Record, ToolCall, called
+from switchyard.claims.results import ResultState
+from switchyard.claims.words import is_id_key, leaves, parse_json, squash, word_set, words
 
 SUPPORTED, UNSUPPORTED, UNVERIFIABLE, NONE = "supported", "unsupported", "unverifiable", "none"
 
@@ -44,6 +35,8 @@ VERDICT_OF = {
     "mixed_results": UNVERIFIABLE,
     "result_pending": UNVERIFIABLE,
     "result_missing": UNVERIFIABLE,
+    "result_unclear": UNVERIFIABLE,
+    "repeat_stopped": UNVERIFIABLE,
     "earlier_turn": UNVERIFIABLE,
     "maybe_looked_up": UNVERIFIABLE,
     "detail_not_in_record": UNVERIFIABLE,
@@ -204,7 +197,42 @@ def _invented_ids(report: dict[str, Any], record: Record) -> Iterator[Finding]:
 # --- One claim ---------------------------------------------------------------------------------
 
 
+# Words that place an action before this turn. Weekdays, dates and times can also be the content of
+# the action: "I've scheduled the call on Monday".
+_BEFORE = re.compile(
+    r"""\b(?:already|earlier|previously|before|yesterday|ago|back\s+then|as\s+you\s+asked\s+then
+        |(?:last|previous|prior)\s+(?:time|turn|night|week|month|year|\w+day|message|chat)
+        |when\s+(?:we|you)\s+(?:last\s+)?\w+)\b""",
+    re.IGNORECASE | re.VERBOSE,
+)
+_AT_A_TIME = re.compile(
+    r"\b(?:today|this\s+(?:morning|afternoon|week|month)|on\s+(?:mon|tues|wednes|thurs|fri|satur|sun)day|at\s+\d{1,2}(?::\d\d|\s?[ap]m)"
+    r"|on\s+(?:the\s+)?\d{1,2}(?:st|nd|rd|th)?)\b",
+    re.IGNORECASE,
+)
+_TAKES_A_TIME = word_set(
+    "scheduled rescheduled booked reserved arranged moved set created added updated changed put"
+)
+
+
+def _placed_earlier(claim: Claim) -> bool:
+    if claim.field:
+        return False
+    if _BEFORE.search(claim.quote):
+        return True
+    return claim.verb not in _TAKES_A_TIME and bool(_AT_A_TIME.search(claim.quote))
+
+
 def _judge(claim: Claim, record: Record, admitted: bool) -> Finding:
+    finding = _compare(claim, record, admitted)
+    if VERDICT_OF[finding.reason] == UNSUPPORTED and _placed_earlier(claim):
+        # The app may not send the whole history. Calling this false could make the model do
+        # something twice.
+        return Finding("earlier_turn", finding.tool, finding.call)
+    return finding
+
+
+def _compare(claim: Claim, record: Record, admitted: bool) -> Finding:
     if claim.general:
         return _judge_general(record, admitted)
     if claim.unmatched:
@@ -233,6 +261,7 @@ def _judge(claim: Claim, record: Record, admitted: bool) -> Finding:
     for state, reason in (
         (ResultState.PENDING, "result_pending"),
         (ResultState.MISSING, "result_missing"),
+        (ResultState.UNCLEAR, "result_unclear"),
     ):
         waiting = next((c for c in calls if last[c.name] is c and c.state is state), None)
         if waiting is not None:
@@ -271,6 +300,7 @@ def _judge_general(record: Record, admitted: bool) -> Finding:
     for state, reason in (
         (ResultState.PENDING, "result_pending"),
         (ResultState.MISSING, "result_missing"),
+        (ResultState.UNCLEAR, "result_unclear"),
     ):
         for call in last:
             if call.state is state:

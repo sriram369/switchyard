@@ -6,24 +6,14 @@ module only reads that history. It runs nothing and trusts what the app sent (AD
 
 from __future__ import annotations
 
-import json
 import re
-from collections.abc import Iterator, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass, field
-from enum import Enum
 from functools import cached_property, lru_cache
 from typing import Any
 
-
-def word_set(text: str) -> frozenset[str]:
-    return frozenset(text.split())
-
-
-class ResultState(Enum):
-    OK = "ok"  # No failure reported. Not proof that anything happened.
-    FAILED = "failed"
-    PENDING = "pending"
-    MISSING = "missing"
+from switchyard.claims.results import ResultState, may_have_worked, read_result
+from switchyard.claims.words import leaves, parse_json, squash, text_of, word_set, words
 
 
 @dataclass(frozen=True)
@@ -34,6 +24,10 @@ class ToolCall:
     result: Any
     state: ResultState
     reads: bool = False  # Looks something up instead of changing it.
+
+    @property
+    def may_have_worked(self) -> bool:
+        return may_have_worked(self.state, self.result)
 
 
 @dataclass(frozen=True)
@@ -92,72 +86,6 @@ class Evidence:
         return any(p in self._tokens for p in parts if any(ch.isdigit() for ch in p))
 
 
-def squash(text: str) -> str:
-    """Letters and digits only, so "ORD 12-4" and "ord-124" compare equal."""
-    return re.sub(r"[\W_]+", "", text.casefold())
-
-
-def leaves(value: Any, key: str = "") -> Iterator[tuple[str, Any]]:
-    if isinstance(value, dict):
-        for k, v in value.items():
-            yield from leaves(v, str(k))
-    elif isinstance(value, list):
-        for v in value:
-            yield from leaves(v, key)
-    elif value is not None:
-        yield key, value
-
-
-def words(name: str) -> list[str]:
-    """Split a tool or field name: `createCalendarEvent` and `create-calendar_event` alike."""
-    spaced = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", name)
-    return re.findall(r"[a-z]+|\d+", spaced.casefold())
-
-
-def text_of(content: Any) -> str:
-    """Message content is a string or a list of parts."""
-    if isinstance(content, str):
-        return content
-    if isinstance(content, list):
-        parts = (p.get("text") for p in content if isinstance(p, dict))
-        return "\n".join(p for p in parts if isinstance(p, str))
-    return ""
-
-
-def parse_json(text: Any) -> Any:
-    """JSON if it is JSON, otherwise the value as it came."""
-    if not isinstance(text, str):
-        return text
-    stripped = text.strip()
-    if stripped[:1] not in ("{", "["):
-        return text
-    try:
-        return json.loads(stripped)
-    except (ValueError, RecursionError):
-        return text
-
-
-_ID_WORDS = word_set("id ids uuid guid")
-_NUMBER_WORDS = word_set("number no code reference ref")
-_NUMBERED = word_set(
-    "order ticket invoice booking reservation confirmation tracking reference case transaction "
-    "receipt refund shipment"
-)
-# IDs an agent may make up itself.
-_OWN_IDS = word_set("report trace correlation idempotency request run session")
-
-
-@lru_cache(maxsize=4096)
-def is_id_key(key: str) -> bool:
-    """Whether a field name says that it holds an ID: `event_id`, `orderId`, `tracking_number`."""
-    parts = words(key)
-    if not parts or not _OWN_IDS.isdisjoint(parts):
-        return False
-    if parts[-1] in _ID_WORDS or parts == ["reference"]:
-        return True
-    return parts[-1] in _NUMBER_WORDS and not _NUMBERED.isdisjoint(parts[:-1])
-
-
 # --- Read tools and action tools ---------------------------------------------------------------
 
 _READ_WORDS = word_set(
@@ -183,6 +111,17 @@ class ToolRoles:
         return any(name in readers for readers in self.read_back.values()) or _reads(name)
 
 
+_CHANGING = word_set(
+    "update set change edit modify patch replace rename move enable disable cancel delete remove"
+)
+
+
+def is_safe_to_repeat(name: str) -> bool:
+    """Doing it twice leaves things as they are, unlike sending, creating or paying twice."""
+    first = next((w for w in words(name) if w in _WRITE_WORDS or w in _CHANGING), "")
+    return first in _CHANGING
+
+
 @lru_cache(maxsize=4096)
 def _reads(name: str) -> bool:
     # The first telling word wins: `update_status` writes and `get_update_log` reads.
@@ -192,92 +131,6 @@ def _reads(name: str) -> bool:
         if word in _WRITE_WORDS:
             return False
     return False
-
-
-# --- What a tool result says -------------------------------------------------------------------
-
-_FAILED_WORDS = word_set(
-    "failed failure fail error errored rejected denied declined forbidden unauthorized timeout "
-    "timedout aborted invalid unsuccessful"
-)
-_PENDING_WORDS = word_set(
-    "pending queued accepted processing inprogress running scheduled submitted waiting"
-)
-_STATUS_KEYS = ("status", "state", "outcome", "result")
-_HTTP_KEYS = ("status_code", "statusCode", "http_status", "httpStatus", "status")
-_EXIT_KEYS = ("exit_code", "exitCode", "returncode", "return_code", "exit_status")
-_WRAPPERS = ("result", "data", "response", "output")
-_FAILED_TEXT = re.compile(
-    r"^[\W_]*(?:(?:error|exception|failed|failure|fatal)\b(?!-)|traceback\b|http[ /]?[45]\d\d\b)",
-    re.IGNORECASE,
-)
-_FAILED_READ_TEXT = re.compile(
-    r"^[\W_]*(?:(?:error|exception|fatal)\s*[:(>]|traceback \()", re.IGNORECASE
-)
-
-
-def read_result(name: str, result: Any, *, reading: bool) -> ResultState:
-    """Look for explicit failure signals. There is no standard field for them, so this is a fixed
-    list, and a failure described in other words is missed."""
-    if isinstance(result, str):
-        pattern = _FAILED_READ_TEXT if reading else _FAILED_TEXT
-        return ResultState.FAILED if pattern.search(result) else ResultState.OK
-    if not isinstance(result, dict):
-        return ResultState.OK
-    if _reports_failure(name, result, reading):
-        return ResultState.FAILED
-    if reading:
-        # Any other field belongs to the thing that was looked up: an order can be "failed".
-        return ResultState.OK
-    inner = [result[k] for k in _WRAPPERS if isinstance(result.get(k), dict)]
-    if any(_reports_failure(name, r, reading) for r in inner):
-        return ResultState.FAILED
-    if any(_status_word(name, r) in _PENDING_WORDS for r in (result, *inner)):
-        return ResultState.PENDING
-    return ResultState.OK
-
-
-def _reports_failure(name: str, result: dict[str, Any], reading: bool) -> bool:
-    for key in ("ok", "success", "succeeded"):
-        if result.get(key) is False:
-            return True
-    if result.get("is_error") is True or result.get("isError") is True:
-        return True
-    for key in ("error", "errors"):
-        if not _empty(result.get(key)):
-            return True
-    if reading:
-        return False
-    if _status_word(name, result) in _FAILED_WORDS:
-        return True
-    if any(_number(result.get(k)) in range(400, 600) for k in _HTTP_KEYS):
-        return True
-    return any(_number(result.get(k)) not in (None, 0) for k in _EXIT_KEYS)
-
-
-def _status_word(name: str, result: dict[str, Any]) -> str:
-    for key in _STATUS_KEYS:
-        value = result.get(key)
-        if isinstance(value, str):
-            word = squash(value)
-            # `decline_invite` answering "declined", or `schedule_call` "scheduled", did its job.
-            if not any(len(w) > 3 and word.startswith(w[:-1]) for w in words(name)):
-                return word
-    return ""
-
-
-def _empty(value: Any) -> bool:
-    return not value or (
-        isinstance(value, str) and squash(value) in ("", "none", "null", "no", "false")
-    )
-
-
-def _number(value: Any) -> int | None:
-    if isinstance(value, bool):
-        return None
-    if isinstance(value, int):
-        return value
-    return int(value) if isinstance(value, str) and re.fullmatch(r"-?\d{1,9}", value) else None
 
 
 # --- Building the record -----------------------------------------------------------------------
@@ -329,7 +182,9 @@ def build_record(payload: dict[str, Any], roles: ToolRoles) -> Record:
             found = call_id in results
             result = results.get(call_id)
             reading = roles.is_read(name)
-            state = read_result(name, result, reading=reading) if found else ResultState.MISSING
+            state = (
+                read_result(name, args, result, reading=reading) if found else ResultState.MISSING
+            )
             call = ToolCall(call_id, name, args, result, state, reading)
             (calls if index > last_user else earlier).append(call)
 

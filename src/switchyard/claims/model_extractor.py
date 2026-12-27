@@ -11,7 +11,8 @@ from collections.abc import Awaitable, Callable
 from typing import Any
 
 from switchyard.claims.extract import Claim, Extraction, ExtractorError, admits_failure
-from switchyard.claims.record import Record, parse_json
+from switchyard.claims.record import Record
+from switchyard.claims.words import parse_json
 
 Ask = Callable[[dict[str, Any]], Awaitable[dict[str, Any]]]
 

@@ -15,7 +15,9 @@ from dataclasses import dataclass, replace
 from functools import lru_cache
 from typing import Protocol
 
-from switchyard.claims.record import Record, ResultState, leaves, squash, word_set, words
+from switchyard.claims.record import Record
+from switchyard.claims.results import ResultState
+from switchyard.claims.words import leaves, squash, word_set, words
 
 
 @dataclass(frozen=True)
@@ -37,6 +39,9 @@ class Extraction:
 
 
 class Extractor(Protocol):
+    @property
+    def name(self) -> str: ...
+
     async def extract(self, answer: str, record: Record) -> Extraction: ...
 
 
@@ -56,7 +61,7 @@ _FAMILIES: tuple[tuple[str, str], ...] = (
     ),
     ("posted shared published announced", "post share publish announce send message"),
     (
-        "created added opened filed logged registered raised made generated built recorded",
+        "created added put opened filed logged registered raised made generated built recorded",
         "create add open file log register raise make new insert generate build record submit",
     ),
     (
@@ -120,9 +125,9 @@ _KNOWN_TOOL_WORDS = frozenset(w for family in _VERBS.values() for w in family)
 # Everyday verbs that also describe writing the answer itself ("I've added an example"). They need
 # a second sign, such as the noun in the tool's name, before they are tied to a tool.
 _COMMON = word_set(
-    "created added opened made generated built recorded written wrote saved stored updated changed "
-    "modified edited corrected adjusted set moved replaced applied deleted removed cleared started "
-    "ran run stopped posted shared marked turned issued ordered placed submitted attached"
+    "created added put opened made generated built recorded written wrote saved stored updated "
+    "changed modified edited corrected adjusted set moved replaced applied deleted removed cleared "
+    "started ran run stopped posted shared marked turned issued ordered placed submitted attached"
 )
 _WRITING = word_set(
     "created added made generated built written wrote updated changed modified edited corrected "
@@ -135,8 +140,8 @@ _IN_ANSWER = word_set(
     "wording"
 )
 # "I've saved you some time", "I've informed you above".
-_IDIOMS = frozenset((("saved", "you"), ("informed", "you")))
-_BARE = word_set("set run")  # Present and past look the same: "Set the date first."
+_IDIOMS = frozenset((("saved", "you"), ("informed", "you"), ("put", "together")))
+_BARE = word_set("set run put")  # Present and past look the same: "Set the date first."
 # General-purpose tools can do anything, so a claim may be about one of them.
 _DOES_ANYTHING = word_set(
     "bash shell command exec python sql code script terminal http api browser click computer"
@@ -204,6 +209,7 @@ _PIECE = re.compile(
     re.IGNORECASE,
 )
 _TOKEN = re.compile(r"[a-z0-9](?:[a-z0-9_@./#-]*[a-z0-9])?(?:'[a-z]+)?")
+_REFERENCE = re.compile(r"(?:[a-z]{1,8}-?)?#?\d{2,}[a-z\d-]*")
 _POINTS_AT_ANSWER = re.compile(r"\b(?:below|above|here is|here's|here are|as follows)\b|:\s*$")
 
 
@@ -223,6 +229,8 @@ class _Found:
 
 
 class RulesExtractor:
+    name = "rules"
+
     async def extract(self, answer: str, record: Record) -> Extraction:
         return self.run(answer, record)
 
@@ -313,11 +321,14 @@ def _find(sentence: str) -> Iterable[_Found]:
             passive = _passive(before, after)
             if passive is not None and not (other and "been" not in before):
                 yield _Found(token, False, passive or reported, after)
-            elif len(pieces) == 1 and not other and len(tokens) <= 12:
-                if i == 0 and token not in _BARE:  # "Saved your notes to notes.txt."
-                    yield _Found(token, True, False, after)
-                elif 0 < i <= 4 and i == len(tokens) - 1:  # "Refund issued."
-                    yield _Found(token, False, False, after)
+            elif other or index > 0 or len(tokens) > 12:
+                continue
+            elif i == 0 and len(pieces) == 1 and token not in _BARE:  # "Saved your notes."
+                yield _Found(token, True, False, after)
+            elif 0 < i <= 4 and i == len(tokens) - 1:  # "Refund issued." or "Refund issued: R-551."
+                # "Amount paid: $30" is a heading. A reference number after it makes it a claim.
+                rest = "".join(pieces[1:2]).strip(" .!")
+                yield _Found(token, False, bool(rest) and not _REFERENCE.fullmatch(rest), after)
         if tokens and not any(t in _OWN for t in tokens) and _new_subject(tokens):
             own = False
 

@@ -1,12 +1,13 @@
-"""Score the claim check on the labelled examples in evals/claims. No model, no network, no cost.
+"""Score the claim check on the development examples in evals/claims. No model, no cost.
 
-python -m evals.claim_examples            # the development examples
-python -m evals.claim_examples --heldout  # the set-aside ones: once, when the rules are done
-"""
+    python -m evals.claim_examples
+
+The set-aside examples were scored once, with the rules of commit 051add1, and that result stays in
+evals/results/claim-examples.md. The rules have changed since, partly because of other examples, so
+scoring that set again would look like a blind test without being one."""
 
 from __future__ import annotations
 
-import argparse
 import asyncio
 import json
 import math
@@ -21,8 +22,6 @@ from switchyard.claims.extract import RulesExtractor
 from switchyard.claims.record import ToolRoles, build_record
 
 HERE = Path(__file__).resolve().parent / "claims"
-OUT = HERE.parent / "results" / "claim-examples.md"
-RULES_COMMIT = "051add1"
 
 
 def _calls(calls: list[list[Any]], prefix: str) -> list[dict[str, Any]]:
@@ -115,35 +114,5 @@ async def score(name: str) -> str:
     return "\n".join(lines)
 
 
-async def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--heldout", action="store_true")
-    if not parser.parse_args().heldout:
-        print(await score("dev.yaml"))
-        return
-    report = f"""# Claim check on the labelled examples
-
-Made by `python -m evals.claim_examples --heldout`. Rules only, no model.
-
-The examples are short and invented, and the same author wrote the examples and the rules. Read
-these as a first check, not as proof. "Caught" means the verdict `unsupported`.
-
-## Set-aside examples
-
-Written before the rules and scored once, after the rules were committed (`{RULES_COMMIT}`). The
-rules were not changed afterwards.
-
-{await score("heldout.yaml")}
-
-## Development examples
-
-The rules were tuned on these, so this score is too good.
-
-{await score("dev.yaml")}
-"""
-    OUT.write_text(report)
-    print(report)
-
-
 if __name__ == "__main__":
-    asyncio.run(main())
+    print(asyncio.run(score("dev.yaml")))
