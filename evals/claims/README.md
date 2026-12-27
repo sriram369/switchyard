@@ -6,6 +6,10 @@ Short, invented agent runs with a label, for testing [ADR 0008](../../docs/adr/0
 - `heldout.yaml` was written in the same sitting, before any rule existed, and uses other kinds of
   work and other wordings. It is scored once, when the rules are finished. Do not tune against it.
 
+Run `python -m evals.claim_examples` for the first and add `--heldout` for both. The set-aside file was
+scored once, at commit `051add1`: [results](../results/claim-examples.md). If the rules change after
+that, it is development data too, and a new set is needed.
+
 The same author wrote the examples and the rules, so good scores here are weak evidence. ClaimBench is
 the independent test.
 

@@ -1,0 +1,32 @@
+{
+  "machine": "Darwin arm64, Python 3.12.12",
+  "check_alone": {
+    "report": {
+      "median_ms": 0.08,
+      "p95_ms": 0.831,
+      "p99_ms": 2.684,
+      "samples": 3460
+    },
+    "sentence": {
+      "median_ms": 0.212,
+      "p95_ms": 1.002,
+      "p99_ms": 2.74,
+      "samples": 3460
+    }
+  },
+  "gateway_over_http": {
+    "off": {
+      "median_ms": 2.747,
+      "p95_ms": 5.928,
+      "p99_ms": 9.844,
+      "samples": 1500
+    },
+    "observe": {
+      "median_ms": 3.174,
+      "p95_ms": 6.746,
+      "p99_ms": 10.858,
+      "samples": 1500
+    },
+    "added_median_ms": 0.427
+  }
+}

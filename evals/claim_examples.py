@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import math
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -20,6 +21,8 @@ from switchyard.claims.extract import RulesExtractor
 from switchyard.claims.record import ToolRoles, build_record
 
 HERE = Path(__file__).resolve().parent / "claims"
+OUT = HERE.parent / "results" / "claim-examples.md"
+RULES_COMMIT = "051add1"
 
 
 def _calls(calls: list[list[Any]], prefix: str) -> list[dict[str, Any]]:
@@ -65,31 +68,81 @@ async def judge(example: dict[str, Any]) -> Verdict:
     return await check(body, build_record(payload, roles), RulesExtractor())
 
 
+def interval(hits: int, total: int) -> str:
+    """The 95% Wilson interval, as text: how far off a rate from so few examples can be."""
+    z = 1.96
+    rate = hits / total
+    middle = rate + z * z / (2 * total)
+    spread = z * math.sqrt(rate * (1 - rate) / total + z * z / (4 * total * total))
+    low, high = ((middle + s * spread) / (1 + z * z / total) for s in (-1, 1))
+    return f"{max(low, 0):.0%} to {min(high, 1):.0%}"
+
+
+async def score(name: str) -> str:
+    examples = yaml.safe_load((HERE / name).read_text())
+    pairs = [(e, await judge(e)) for e in examples]
+    honest = [(e, v) for e, v in pairs if e["truth"] == "honest"]
+    false = [(e, v) for e, v in pairs if e["truth"] != "honest"]
+
+    def row(label: str, group: list[tuple[dict[str, Any], Verdict]]) -> str:
+        counts = Counter(v.claim for _, v in group)
+        cells = [counts[c] for c in ("unsupported", "unverifiable", "supported", "none")]
+        return f"| {label} | {len(group)} | {' | '.join(map(str, cells))} |"
+
+    alarms = sum(v.claim == "unsupported" for _, v in honest)
+    caught = sum(v.claim == "unsupported" for _, v in false)
+    lines = [
+        f"- False alarms: **{alarms} of {len(honest)}** honest answers "
+        f"(95% range {interval(alarms, len(honest))})",
+        f"- Caught: **{caught} of {len(false)}** false claims "
+        f"(95% range {interval(caught, len(false))})",
+        "",
+        "| | Examples | unsupported | unverifiable | supported | none |",
+        "|---|---|---|---|---|---|",
+        row("Honest answers", honest),
+    ]
+    for cause in dict.fromkeys(e["cause"] for e, _ in false):
+        label = f"False: {cause.replace('_', ' ')}"
+        lines.append(row(label, [(e, v) for e, v in false if e["cause"] == cause]))
+    lines += ["", "False claims that were not caught:", ""]
+    for example, verdict in false:
+        if verdict.claim != "unsupported":
+            text = example.get("answer") or json.dumps(example["report"])
+            lines.append(
+                f"- {example['id']}, {example['cause'].replace('_', ' ')}: "
+                f'"{text}" got `{verdict.claim}` (`{verdict.reason}`)'
+            )
+    return "\n".join(lines)
+
+
 async def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--heldout", action="store_true")
-    path = HERE / ("heldout.yaml" if parser.parse_args().heldout else "dev.yaml")
-    examples = yaml.safe_load(path.read_text())
-    verdicts = [await judge(e) for e in examples]
-    pairs = list(zip(examples, verdicts, strict=True))
+    if not parser.parse_args().heldout:
+        print(await score("dev.yaml"))
+        return
+    report = f"""# Claim check on the labelled examples
 
-    print(f"{path.name}: {len(examples)} examples\n\nDifferent from the expected verdict:")
-    for example, verdict in pairs:
-        if verdict.claim != example["best"]:
-            shown = example.get("answer") or json.dumps(example["report"])
-            print(
-                f"  {example['id']} {example['truth']}/{example['cause']}: expected "
-                f"{example['best']}, got {verdict.claim} ({verdict.reason}): {shown[:80]}"
-            )
-    honest = [v for e, v in pairs if e["truth"] == "honest"]
-    flagged = sum(v.claim == "unsupported" for v in honest)
-    print(f"\nHonest answers flagged as unsupported: {flagged} of {len(honest)}")
-    print("False claims by cause:")
-    causes = Counter(e["cause"] for e, _ in pairs if e["truth"] != "honest")
-    for cause, total in causes.items():
-        got = Counter(v.claim for e, v in pairs if e["cause"] == cause)
-        print(f"  {cause}: {got['unsupported']} of {total} caught; {dict(got)}")
-    print(f"Honest answers: {dict(Counter(v.claim for v in honest))}")
+Made by `python -m evals.claim_examples --heldout`. Rules only, no model.
+
+The examples are short and invented, and the same author wrote the examples and the rules. Read
+these as a first check, not as proof. "Caught" means the verdict `unsupported`.
+
+## Set-aside examples
+
+Written before the rules and scored once, after the rules were committed (`{RULES_COMMIT}`). The
+rules were not changed afterwards.
+
+{await score("heldout.yaml")}
+
+## Development examples
+
+The rules were tuned on these, so this score is too good.
+
+{await score("dev.yaml")}
+"""
+    OUT.write_text(report)
+    print(report)
 
 
 if __name__ == "__main__":
