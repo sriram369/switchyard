@@ -172,6 +172,7 @@ With several claims, the worst one decides: `unsupported`, then `unverifiable`, 
 | `x-switchyard-claim-extractor` | `rules` or `model`. `rules` in a `model` setup means that the model failed |
 | `x-switchyard-claim-first` | the verdict before any retry (`enforce` only) |
 | `x-switchyard-claim-retries` | `0` or `1` (`enforce` only) |
+| `x-switchyard-claim-thinking` | `removed`, if the answer comes without the model's thinking (`enforce` only, [why](#the-models-thinking)) |
 
 **`observe`** adds the headers and leaves the body exactly as it was.
 
@@ -210,6 +211,37 @@ gateway can't know.
 
 An error in the check never turns a good answer into an error. The answer goes out marked
 `unverifiable`.
+
+### The model's thinking
+
+A model that thinks before it answers returns that thinking as `reasoning_details`, and the app sends
+it back with the next request. The newer Claude models [tie each block of thinking to everything
+before it](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/prefix-checks.md):
+the system text, the tools and every earlier message. If any of that has changed, they answer 400.
+
+`enforce` can write an answer after messages that the app never sees: our question, or the first
+answer and what was wrong with it. The thinking of that answer doesn't fit the history that the app
+has. Until 2026-12-27 we passed it on, and the app's next request would have failed on Claude Opus 5.6
+and Sonnet 5.6, and possibly on others. We found this in the documentation, and showed it with a fake
+model that checks its signatures in the same way. It has not been tried with a real model yet.
+
+- **An answer written after hidden messages is delivered without its thinking.** The newest thinking
+  may be left out, but none in between. All later thinking is then tied to the history that the app
+  really has. A header says `x-switchyard-claim-thinking: removed`.
+- **So is an answer that we edited** (the notice, or a report held back), if it has several blocks of
+  thinking. A later block can follow the text or call that we changed.
+- **All other thinking is never touched**, also not when another model takes over. A Claude model
+  [drops thinking that it can't use](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking.md)
+  without an error.
+- **Not Claude, and a tool call is open:** the thinking stays. Gemini 3 and later [answer 400 if it is
+  missing](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/thought-signatures) there, and
+  ignore thinking that doesn't fit.
+
+The price: after our question, the model continues without its thinking from that one step.
+We could have remembered the hidden messages and added them again to the app's next request. But then
+every copy of the gateway would have to share the conversations, and today it stores none. Claude also
+has a setting, `drop_block`, that hides the error. Then the thinking is lost as well, and nobody is
+told.
 
 ## Read-back: look before you say "done"
 

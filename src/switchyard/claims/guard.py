@@ -62,6 +62,9 @@ class ClaimReport:
     retries: int | None = None  # `enforce` only.
     # Who listed the claims. "rules" with the "model" setting means that the model failed.
     extractor: str | None = None
+    # `enforce` only: the answer has no thinking, because it was written in another conversation
+    # than the one the app knows.
+    thinking_removed: bool = False
 
     def fields(self) -> dict[str, Any]:
         """The verdict as JSON, for the last chunk of a stream."""
@@ -76,6 +79,7 @@ class ClaimReport:
             "extractor": self.extractor,
             "first": self.first,
             "retries": self.retries,
+            "thinking": "removed" if self.thinking_removed else None,
         }
         return {k: v for k, v in found.items() if v is not None}
 
@@ -90,6 +94,8 @@ class ClaimReport:
         if self.first is not None:
             found["x-switchyard-claim-first"] = self.first
             found["x-switchyard-claim-retries"] = str(self.retries)
+        if self.thinking_removed:
+            found["x-switchyard-claim-thinking"] = "removed"
         return found
 
 
@@ -124,8 +130,9 @@ async def guarded[C: _HasBody](
         # Our request to compare must not be the reason for a second email or payment.
         request = payload
         first = await ask(request)
+    hidden = request is not payload  # The app will never see what we added.
     try:
-        return await _judged(first, request, record, enforcing, settings, ask)
+        return await _judged(first, request, hidden, record, enforcing, settings, ask)
     except Exception as exc:
         # Only the type: the message could quote the conversation.
         log.warning("claim check failed: %s", type(exc).__name__)
@@ -133,12 +140,13 @@ async def guarded[C: _HasBody](
         report = ClaimReport(failed.claim, failed.reason, failed.findings)
         if enforcing:
             report = replace(report, first=failed.claim, retries=0)
-        return first, first.body, report
+        return first, *_delivered(first.body, first.body, report, hidden)
 
 
 async def _judged[C: _HasBody](
     done: C,
     request: dict[str, Any],
+    hidden: bool,
     record: Record | None,
     enforcing: bool,
     settings: ClaimCheckConfig,
@@ -178,7 +186,7 @@ async def _judged[C: _HasBody](
             # A second email or payment is worse than an answer marked "not confirmed".
             verdict = Verdict((*verdict.findings, Finding("repeat_stopped", repeated)))
             break
-        done, verdict = again, await check(again.body, record, extractor)
+        done, hidden, verdict = again, True, await check(again.body, record, extractor)
 
     body = done.body
     report = ClaimReport(
@@ -186,10 +194,10 @@ async def _judged[C: _HasBody](
     )
     if verdict.reason == "report_before_results":
         # The other tool calls go through, and the model reports again once it has seen results.
-        return done, _without_reports(body, settings), replace(report, claim=NONE)
-    if (verdict.claim == UNSUPPORTED or verdict.needs_read_back) and settings.notice == "text":
+        body, report = _without_reports(body, settings), replace(report, claim=NONE)
+    elif (verdict.claim == UNSUPPORTED or verdict.needs_read_back) and settings.notice == "text":
         body = _with_notice(body, report)
-    return done, body, report
+    return done, *_delivered(done.body, body, report, hidden)
 
 
 # --- Parts of the check -------------------------------------------------------------------------
@@ -329,7 +337,9 @@ def _feedback(
     text = "\n".join(dict.fromkeys(lines))
 
     message = body["choices"][0]["message"]
-    kept = ("content", "tool_calls", "reasoning", "reasoning_details")
+    # The same thinking twice would be too much. The details are the complete form.
+    thinking = "reasoning_details" if message.get("reasoning_details") else "reasoning"
+    kept = ("content", "tool_calls", thinking)
     answer = {"role": "assistant", **{k: message[k] for k in kept if message.get(k)}}
     if not message.get("tool_calls"):
         return [answer, {"role": "user", "content": text}]
@@ -354,6 +364,40 @@ def _plus(payload: dict[str, Any], messages: list[dict[str, Any]]) -> dict[str, 
 
 
 # --- Changing the delivered answer -------------------------------------------------------------
+
+
+_THINKING = ("reasoning", "reasoning_content", "reasoning_details")
+
+
+def _delivered(
+    written: dict[str, Any], body: dict[str, Any], report: ClaimReport, hidden: bool
+) -> tuple[dict[str, Any], ClaimReport]:
+    """The body for the app, without thinking that the model would refuse in the next request.
+
+    The newer Claude models tie each thinking block to everything before it, and answer 400 if that
+    has changed. The app doesn't have our hidden messages, so thinking that followed them is
+    invalid in its history. The newest thinking may be left out, and all later thinking is then
+    tied to what the app has. Thinking that is still valid is never touched."""
+    message = body["choices"][0]["message"]
+    if not any(message.get(k) for k in _THINKING):
+        return body, report
+    # With more than one block, the later ones may follow text or a call that we changed.
+    blocks = message.get("reasoning_details") or []
+    changed = body is not written and "switchyard" not in body and len(blocks) > 1
+    if not hidden and not changed:
+        return body, report
+    if message.get("tool_calls") and not _is_claude(body):
+        return body, report  # Gemini refuses a new tool call that comes back without its thinking.
+    body = deepcopy(body)
+    for key in _THINKING:
+        body["choices"][0]["message"].pop(key, None)
+    return body, replace(report, thinking_removed=True)
+
+
+def _is_claude(body: dict[str, Any]) -> bool:
+    details = body["choices"][0]["message"].get("reasoning_details") or []
+    formats = [str(d.get("format")) for d in details if isinstance(d, dict)]
+    return "claude" in str(body.get("model")) or any("anthropic" in f for f in formats)
 
 
 def _blank(body: dict[str, Any]) -> bool:
