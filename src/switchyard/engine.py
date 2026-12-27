@@ -7,11 +7,12 @@ import logging
 import random
 import time
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Literal
 
 from switchyard.accounting import Ledger, UsageRecord, request_cost_usd
 from switchyard.cache import Cache, CacheMode, cache_key, is_cacheable
+from switchyard.claims.guard import ClaimReport, ExtraCallFailed, VerifyMode, guarded
 from switchyard.config import GatewayConfig, Target
 from switchyard.providers.base import ChatResult, Disposition, Provider, ProviderError
 from switchyard.resilience import BreakerStore, CircuitBreaker, MemoryBreakerStore, backoff_delay
@@ -28,6 +29,7 @@ class RequestContext:
     user: str = "anonymous"
     feature: str = "default"
     cache_mode: CacheMode = CacheMode.AUTO
+    verify: VerifyMode = VerifyMode.OFF
 
 
 @dataclass(frozen=True)
@@ -48,6 +50,7 @@ class Completion:
     cache: CacheStatus
     cost_usd: float
     cost_source: str
+    claim: ClaimReport | None = None  # Only when the request asked for the claim check.
 
 
 class GatewayError(Exception):
@@ -104,7 +107,10 @@ class Engine:
             span.set_attribute("switchyard.client", ctx.user)
             span.set_attribute("switchyard.feature", ctx.feature)
             try:
-                completion = await self._complete(payload, ctx)
+                if ctx.verify is VerifyMode.OFF:
+                    completion = await self._complete(payload, ctx)
+                else:
+                    completion = await self._checked(payload, ctx)
             except GatewayError as exc:
                 span.set_attribute("switchyard.error_code", exc.code)
                 span.set_attribute("http.response.status_code", exc.status)
@@ -116,9 +122,47 @@ class Engine:
             span.set_attribute("switchyard.cache", completion.cache)
             span.set_attribute("switchyard.cost_usd", completion.cost_usd)
             span.set_attribute("switchyard.attempts", len(completion.attempts))
+            if completion.claim is not None:
+                span.set_attribute("switchyard.claim", completion.claim.claim)
+                span.set_attribute("switchyard.claim_reason", completion.claim.reason)
             return completion
 
-    async def _complete(self, payload: dict[str, Any], ctx: RequestContext) -> Completion:
+    async def _checked(self, payload: dict[str, Any], ctx: RequestContext) -> Completion:
+        """Answer with the claim check. All model calls share one deadline, and the caller sees
+        their total cost and every attempt."""
+        deadline = self._clock() + self.config.resilience.request_deadline_s
+        attempts: list[Attempt] = []
+        answers: list[Completion] = []
+
+        async def ask(
+            request: dict[str, Any], *, extra: bool = False, fresh: bool = False
+        ) -> Completion:
+            call_ctx = replace(ctx, cache_mode=CacheMode.BYPASS) if fresh else ctx
+            try:
+                answer = await self._complete(request, call_ctx, deadline)
+            except GatewayError as exc:
+                attempts.extend(exc.attempts)
+                if extra:
+                    raise ExtraCallFailed from None
+                raise
+            attempts.extend(answer.attempts)
+            answers.append(answer)
+            return answer
+
+        final, body, claim = await guarded(payload, ctx.verify, self.config.claim_check, ask)
+        paid = {a.cost_source for a in answers if a.cache != "hit"} or {final.cost_source}
+        return replace(
+            final,
+            body=body,
+            attempts=tuple(attempts),
+            cost_usd=sum(a.cost_usd for a in answers),
+            cost_source=paid.pop() if len(paid) == 1 else "mixed",
+            claim=claim,
+        )
+
+    async def _complete(
+        self, payload: dict[str, Any], ctx: RequestContext, deadline: float | None = None
+    ) -> Completion:
         try:
             decision = choose_route(self.config, payload)
         except UnknownModelError as exc:
@@ -133,7 +177,8 @@ class Engine:
                 return await self._cached(cached, decision, ctx)
 
         resilience = self.config.resilience
-        deadline = self._clock() + resilience.request_deadline_s
+        if deadline is None:
+            deadline = self._clock() + resilience.request_deadline_s
         attempts: list[Attempt] = []
         last_error: ProviderError | None = None
         rejections = 0

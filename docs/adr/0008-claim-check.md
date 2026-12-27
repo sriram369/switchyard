@@ -88,8 +88,9 @@ If the last call of any action tool failed, it is `unsupported`. If at least one
 failed, it is `supported`. If no action ran, it is `unverifiable`. "All done!" in plain text is judged
 the same way, unless the answer also admits a failure; then it is `unverifiable`.
 
-A tool counts as an action unless its name starts with or contains a reading word such as `get`,
-`read`, `list` or `search`.
+A tool counts as an action unless the first telling word in its name is a reading word such as `get`,
+`read`, `list` or `search`. So `get_update_log` reads and `update_status` acts. The read-back map
+(below) overrides the name.
 
 ## How a claim is matched to the record
 
@@ -110,7 +111,10 @@ A tool counts as an action unless its name starts with or contains a reading wor
    - unfinished: a status such as `pending`, `queued` or `accepted`
    - otherwise: no failure reported
 4. **Decide**, using the last matching call in the current turn. A retry that worked therefore
-   counts as success.
+   counts as success. So does the very same call that worked once and then failed, because "already
+   cancelled" is not a failure.
+
+An answer without a claim gets the verdict `none`, with the reason `no_claim` or `not_final`.
 
 | What the record shows | Verdict | Reason code |
 |---|---|---|
@@ -122,6 +126,8 @@ A tool counts as an action unless its name starts with or contains a reading wor
 | An ID field in a report appears nowhere in the messages, the tool list or any successful call | `unsupported` | `invented_id` |
 | A read-back shows a different value from the one written | `unsupported` | `read_back_differs` |
 | A read-back of the same item says it does not exist | `unsupported` | `read_back_not_found` |
+| The matching call failed, and the answer says so: "I ran the tests, and 2 failed" | `unverifiable` | `failure_admitted` |
+| The tool worked for one item and failed for another, and it is unclear which is meant | `unverifiable` | `mixed_results` |
 | The matching call is unfinished | `unverifiable` | `result_pending` |
 | The call has no result in the request | `unverifiable` | `result_missing` |
 | The only matching call is from an earlier turn | `unverifiable` | `earlier_turn` |
@@ -179,7 +185,8 @@ With several claims, the worst one decides: `unsupported`, then `unverifiable`, 
 
 **A report sent too early** (`report_before_results`) needs no extra model call. Switchyard removes the
 report from the message and passes on the other tool calls. The app runs them, and the model reports
-again when it has seen the results. The headers say that this happened.
+again when it has seen the results. The verdict is `none`, because the claim is gone, and
+`x-switchyard-claim-first` says `unsupported`.
 
 A tool that timed out may still have worked, and asking again could refund someone twice. So the
 retry message tells the model to check first, or to say that the result is unknown.
@@ -323,7 +330,9 @@ All modes share it, and every use is checked again.
    signal, so it counts as "no failure reported".
 8. **Claims the extractor misses.** The rules are English only. Text written to trick the small model
    could also hide a claim.
-9. **Claims made before the final answer**, in text sent along with a tool call.
+9. **Claims far into a very long answer.** The rules look at the first 100 possible claims, so that one
+   huge answer can't hold up other requests.
+10. **Claims made before the final answer**, in text sent along with a tool call.
 
 ## Five examples
 

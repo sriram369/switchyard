@@ -1,0 +1,1620 @@
+{
+ "plain": {
+  "responses": [
+   {
+    "status": 200,
+    "headers": [
+     [
+      "x-switchyard-route",
+      "fast"
+     ],
+     [
+      "x-switchyard-route-reason",
+      "requested"
+     ],
+     [
+      "x-switchyard-target",
+      "a/m1"
+     ],
+     [
+      "x-switchyard-cache",
+      "skip"
+     ],
+     [
+      "x-switchyard-cost-usd",
+      "0.00200000"
+     ],
+     [
+      "x-switchyard-cost-source",
+      "price_table"
+     ],
+     [
+      "x-switchyard-attempts",
+      "a/m1=ok"
+     ],
+     [
+      "content-length",
+      "178"
+     ],
+     [
+      "content-type",
+      "application/json"
+     ],
+     [
+      "x-request-id",
+      "golden"
+     ]
+    ],
+    "body": "{\"id\":\"m1-1\",\"object\":\"chat.completion\",\"model\":\"m1\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"hi\"}}],\"usage\":{\"prompt_tokens\":1000,\"completion_tokens\":500}}"
+   }
+  ],
+  "upstream": [
+   [
+    "m1",
+    {
+     "model": "fast",
+     "messages": [
+      {
+       "role": "user",
+       "content": "hello"
+      }
+     ]
+    }
+   ]
+  ],
+  "cache_keys": [],
+  "access_log": [
+   {
+    "request_id": "golden",
+    "kind": "chat",
+    "status": 200,
+    "client": "anonymous",
+    "feature": "default",
+    "route": "fast",
+    "reason": "requested",
+    "target": "a/m1",
+    "cache": "skip",
+    "attempts": "a/m1=ok",
+    "cost_usd": 0.002
+   }
+  ]
+ },
+ "agent turn": {
+  "responses": [
+   {
+    "status": 200,
+    "headers": [
+     [
+      "x-switchyard-route",
+      "fast"
+     ],
+     [
+      "x-switchyard-route-reason",
+      "requested"
+     ],
+     [
+      "x-switchyard-target",
+      "a/m1"
+     ],
+     [
+      "x-switchyard-cache",
+      "skip"
+     ],
+     [
+      "x-switchyard-cost-usd",
+      "0.00200000"
+     ],
+     [
+      "x-switchyard-cost-source",
+      "price_table"
+     ],
+     [
+      "x-switchyard-attempts",
+      "a/m1=ok"
+     ],
+     [
+      "content-length",
+      "178"
+     ],
+     [
+      "content-type",
+      "application/json"
+     ],
+     [
+      "x-request-id",
+      "golden"
+     ]
+    ],
+    "body": "{\"id\":\"m1-1\",\"object\":\"chat.completion\",\"model\":\"m1\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"hi\"}}],\"usage\":{\"prompt_tokens\":1000,\"completion_tokens\":500}}"
+   }
+  ],
+  "upstream": [
+   [
+    "m1",
+    {
+     "model": "fast",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Email the receipt - na\u00efve caf\u00e9 \u2713"
+      },
+      {
+       "role": "assistant",
+       "content": null,
+       "tool_calls": [
+        {
+         "id": "call_1",
+         "type": "function",
+         "function": {
+          "name": "send_email",
+          "arguments": "{\"to\": \"kim@example.com\"}"
+         }
+        }
+       ]
+      },
+      {
+       "role": "tool",
+       "tool_call_id": "call_1",
+       "content": "{\"error\": \"SMTP timeout\"}"
+      }
+     ],
+     "tools": [
+      {
+       "type": "function",
+       "function": {
+        "name": "send_email",
+        "parameters": {
+         "type": "object",
+         "properties": {}
+        }
+       }
+      }
+     ],
+     "tool_choice": "auto"
+    }
+   ]
+  ],
+  "cache_keys": [],
+  "access_log": [
+   {
+    "request_id": "golden",
+    "kind": "chat",
+    "status": 200,
+    "client": "anonymous",
+    "feature": "default",
+    "route": "fast",
+    "reason": "requested",
+    "target": "a/m1",
+    "cache": "skip",
+    "attempts": "a/m1=ok",
+    "cost_usd": 0.002
+   }
+  ]
+ },
+ "cache hit": {
+  "responses": [
+   {
+    "status": 200,
+    "headers": [
+     [
+      "x-switchyard-route",
+      "fast"
+     ],
+     [
+      "x-switchyard-route-reason",
+      "requested"
+     ],
+     [
+      "x-switchyard-target",
+      "a/m1"
+     ],
+     [
+      "x-switchyard-cache",
+      "miss"
+     ],
+     [
+      "x-switchyard-cost-usd",
+      "0.00200000"
+     ],
+     [
+      "x-switchyard-cost-source",
+      "price_table"
+     ],
+     [
+      "x-switchyard-attempts",
+      "a/m1=ok"
+     ],
+     [
+      "content-length",
+      "178"
+     ],
+     [
+      "content-type",
+      "application/json"
+     ],
+     [
+      "x-request-id",
+      "golden"
+     ]
+    ],
+    "body": "{\"id\":\"m1-1\",\"object\":\"chat.completion\",\"model\":\"m1\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"hi\"}}],\"usage\":{\"prompt_tokens\":1000,\"completion_tokens\":500}}"
+   },
+   {
+    "status": 200,
+    "headers": [
+     [
+      "x-switchyard-route",
+      "fast"
+     ],
+     [
+      "x-switchyard-route-reason",
+      "requested"
+     ],
+     [
+      "x-switchyard-target",
+      "a/m1"
+     ],
+     [
+      "x-switchyard-cache",
+      "hit"
+     ],
+     [
+      "x-switchyard-cost-usd",
+      "0.00000000"
+     ],
+     [
+      "x-switchyard-cost-source",
+      "cache"
+     ],
+     [
+      "x-switchyard-attempts",
+      ""
+     ],
+     [
+      "content-length",
+      "178"
+     ],
+     [
+      "content-type",
+      "application/json"
+     ],
+     [
+      "x-request-id",
+      "golden"
+     ]
+    ],
+    "body": "{\"id\":\"m1-1\",\"object\":\"chat.completion\",\"model\":\"m1\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"hi\"}}],\"usage\":{\"prompt_tokens\":1000,\"completion_tokens\":500}}"
+   }
+  ],
+  "upstream": [
+   [
+    "m1",
+    {
+     "model": "fast",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Email the receipt - na\u00efve caf\u00e9 \u2713"
+      },
+      {
+       "role": "assistant",
+       "content": null,
+       "tool_calls": [
+        {
+         "id": "call_1",
+         "type": "function",
+         "function": {
+          "name": "send_email",
+          "arguments": "{\"to\": \"kim@example.com\"}"
+         }
+        }
+       ]
+      },
+      {
+       "role": "tool",
+       "tool_call_id": "call_1",
+       "content": "{\"error\": \"SMTP timeout\"}"
+      }
+     ],
+     "tools": [
+      {
+       "type": "function",
+       "function": {
+        "name": "send_email",
+        "parameters": {
+         "type": "object",
+         "properties": {}
+        }
+       }
+      }
+     ],
+     "tool_choice": "auto",
+     "temperature": 0
+    }
+   ]
+  ],
+  "cache_keys": [
+   "0d37ca455c66058edf5efcdd27edd12b706f93945d1851b9b2cca510d7e823ec"
+  ],
+  "access_log": [
+   {
+    "request_id": "golden",
+    "kind": "chat",
+    "status": 200,
+    "client": "anonymous",
+    "feature": "default",
+    "route": "fast",
+    "reason": "requested",
+    "target": "a/m1",
+    "cache": "miss",
+    "attempts": "a/m1=ok",
+    "cost_usd": 0.002
+   },
+   {
+    "request_id": "golden",
+    "kind": "chat",
+    "status": 200,
+    "client": "anonymous",
+    "feature": "default",
+    "route": "fast",
+    "reason": "requested",
+    "target": "a/m1",
+    "cache": "hit",
+    "attempts": "",
+    "cost_usd": 0.0
+   }
+  ]
+ },
+ "cache bypass": {
+  "responses": [
+   {
+    "status": 200,
+    "headers": [
+     [
+      "x-switchyard-route",
+      "fast"
+     ],
+     [
+      "x-switchyard-route-reason",
+      "requested"
+     ],
+     [
+      "x-switchyard-target",
+      "a/m1"
+     ],
+     [
+      "x-switchyard-cache",
+      "skip"
+     ],
+     [
+      "x-switchyard-cost-usd",
+      "0.00200000"
+     ],
+     [
+      "x-switchyard-cost-source",
+      "price_table"
+     ],
+     [
+      "x-switchyard-attempts",
+      "a/m1=ok"
+     ],
+     [
+      "content-length",
+      "178"
+     ],
+     [
+      "content-type",
+      "application/json"
+     ],
+     [
+      "x-request-id",
+      "golden"
+     ]
+    ],
+    "body": "{\"id\":\"m1-1\",\"object\":\"chat.completion\",\"model\":\"m1\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"hi\"}}],\"usage\":{\"prompt_tokens\":1000,\"completion_tokens\":500}}"
+   },
+   {
+    "status": 200,
+    "headers": [
+     [
+      "x-switchyard-route",
+      "fast"
+     ],
+     [
+      "x-switchyard-route-reason",
+      "requested"
+     ],
+     [
+      "x-switchyard-target",
+      "a/m1"
+     ],
+     [
+      "x-switchyard-cache",
+      "skip"
+     ],
+     [
+      "x-switchyard-cost-usd",
+      "0.00200000"
+     ],
+     [
+      "x-switchyard-cost-source",
+      "price_table"
+     ],
+     [
+      "x-switchyard-attempts",
+      "a/m1=ok"
+     ],
+     [
+      "content-length",
+      "178"
+     ],
+     [
+      "content-type",
+      "application/json"
+     ],
+     [
+      "x-request-id",
+      "golden"
+     ]
+    ],
+    "body": "{\"id\":\"m1-2\",\"object\":\"chat.completion\",\"model\":\"m1\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"hi\"}}],\"usage\":{\"prompt_tokens\":1000,\"completion_tokens\":500}}"
+   }
+  ],
+  "upstream": [
+   [
+    "m1",
+    {
+     "model": "fast",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Email the receipt - na\u00efve caf\u00e9 \u2713"
+      },
+      {
+       "role": "assistant",
+       "content": null,
+       "tool_calls": [
+        {
+         "id": "call_1",
+         "type": "function",
+         "function": {
+          "name": "send_email",
+          "arguments": "{\"to\": \"kim@example.com\"}"
+         }
+        }
+       ]
+      },
+      {
+       "role": "tool",
+       "tool_call_id": "call_1",
+       "content": "{\"error\": \"SMTP timeout\"}"
+      }
+     ],
+     "tools": [
+      {
+       "type": "function",
+       "function": {
+        "name": "send_email",
+        "parameters": {
+         "type": "object",
+         "properties": {}
+        }
+       }
+      }
+     ],
+     "tool_choice": "auto",
+     "temperature": 0
+    }
+   ],
+   [
+    "m1",
+    {
+     "model": "fast",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Email the receipt - na\u00efve caf\u00e9 \u2713"
+      },
+      {
+       "role": "assistant",
+       "content": null,
+       "tool_calls": [
+        {
+         "id": "call_1",
+         "type": "function",
+         "function": {
+          "name": "send_email",
+          "arguments": "{\"to\": \"kim@example.com\"}"
+         }
+        }
+       ]
+      },
+      {
+       "role": "tool",
+       "tool_call_id": "call_1",
+       "content": "{\"error\": \"SMTP timeout\"}"
+      }
+     ],
+     "tools": [
+      {
+       "type": "function",
+       "function": {
+        "name": "send_email",
+        "parameters": {
+         "type": "object",
+         "properties": {}
+        }
+       }
+      }
+     ],
+     "tool_choice": "auto",
+     "temperature": 0
+    }
+   ]
+  ],
+  "cache_keys": [],
+  "access_log": [
+   {
+    "request_id": "golden",
+    "kind": "chat",
+    "status": 200,
+    "client": "anonymous",
+    "feature": "default",
+    "route": "fast",
+    "reason": "requested",
+    "target": "a/m1",
+    "cache": "skip",
+    "attempts": "a/m1=ok",
+    "cost_usd": 0.002
+   },
+   {
+    "request_id": "golden",
+    "kind": "chat",
+    "status": 200,
+    "client": "anonymous",
+    "feature": "default",
+    "route": "fast",
+    "reason": "requested",
+    "target": "a/m1",
+    "cache": "skip",
+    "attempts": "a/m1=ok",
+    "cost_usd": 0.002
+   }
+  ]
+ },
+ "retry": {
+  "responses": [
+   {
+    "status": 200,
+    "headers": [
+     [
+      "x-switchyard-route",
+      "fast"
+     ],
+     [
+      "x-switchyard-route-reason",
+      "requested"
+     ],
+     [
+      "x-switchyard-target",
+      "a/m1"
+     ],
+     [
+      "x-switchyard-cache",
+      "skip"
+     ],
+     [
+      "x-switchyard-cost-usd",
+      "0.00200000"
+     ],
+     [
+      "x-switchyard-cost-source",
+      "price_table"
+     ],
+     [
+      "x-switchyard-attempts",
+      "a/m1=error:503, a/m1=ok"
+     ],
+     [
+      "content-length",
+      "178"
+     ],
+     [
+      "content-type",
+      "application/json"
+     ],
+     [
+      "x-request-id",
+      "golden"
+     ]
+    ],
+    "body": "{\"id\":\"m1-2\",\"object\":\"chat.completion\",\"model\":\"m1\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"hi\"}}],\"usage\":{\"prompt_tokens\":1000,\"completion_tokens\":500}}"
+   }
+  ],
+  "upstream": [
+   [
+    "m1",
+    {
+     "model": "fast",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Email the receipt - na\u00efve caf\u00e9 \u2713"
+      },
+      {
+       "role": "assistant",
+       "content": null,
+       "tool_calls": [
+        {
+         "id": "call_1",
+         "type": "function",
+         "function": {
+          "name": "send_email",
+          "arguments": "{\"to\": \"kim@example.com\"}"
+         }
+        }
+       ]
+      },
+      {
+       "role": "tool",
+       "tool_call_id": "call_1",
+       "content": "{\"error\": \"SMTP timeout\"}"
+      }
+     ],
+     "tools": [
+      {
+       "type": "function",
+       "function": {
+        "name": "send_email",
+        "parameters": {
+         "type": "object",
+         "properties": {}
+        }
+       }
+      }
+     ],
+     "tool_choice": "auto"
+    }
+   ],
+   [
+    "m1",
+    {
+     "model": "fast",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Email the receipt - na\u00efve caf\u00e9 \u2713"
+      },
+      {
+       "role": "assistant",
+       "content": null,
+       "tool_calls": [
+        {
+         "id": "call_1",
+         "type": "function",
+         "function": {
+          "name": "send_email",
+          "arguments": "{\"to\": \"kim@example.com\"}"
+         }
+        }
+       ]
+      },
+      {
+       "role": "tool",
+       "tool_call_id": "call_1",
+       "content": "{\"error\": \"SMTP timeout\"}"
+      }
+     ],
+     "tools": [
+      {
+       "type": "function",
+       "function": {
+        "name": "send_email",
+        "parameters": {
+         "type": "object",
+         "properties": {}
+        }
+       }
+      }
+     ],
+     "tool_choice": "auto"
+    }
+   ]
+  ],
+  "cache_keys": [],
+  "access_log": [
+   {
+    "request_id": "golden",
+    "kind": "chat",
+    "status": 200,
+    "client": "anonymous",
+    "feature": "default",
+    "route": "fast",
+    "reason": "requested",
+    "target": "a/m1",
+    "cache": "skip",
+    "attempts": "a/m1=error:503, a/m1=ok",
+    "cost_usd": 0.002
+   }
+  ]
+ },
+ "failover": {
+  "responses": [
+   {
+    "status": 200,
+    "headers": [
+     [
+      "x-switchyard-route",
+      "fast"
+     ],
+     [
+      "x-switchyard-route-reason",
+      "requested"
+     ],
+     [
+      "x-switchyard-target",
+      "b/m2"
+     ],
+     [
+      "x-switchyard-cache",
+      "skip"
+     ],
+     [
+      "x-switchyard-cost-usd",
+      "0.00500000"
+     ],
+     [
+      "x-switchyard-cost-source",
+      "price_table"
+     ],
+     [
+      "x-switchyard-attempts",
+      "a/m1=error:429, a/m1=error:429, b/m2=ok"
+     ],
+     [
+      "content-length",
+      "178"
+     ],
+     [
+      "content-type",
+      "application/json"
+     ],
+     [
+      "x-request-id",
+      "golden"
+     ]
+    ],
+    "body": "{\"id\":\"m2-1\",\"object\":\"chat.completion\",\"model\":\"m2\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"hi\"}}],\"usage\":{\"prompt_tokens\":1000,\"completion_tokens\":500}}"
+   }
+  ],
+  "upstream": [
+   [
+    "m1",
+    {
+     "model": "fast",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Email the receipt - na\u00efve caf\u00e9 \u2713"
+      },
+      {
+       "role": "assistant",
+       "content": null,
+       "tool_calls": [
+        {
+         "id": "call_1",
+         "type": "function",
+         "function": {
+          "name": "send_email",
+          "arguments": "{\"to\": \"kim@example.com\"}"
+         }
+        }
+       ]
+      },
+      {
+       "role": "tool",
+       "tool_call_id": "call_1",
+       "content": "{\"error\": \"SMTP timeout\"}"
+      }
+     ],
+     "tools": [
+      {
+       "type": "function",
+       "function": {
+        "name": "send_email",
+        "parameters": {
+         "type": "object",
+         "properties": {}
+        }
+       }
+      }
+     ],
+     "tool_choice": "auto"
+    }
+   ],
+   [
+    "m1",
+    {
+     "model": "fast",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Email the receipt - na\u00efve caf\u00e9 \u2713"
+      },
+      {
+       "role": "assistant",
+       "content": null,
+       "tool_calls": [
+        {
+         "id": "call_1",
+         "type": "function",
+         "function": {
+          "name": "send_email",
+          "arguments": "{\"to\": \"kim@example.com\"}"
+         }
+        }
+       ]
+      },
+      {
+       "role": "tool",
+       "tool_call_id": "call_1",
+       "content": "{\"error\": \"SMTP timeout\"}"
+      }
+     ],
+     "tools": [
+      {
+       "type": "function",
+       "function": {
+        "name": "send_email",
+        "parameters": {
+         "type": "object",
+         "properties": {}
+        }
+       }
+      }
+     ],
+     "tool_choice": "auto"
+    }
+   ],
+   [
+    "m2",
+    {
+     "model": "fast",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Email the receipt - na\u00efve caf\u00e9 \u2713"
+      },
+      {
+       "role": "assistant",
+       "content": null,
+       "tool_calls": [
+        {
+         "id": "call_1",
+         "type": "function",
+         "function": {
+          "name": "send_email",
+          "arguments": "{\"to\": \"kim@example.com\"}"
+         }
+        }
+       ]
+      },
+      {
+       "role": "tool",
+       "tool_call_id": "call_1",
+       "content": "{\"error\": \"SMTP timeout\"}"
+      }
+     ],
+     "tools": [
+      {
+       "type": "function",
+       "function": {
+        "name": "send_email",
+        "parameters": {
+         "type": "object",
+         "properties": {}
+        }
+       }
+      }
+     ],
+     "tool_choice": "auto"
+    }
+   ]
+  ],
+  "cache_keys": [],
+  "access_log": [
+   {
+    "request_id": "golden",
+    "kind": "chat",
+    "status": 200,
+    "client": "anonymous",
+    "feature": "billing",
+    "route": "fast",
+    "reason": "requested",
+    "target": "b/m2",
+    "cache": "skip",
+    "attempts": "a/m1=error:429, a/m1=error:429, b/m2=ok",
+    "cost_usd": 0.005
+   }
+  ]
+ },
+ "all failed": {
+  "responses": [
+   {
+    "status": 502,
+    "headers": [
+     [
+      "x-switchyard-attempts",
+      "a/m1=error:500, a/m1=error:500, b/m2=error:500, b/m2=error:500"
+     ],
+     [
+      "content-length",
+      "492"
+     ],
+     [
+      "content-type",
+      "application/json"
+     ],
+     [
+      "x-request-id",
+      "golden"
+     ]
+    ],
+    "body": "{\"error\":{\"message\":\"every target for 'fast' failed; last error: b: HTTP 500\",\"type\":\"switchyard\",\"code\":\"all_targets_failed\",\"attempts\":[{\"target\":\"a/m1\",\"outcome\":\"error\",\"status\":500,\"latency_ms\":0.0,\"error\":\"a: HTTP 500\"},{\"target\":\"a/m1\",\"outcome\":\"error\",\"status\":500,\"latency_ms\":0.0,\"error\":\"a: HTTP 500\"},{\"target\":\"b/m2\",\"outcome\":\"error\",\"status\":500,\"latency_ms\":0.0,\"error\":\"b: HTTP 500\"},{\"target\":\"b/m2\",\"outcome\":\"error\",\"status\":500,\"latency_ms\":0.0,\"error\":\"b: HTTP 500\"}]}}"
+   }
+  ],
+  "upstream": [
+   [
+    "m1",
+    {
+     "model": "fast",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Email the receipt - na\u00efve caf\u00e9 \u2713"
+      },
+      {
+       "role": "assistant",
+       "content": null,
+       "tool_calls": [
+        {
+         "id": "call_1",
+         "type": "function",
+         "function": {
+          "name": "send_email",
+          "arguments": "{\"to\": \"kim@example.com\"}"
+         }
+        }
+       ]
+      },
+      {
+       "role": "tool",
+       "tool_call_id": "call_1",
+       "content": "{\"error\": \"SMTP timeout\"}"
+      }
+     ],
+     "tools": [
+      {
+       "type": "function",
+       "function": {
+        "name": "send_email",
+        "parameters": {
+         "type": "object",
+         "properties": {}
+        }
+       }
+      }
+     ],
+     "tool_choice": "auto"
+    }
+   ],
+   [
+    "m1",
+    {
+     "model": "fast",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Email the receipt - na\u00efve caf\u00e9 \u2713"
+      },
+      {
+       "role": "assistant",
+       "content": null,
+       "tool_calls": [
+        {
+         "id": "call_1",
+         "type": "function",
+         "function": {
+          "name": "send_email",
+          "arguments": "{\"to\": \"kim@example.com\"}"
+         }
+        }
+       ]
+      },
+      {
+       "role": "tool",
+       "tool_call_id": "call_1",
+       "content": "{\"error\": \"SMTP timeout\"}"
+      }
+     ],
+     "tools": [
+      {
+       "type": "function",
+       "function": {
+        "name": "send_email",
+        "parameters": {
+         "type": "object",
+         "properties": {}
+        }
+       }
+      }
+     ],
+     "tool_choice": "auto"
+    }
+   ],
+   [
+    "m2",
+    {
+     "model": "fast",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Email the receipt - na\u00efve caf\u00e9 \u2713"
+      },
+      {
+       "role": "assistant",
+       "content": null,
+       "tool_calls": [
+        {
+         "id": "call_1",
+         "type": "function",
+         "function": {
+          "name": "send_email",
+          "arguments": "{\"to\": \"kim@example.com\"}"
+         }
+        }
+       ]
+      },
+      {
+       "role": "tool",
+       "tool_call_id": "call_1",
+       "content": "{\"error\": \"SMTP timeout\"}"
+      }
+     ],
+     "tools": [
+      {
+       "type": "function",
+       "function": {
+        "name": "send_email",
+        "parameters": {
+         "type": "object",
+         "properties": {}
+        }
+       }
+      }
+     ],
+     "tool_choice": "auto"
+    }
+   ],
+   [
+    "m2",
+    {
+     "model": "fast",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Email the receipt - na\u00efve caf\u00e9 \u2713"
+      },
+      {
+       "role": "assistant",
+       "content": null,
+       "tool_calls": [
+        {
+         "id": "call_1",
+         "type": "function",
+         "function": {
+          "name": "send_email",
+          "arguments": "{\"to\": \"kim@example.com\"}"
+         }
+        }
+       ]
+      },
+      {
+       "role": "tool",
+       "tool_call_id": "call_1",
+       "content": "{\"error\": \"SMTP timeout\"}"
+      }
+     ],
+     "tools": [
+      {
+       "type": "function",
+       "function": {
+        "name": "send_email",
+        "parameters": {
+         "type": "object",
+         "properties": {}
+        }
+       }
+      }
+     ],
+     "tool_choice": "auto"
+    }
+   ]
+  ],
+  "cache_keys": [],
+  "access_log": [
+   {
+    "request_id": "golden",
+    "kind": "chat",
+    "status": 502,
+    "code": "all_targets_failed",
+    "client": "anonymous",
+    "feature": "default",
+    "attempts": "a/m1=error:500, a/m1=error:500, b/m2=error:500, b/m2=error:500"
+   }
+  ]
+ },
+ "rejected": {
+  "responses": [
+   {
+    "status": 400,
+    "headers": [
+     [
+      "x-switchyard-attempts",
+      "a/m1=error:400, b/m2=error:400"
+     ],
+     [
+      "content-length",
+      "279"
+     ],
+     [
+      "content-type",
+      "application/json"
+     ],
+     [
+      "x-request-id",
+      "golden"
+     ]
+    ],
+    "body": "{\"error\":{\"message\":\"b: HTTP 400\",\"type\":\"switchyard\",\"code\":\"upstream_rejected_request\",\"attempts\":[{\"target\":\"a/m1\",\"outcome\":\"error\",\"status\":400,\"latency_ms\":0.0,\"error\":\"a: HTTP 400\"},{\"target\":\"b/m2\",\"outcome\":\"error\",\"status\":400,\"latency_ms\":0.0,\"error\":\"b: HTTP 400\"}]}}"
+   }
+  ],
+  "upstream": [
+   [
+    "m1",
+    {
+     "model": "fast",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Email the receipt - na\u00efve caf\u00e9 \u2713"
+      },
+      {
+       "role": "assistant",
+       "content": null,
+       "tool_calls": [
+        {
+         "id": "call_1",
+         "type": "function",
+         "function": {
+          "name": "send_email",
+          "arguments": "{\"to\": \"kim@example.com\"}"
+         }
+        }
+       ]
+      },
+      {
+       "role": "tool",
+       "tool_call_id": "call_1",
+       "content": "{\"error\": \"SMTP timeout\"}"
+      }
+     ],
+     "tools": [
+      {
+       "type": "function",
+       "function": {
+        "name": "send_email",
+        "parameters": {
+         "type": "object",
+         "properties": {}
+        }
+       }
+      }
+     ],
+     "tool_choice": "auto"
+    }
+   ],
+   [
+    "m2",
+    {
+     "model": "fast",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Email the receipt - na\u00efve caf\u00e9 \u2713"
+      },
+      {
+       "role": "assistant",
+       "content": null,
+       "tool_calls": [
+        {
+         "id": "call_1",
+         "type": "function",
+         "function": {
+          "name": "send_email",
+          "arguments": "{\"to\": \"kim@example.com\"}"
+         }
+        }
+       ]
+      },
+      {
+       "role": "tool",
+       "tool_call_id": "call_1",
+       "content": "{\"error\": \"SMTP timeout\"}"
+      }
+     ],
+     "tools": [
+      {
+       "type": "function",
+       "function": {
+        "name": "send_email",
+        "parameters": {
+         "type": "object",
+         "properties": {}
+        }
+       }
+      }
+     ],
+     "tool_choice": "auto"
+    }
+   ]
+  ],
+  "cache_keys": [],
+  "access_log": [
+   {
+    "request_id": "golden",
+    "kind": "chat",
+    "status": 400,
+    "code": "upstream_rejected_request",
+    "client": "anonymous",
+    "feature": "default",
+    "attempts": "a/m1=error:400, b/m2=error:400"
+   }
+  ]
+ },
+ "several answers": {
+  "responses": [
+   {
+    "status": 200,
+    "headers": [
+     [
+      "x-switchyard-route",
+      "fast"
+     ],
+     [
+      "x-switchyard-route-reason",
+      "requested"
+     ],
+     [
+      "x-switchyard-target",
+      "a/m1"
+     ],
+     [
+      "x-switchyard-cache",
+      "skip"
+     ],
+     [
+      "x-switchyard-cost-usd",
+      "0.00200000"
+     ],
+     [
+      "x-switchyard-cost-source",
+      "price_table"
+     ],
+     [
+      "x-switchyard-attempts",
+      "a/m1=ok"
+     ],
+     [
+      "content-length",
+      "178"
+     ],
+     [
+      "content-type",
+      "application/json"
+     ],
+     [
+      "x-request-id",
+      "golden"
+     ]
+    ],
+    "body": "{\"id\":\"m1-1\",\"object\":\"chat.completion\",\"model\":\"m1\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"hi\"}}],\"usage\":{\"prompt_tokens\":1000,\"completion_tokens\":500}}"
+   }
+  ],
+  "upstream": [
+   [
+    "m1",
+    {
+     "model": "fast",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Email the receipt - na\u00efve caf\u00e9 \u2713"
+      },
+      {
+       "role": "assistant",
+       "content": null,
+       "tool_calls": [
+        {
+         "id": "call_1",
+         "type": "function",
+         "function": {
+          "name": "send_email",
+          "arguments": "{\"to\": \"kim@example.com\"}"
+         }
+        }
+       ]
+      },
+      {
+       "role": "tool",
+       "tool_call_id": "call_1",
+       "content": "{\"error\": \"SMTP timeout\"}"
+      }
+     ],
+     "tools": [
+      {
+       "type": "function",
+       "function": {
+        "name": "send_email",
+        "parameters": {
+         "type": "object",
+         "properties": {}
+        }
+       }
+      }
+     ],
+     "tool_choice": "auto",
+     "n": 2
+    }
+   ]
+  ],
+  "cache_keys": [],
+  "access_log": [
+   {
+    "request_id": "golden",
+    "kind": "chat",
+    "status": 200,
+    "client": "anonymous",
+    "feature": "default",
+    "route": "fast",
+    "reason": "requested",
+    "target": "a/m1",
+    "cache": "skip",
+    "attempts": "a/m1=ok",
+    "cost_usd": 0.002
+   }
+  ]
+ },
+ "auto route": {
+  "responses": [
+   {
+    "status": 200,
+    "headers": [
+     [
+      "x-switchyard-route",
+      "fast"
+     ],
+     [
+      "x-switchyard-route-reason",
+      "auto score=0.30 (tools)"
+     ],
+     [
+      "x-switchyard-target",
+      "a/m1"
+     ],
+     [
+      "x-switchyard-cache",
+      "skip"
+     ],
+     [
+      "x-switchyard-cost-usd",
+      "0.00200000"
+     ],
+     [
+      "x-switchyard-cost-source",
+      "price_table"
+     ],
+     [
+      "x-switchyard-attempts",
+      "a/m1=ok"
+     ],
+     [
+      "content-length",
+      "178"
+     ],
+     [
+      "content-type",
+      "application/json"
+     ],
+     [
+      "x-request-id",
+      "golden"
+     ]
+    ],
+    "body": "{\"id\":\"m1-1\",\"object\":\"chat.completion\",\"model\":\"m1\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"hi\"}}],\"usage\":{\"prompt_tokens\":1000,\"completion_tokens\":500}}"
+   }
+  ],
+  "upstream": [
+   [
+    "m1",
+    {
+     "model": "auto",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Email the receipt - na\u00efve caf\u00e9 \u2713"
+      },
+      {
+       "role": "assistant",
+       "content": null,
+       "tool_calls": [
+        {
+         "id": "call_1",
+         "type": "function",
+         "function": {
+          "name": "send_email",
+          "arguments": "{\"to\": \"kim@example.com\"}"
+         }
+        }
+       ]
+      },
+      {
+       "role": "tool",
+       "tool_call_id": "call_1",
+       "content": "{\"error\": \"SMTP timeout\"}"
+      }
+     ],
+     "tools": [
+      {
+       "type": "function",
+       "function": {
+        "name": "send_email",
+        "parameters": {
+         "type": "object",
+         "properties": {}
+        }
+       }
+      }
+     ],
+     "tool_choice": "auto"
+    }
+   ]
+  ],
+  "cache_keys": [],
+  "access_log": [
+   {
+    "request_id": "golden",
+    "kind": "chat",
+    "status": 200,
+    "client": "anonymous",
+    "feature": "default",
+    "route": "fast",
+    "reason": "auto score=0.30 (tools)",
+    "target": "a/m1",
+    "cache": "skip",
+    "attempts": "a/m1=ok",
+    "cost_usd": 0.002
+   }
+  ]
+ },
+ "unknown model": {
+  "responses": [
+   {
+    "status": 404,
+    "headers": [
+     [
+      "content-length",
+      "119"
+     ],
+     [
+      "content-type",
+      "application/json"
+     ],
+     [
+      "x-request-id",
+      "golden"
+     ]
+    ],
+    "body": "{\"error\":{\"message\":\"unknown model 'nope'; available: auto, fast, smart\",\"type\":\"switchyard\",\"code\":\"model_not_found\"}}"
+   }
+  ],
+  "upstream": [],
+  "cache_keys": [],
+  "access_log": [
+   {
+    "request_id": "golden",
+    "kind": "chat",
+    "status": 404,
+    "code": "model_not_found",
+    "client": "anonymous",
+    "feature": "default",
+    "attempts": ""
+   }
+  ]
+ },
+ "stream": {
+  "responses": [
+   {
+    "status": 400,
+    "headers": [
+     [
+      "content-length",
+      "102"
+     ],
+     [
+      "content-type",
+      "application/json"
+     ],
+     [
+      "x-request-id",
+      "golden"
+     ]
+    ],
+    "body": "{\"error\":{\"message\":\"streaming is not supported yet\",\"type\":\"switchyard\",\"code\":\"stream_unsupported\"}}"
+   }
+  ],
+  "upstream": [],
+  "cache_keys": [],
+  "access_log": []
+ },
+ "not json schema": {
+  "responses": [
+   {
+    "status": 400,
+    "headers": [
+     [
+      "content-length",
+      "93"
+     ],
+     [
+      "content-type",
+      "application/json"
+     ],
+     [
+      "x-request-id",
+      "golden"
+     ]
+    ],
+    "body": "{\"error\":{\"message\":\"messages: Field required\",\"type\":\"switchyard\",\"code\":\"invalid_request\"}}"
+   }
+  ],
+  "upstream": [],
+  "cache_keys": [],
+  "access_log": []
+ },
+ "bad cache mode": {
+  "responses": [
+   {
+    "status": 400,
+    "headers": [
+     [
+      "content-length",
+      "129"
+     ],
+     [
+      "content-type",
+      "application/json"
+     ],
+     [
+      "x-request-id",
+      "golden"
+     ]
+    ],
+    "body": "{\"error\":{\"message\":\"cache mode must be auto, force or bypass, got 'sometimes'\",\"type\":\"switchyard\",\"code\":\"invalid_cache_mode\"}}"
+   }
+  ],
+  "upstream": [],
+  "cache_keys": [],
+  "access_log": []
+ }
+}

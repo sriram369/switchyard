@@ -31,7 +31,8 @@ class FakeClock:
 
 class ScriptedProvider:
     """Plays back a script per model: an int is an HTTP error status, "timeout" is a timeout,
-    a dict is extra usage fields for a success. An empty script means success."""
+    a dict is extra usage fields for a success, plus an optional "message" that replaces the
+    assistant message. An empty script means success."""
 
     def __init__(self, name: str, clock: FakeClock | None = None, latency_s: float = 0.0) -> None:
         self.name = name
@@ -57,13 +58,16 @@ class ScriptedProvider:
                 f"{self.name}: HTTP {step}", status=step, disposition=classify_status(step)
             )
         usage: dict[str, Any] = {"prompt_tokens": 1000, "completion_tokens": 500}
+        message: dict[str, Any] = {"role": "assistant", "content": "hi"}
         if isinstance(step, dict):
+            step = dict(step)
+            message = step.pop("message", message)
             usage.update(step)
         body = {
             "id": f"{model}-{len(self.calls)}",
             "object": "chat.completion",
             "model": model,
-            "choices": [{"index": 0, "message": {"role": "assistant", "content": "hi"}}],
+            "choices": [{"index": 0, "message": message}],
             "usage": usage,
         }
         return ChatResult(

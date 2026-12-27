@@ -106,6 +106,32 @@ class StateConfig(_Strict):
     key_prefix: str = Field(default="switchyard", pattern=r"^[a-z0-9_-]+$")
 
 
+class ClaimCheckConfig(_Strict):
+    """Settings for the claim check (ADR 0008). It runs only when a request asks for it with
+    `x-switchyard-verify: observe` or `enforce`."""
+
+    extractor: Literal["rules", "model"] = "rules"
+    # Route of the small model that lists claims. Used only by the "model" extractor.
+    model_route: str | None = None
+    # Extra answers `enforce` may ask for when a claim goes against the record.
+    max_retries: int = Field(default=1, ge=0, le=2)
+    # Where the final "Not confirmed" notice goes: into the answer, or only into the headers.
+    notice: Literal["text", "header"] = "text"
+    # Tools the agent calls to hand in its final answer, such as submit_report.
+    report_tools: tuple[str, ...] = ()
+    # Write tool -> the tools that can read its result. An empty list means nothing can.
+    read_back: dict[str, tuple[str, ...]] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def _consistent(self) -> Self:
+        if self.extractor == "model" and self.model_route is None:
+            raise ValueError("claim_check.extractor: model needs claim_check.model_route")
+        both = set(self.read_back) & {t for readers in self.read_back.values() for t in readers}
+        if both:
+            raise ValueError(f"claim_check.read_back uses {sorted(both)} as write and read tools")
+        return self
+
+
 class GatewayConfig(_Strict):
     auth: AuthConfig = AuthConfig()
     state: StateConfig = StateConfig()
@@ -114,6 +140,7 @@ class GatewayConfig(_Strict):
     auto: AutoRouting | None = None
     cache: CacheConfig = CacheConfig()
     resilience: ResilienceConfig = ResilienceConfig()
+    claim_check: ClaimCheckConfig = ClaimCheckConfig()
 
     @model_validator(mode="after")
     def _references_resolve(self) -> Self:
@@ -136,6 +163,9 @@ class GatewayConfig(_Strict):
             for tier in (self.auto.simple, self.auto.complex):
                 if tier not in self.routes:
                     raise ValueError(f"auto routing points at unknown route {tier!r}")
+        claim_route = self.claim_check.model_route
+        if claim_route is not None and claim_route not in self.routes:
+            raise ValueError(f"claim_check.model_route is an unknown route {claim_route!r}")
         return self
 
 

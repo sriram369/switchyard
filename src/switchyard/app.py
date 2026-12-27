@@ -19,8 +19,9 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from switchyard import __version__
 from switchyard.auth import AuthError, KeyRing
 from switchyard.cache import CacheMode
+from switchyard.claims.guard import VerifyMode
 from switchyard.config import GatewayConfig, load_config
-from switchyard.engine import Completion, Engine, GatewayError, RequestContext
+from switchyard.engine import Attempt, Completion, Engine, GatewayError, RequestContext
 from switchyard.limits import ClientLimiter, Counters, MemoryCounters, RedisCounters
 from switchyard.providers import build_providers
 from switchyard.router import available_models
@@ -85,7 +86,7 @@ def create_app(config: GatewayConfig, engine: Engine | None = None) -> FastAPI:
         error: dict[str, Any] = {"message": exc.message, "type": "switchyard", "code": exc.code}
         if exc.attempts:
             headers["x-switchyard-attempts"] = _attempts_header(exc.attempts)
-            error["attempts"] = [asdict(a) for a in exc.attempts]
+            error["attempts"] = [_attempt_json(a) for a in exc.attempts]
         return JSONResponse(status_code=exc.status, content={"error": error}, headers=headers)
 
     @app.get("/healthz")
@@ -115,6 +116,7 @@ def create_app(config: GatewayConfig, engine: Engine | None = None) -> FastAPI:
         x_switchyard_user: Annotated[str | None, Header()] = None,
         x_switchyard_feature: Annotated[str | None, Header()] = None,
         x_switchyard_cache: Annotated[str | None, Header()] = None,
+        x_switchyard_verify: Annotated[str | None, Header()] = None,
     ) -> JSONResponse:
         client = authenticate(authorization)
         try:
@@ -131,11 +133,18 @@ def create_app(config: GatewayConfig, engine: Engine | None = None) -> FastAPI:
             cache_mode = CacheMode.parse(x_switchyard_cache)
         except ValueError as exc:
             raise GatewayError(400, str(exc), code="invalid_cache_mode") from None
+        try:
+            verify = VerifyMode.parse(x_switchyard_verify)
+        except ValueError as exc:
+            raise GatewayError(400, str(exc), code="invalid_verify_mode") from None
 
         # A key's name is the trusted identity; the header only refines it when auth is off.
         user = client or x_switchyard_user or raw.get("user") or "anonymous"
         ctx = RequestContext(
-            user=str(user), feature=x_switchyard_feature or "default", cache_mode=cache_mode
+            user=str(user),
+            feature=x_switchyard_feature or "default",
+            cache_mode=cache_mode,
+            verify=verify,
         )
         await limiter.admit(client)
         completion = await observed(engine.complete(chat.model_dump(exclude={"stream"}), ctx), ctx)
@@ -181,6 +190,7 @@ async def observed(work: Awaitable[Completion], ctx: RequestContext) -> Completi
             latency_ms=_since(started),
         )
         raise
+    claim = completion.claim
     log_access(
         kind="chat",
         status=200,
@@ -193,6 +203,7 @@ async def observed(work: Awaitable[Completion], ctx: RequestContext) -> Completi
         attempts=_attempts_header(completion.attempts),
         cost_usd=completion.cost_usd,
         latency_ms=_since(started),
+        **({} if claim is None else {"claim": claim.claim, "claim_reason": claim.reason}),
     )
     return completion
 
@@ -237,6 +248,17 @@ def _completion_headers(c: Completion) -> dict[str, str]:
         "x-switchyard-cost-usd": f"{c.cost_usd:.8f}",
         "x-switchyard-cost-source": c.cost_source,
         "x-switchyard-attempts": _attempts_header(c.attempts),
+        **({} if c.claim is None else c.claim.headers()),
+    }
+
+
+def _attempt_json(a: Attempt) -> dict[str, Any]:
+    return {
+        "target": a.target,
+        "outcome": a.outcome,
+        "status": a.status,
+        "latency_ms": a.latency_ms,
+        "error": a.error,
     }
 
 
