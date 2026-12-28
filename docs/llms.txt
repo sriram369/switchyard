@@ -13,12 +13,15 @@ Model names sent to Switchyard are routes (`fast`, `smart`, `best`), not provide
 
 - [DESIGN.md](https://github.com/sriram369/switchyard/blob/main/DESIGN.md): architecture, failure classes, serverless state
 - [Architecture decision records](https://github.com/sriram369/switchyard/tree/main/docs/adr)
+- [All the ways to run it](https://github.com/sriram369/switchyard/blob/main/docs/running.md): server, shared state, models, spending cap
+- [How it works](https://github.com/sriram369/switchyard/blob/main/docs/how-it-works.md): the parts and what happens on each kind of error
+- [Claim check](https://github.com/sriram369/switchyard/blob/main/docs/claim-check.md): experimental, settings and what is known so far
 - [How to spend less](https://github.com/sriram369/switchyard/blob/main/docs/spend-less.md): what is automatic and what the user can choose
 - [Example config](https://github.com/sriram369/switchyard/blob/main/switchyard.yaml)
 
 ## Results
 
-- [Benchmarks](https://switchyard-llm.vercel.app/#benchmarks): gateway overhead, cache savings, chaos tests, with raw data
+- [Benchmarks](https://switchyard-llm.vercel.app/benchmarks): gateway overhead, cache savings, chaos tests, with raw data ([as text](https://github.com/sriram369/switchyard/blob/main/docs/benchmarks.md))
 - [Router eval](https://github.com/sriram369/switchyard/blob/main/evals/results/router.json)
 
 ## Optional

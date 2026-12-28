@@ -20,7 +20,7 @@ export default function Home() {
       <section aria-labelledby="hero-title" className={`pb-20 pt-9 sm:pb-28 sm:pt-12 ${wide}`}>
         <h1
           id="hero-title"
-          className="max-w-[17ch] text-[42px] font-medium leading-[0.98] tracking-[-0.05em] text-ink sm:text-[64px] lg:max-w-none lg:text-[96px]"
+          className="max-w-[17ch] text-[42px] font-medium leading-[0.98] tracking-[-0.05em] text-ink sm:text-[64px] lg:max-w-none lg:text-[80px] xl:text-[96px]"
         >
           When one AI model fails, <span className="lg:block">your app still answers.</span>
         </h1>
@@ -145,7 +145,7 @@ const LIMITS: { title: string; text: ReactNode }[] = [
     text: (
       <>
         When an AI agent says “done”, Switchyard can compare that with what your tools answered. This check is experimental,
-        and no test has shown yet that it helps. Picking a better small model may matter more.{" "}
+        and two small practice runs didn’t show that it helps. Picking a better small model may matter more.{" "}
         <Link href="/claim-check" className={link}>
           The claim check
         </Link>

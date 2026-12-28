@@ -10,8 +10,9 @@ import { prettyModel } from "@/lib/models";
 
 export const metadata: Metadata = { title: "Claim check" };
 
-/** A fixed commit, so the link also works before that work is on ClaimBench's main branch. */
-const PILOT = `${CLAIMBENCH}/blob/e649523c0f2db08138fcd87a594689de267130c2/results/v2/2026-12-27-pilot/reading.md`;
+/** Fixed commits, so the links also work before that work is on ClaimBench's main branch. */
+const FIRST_RUN = `${CLAIMBENCH}/blob/e649523c0f2db08138fcd87a594689de267130c2/results/v2/2026-12-27-pilot/reading.md`;
+const SECOND_RUN = `${CLAIMBENCH}/blob/3b0de7ee520af2d4e265d2f2940e8ac2afc2690d/results/v2/2026-12-27-second-pilot/reading.md`;
 
 export default function Page() {
   const result = comparison();
@@ -46,10 +47,15 @@ export default function Page() {
           </>
         ) : (
           <p className="mt-6 max-w-[40ch] text-pretty text-[24px] leading-[34px] tracking-[-0.02em] text-ink sm:text-[28px] sm:leading-[38px]">
-            We don’t know yet. The full test hasn’t run, and a small pilot didn’t show that it helps.{" "}
-            <a href={PILOT} className={link}>
-              The pilot’s numbers
+            We don’t know yet. The full test hasn’t run, and two small practice runs didn’t show that it helps:{" "}
+            <a href={FIRST_RUN} className={link}>
+              the first
             </a>
+            ,{" "}
+            <a href={SECOND_RUN} className={link}>
+              the second
+            </a>
+            .
           </p>
         )}
         <div className={`mt-12 grid gap-x-16 gap-y-6 md:grid-cols-2 ${text}`}>

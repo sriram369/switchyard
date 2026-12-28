@@ -12,7 +12,7 @@ because removing the demo settings can break an old config file.
 
 | v1, first screen | v2, first screen |
 |---|---|
-| ![The v1 website: the headline "Keep answering when a model doesn't.", a paragraph of technical terms and a block of shell commands](images/v1/first-screen.png) | ![The v2 website: a picture of one question answered by a backup model, above three measured results](images/v2/first-screen.png) |
+| ![The v1 website: the headline "Keep answering when a model doesn't.", a paragraph of technical terms and a block of shell commands](images/v1/first-screen.png) | ![The v2 website: a railway track leads from an app to Switchyard. The main model is frozen, so the switch leads to the backup model](images/v2/first-screen.png) |
 
 [The full v1 page](images/v1/home-full.png), captured 2026-12-27 before it was replaced. Some panels
 show an unfinished background; that is the screenshot tool, not the page.
@@ -47,10 +47,10 @@ when one failed, reused answers to exact repeats, recorded the cost of each requ
 
 | Problem | v2 today | Evidence |
 |---|---|---|
-| Hard to understand | The README and the site open with the problem, one picture and three results | the pictures above |
+| Hard to understand | The site opens with a switch that you can operate: freeze the main model and watch the backup answer. The README tells the same story in the same order | the pictures above |
 | Visitors spent the author's key | The demo is gone. The site replays recorded requests, and users run Switchyard with their own key | [ADR 0007](adr/0007-no-hosted-demo.md) |
 | The router barely helped | We tested it against four other simple rules. None clearly beat always using the cheap model, so `auto` is off and the result is published | [ADR 0013](adr/0013-no-auto-router.md) |
-| Same features as other gateways | Not solved yet | |
+| Same features as other gateways | Not solved yet. The [claim check](claim-check.md) is new, but two small practice runs didn't show that it helps | [ADR 0008](adr/0008-claim-check.md) |
 | Setup took a config file and two environment variables | `switchyard start` asks for the key, keeps it in the keychain and stops at $1.00 a day. Tested from an installed package with a simulated OpenRouter, not yet with the real one | [ADR 0010](adr/0010-local-start.md), [tests](../tests/e2e/test_start_process.py) |
 | No streaming | Answers can arrive piece by piece, and a backup model can take over until the first piece. Tested with simulated models, not yet with real ones | [ADR 0009](adr/0009-streaming.md), [tests](../tests/test_streaming.py) |
 
@@ -75,4 +75,4 @@ From a clone: `git show v0.1.0:src/switchyard/demo.py`.
 
 [`bench/results/`](../bench/results/) and [`evals/results/`](../evals/results/) hold the v1
 measurements from 2026-12-10, unchanged. Results for v2 will be saved next to them in new files, so
-the two can be compared. Until then, every number in the README and on the site is a v1 number.
+the two can be compared. The benchmark and router numbers in the README and on the site are v1 numbers.

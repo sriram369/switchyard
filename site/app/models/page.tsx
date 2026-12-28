@@ -70,7 +70,7 @@ export default function Page() {
       <div className="h-20 sm:h-28" />
       <Section id="small" title="Try a better small model first">
         <p className={`mt-5 max-w-[66ch] ${text}`}>
-          Does a weak small model say “done” when it isn’t? In our practice runs, three weak ones made 8 false claims in 21 reports, and three
+          Does a weak small model say “done” when it isn’t? In our first practice run, three weak ones made 8 false claims in 21 reports, and three
           better ones made none in 24. Switching adds less to the bill than a check by a second model would. This is practice data, not proof.
         </p>
         <p className="mt-5">

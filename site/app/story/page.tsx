@@ -67,7 +67,7 @@ function VersionStory() {
       v1: "No. Backup models and saved answers already existed elsewhere.",
       v2: check
         ? `It checks “done” reports of AI agents. False ones went from ${int(check.false_done_without)} to ${int(check.false_done_with)} in ${int(check.runs)} runs each.`
-        : "It can check “done” reports of AI agents. No test has shown yet that this helps.",
+        : "It can check “done” reports of AI agents. Two small practice runs didn’t show that this helps.",
     },
   ];
   return (

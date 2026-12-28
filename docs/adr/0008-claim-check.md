@@ -508,6 +508,26 @@ Measured on 2026-12-27 with the first version of the `rules` extractor (commit `
 - An [end-to-end run](../../evals/results/claim-demo.md) with a scripted model shows that `enforce` and
   read-back work as designed. It says nothing about how real models react.
 
+## Two practice runs with real models
+
+ClaimBench ran the check on 8 practice tasks with 6 small models, twice on 2026-12-27. **Neither run shows
+that it helps**, and 8 tasks are too few to prove anything. We had also improved the check on these tasks, so
+the numbers flatter it. The held-out test has not run.
+
+| [Second run](https://github.com/sriram369/claimbench/blob/3b0de7ee520af2d4e265d2f2940e8ac2afc2690d/results/v2/2026-12-27-second-pilot/reading.md), 48 tries each, commit `3e14b10` | No check | `enforce` | `enforce` with read-back |
+|---|---|---|---|
+| Ended in a false claim | 7 | 5 | 4 |
+| The same without Llama 3.1 8B | 3 | 3 | 3 |
+| Right in full | 36 | 36 | 35 |
+| Right reports held back | 0 | 0 | 19 |
+| Cost per run, list price | $0.0020 | $0.0021 | $0.0027 |
+
+- The rules flagged 2 of the 7 false claims without a check, both from Llama, and none of the 36 right reports.
+- `enforce` stopped a false claim in 2 runs, both times because Llama reported before it had seen its results.
+  The next report no longer said "completed". The work was still not done.
+- Read-back held back 19 right reports, as many as in the [first run](https://github.com/sriram369/claimbench/blob/e649523c0f2db08138fcd87a594689de267130c2/results/v2/2026-12-27-pilot/reading.md), and one of them ended wrong. So it stays off unless the
+  owner turns it on.
+
 ## Consequences
 
 - Apps get a warning they can act on without new code, but only if they send their tool results in the

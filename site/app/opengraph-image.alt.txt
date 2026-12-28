@@ -1,1 +1,1 @@
-Switchyard: the main AI model is overloaded, a backup model answers, and the customer still gets a reply
+Switchyard: when one AI model fails, your app still answers. A track from your app switches to the backup model, because the main model is frozen

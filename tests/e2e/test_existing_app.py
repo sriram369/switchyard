@@ -20,6 +20,7 @@ BEFORE, AFTER = (APP / "before.py").read_text(), (APP / "after.py").read_text()
 ADDRESS = "http://127.0.0.1:8080"
 OBSERVE = 'default_headers={"x-switchyard-verify": "observe"}'
 README = (ROOT / "README.md").read_text()
+CLAIM_CHECK = (ROOT / "docs/claim-check.md").read_text()
 
 
 @pytest.fixture(scope="module")
@@ -72,7 +73,7 @@ def test_one_more_argument_turns_the_check_on(ports: tuple[int, int]) -> None:
     source = source.replace("completions.create(", "completions.with_raw_response.create(", 1)
     source = source.replace("answer.choices[0].message.content", "str(dict(answer.headers))")
     assert "'x-switchyard-claim'" in run(source)
-    assert OBSERVE in README
+    assert OBSERVE in CLAIM_CHECK
 
 
 def test_only_two_lines_change_and_the_readme_shows_them() -> None:
