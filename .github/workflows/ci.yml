@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
-      - run: uv venv -p 3.12 .venv && uv pip install -p .venv -e '.[dev]'
+      - run: uv sync -p 3.12 --locked --extra dev  # The versions in uv.lock, as `make setup`.
       - run: .venv/bin/ruff check .
       - run: .venv/bin/ruff format --check .
       - run: .venv/bin/mypy
@@ -49,7 +49,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
-      - run: uv venv -p 3.12 .venv && uv pip install -p .venv -e '.[dev]'
+      - run: uv sync -p 3.12 --locked --extra dev  # The versions in uv.lock, as `make setup`.
       - run: .venv/bin/python -m pytest --cov --cov-report=term
       - name: The installed wheel, as a new user starts it
         run: |
@@ -99,7 +99,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
-      - run: uv venv -p 3.12 .venv && uv pip install -p .venv -e '.[dev]'
+      - run: uv sync -p 3.12 --locked --extra dev  # The versions in uv.lock, as `make setup`.
       - run: .venv/bin/python -m bench.run_all --quick --out .bench-quick
       - run: .venv/bin/python -m bench.check .bench-quick
       - uses: actions/upload-artifact@v7

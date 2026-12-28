@@ -10,8 +10,7 @@ help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-16s %s\n", $$1, $$2}'
 
 setup: ## Create .venv and install with dev tools and pre-commit hooks
-	uv venv -q -p 3.12 .venv
-	uv pip install -q -p .venv -e '.[dev]'
+	uv sync -q -p 3.12 --locked --extra dev
 	.venv/bin/pre-commit install
 	@test -f .env || cp .env.example .env
 	@echo "ready: edit .env, then 'make serve' (real models) or 'make demo' (no keys)"

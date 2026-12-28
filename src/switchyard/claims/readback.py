@@ -202,8 +202,7 @@ def differs(write: ToolCall, read: ToolCall) -> bool:
 def _find_item(result: Any, ids: set[str]) -> dict[str, Any] | None:
     """The object in a read result that describes the written item, or None if that is unclear."""
     objects = list(_objects(result))
-    item: dict[str, Any]
-    for item in reversed(objects):  # Inner objects come last.
+    for item in objects[::-1]:  # Inner objects come last.
         plain = [v for v in item.values() if not isinstance(v, dict | list)]
         if ids & {squash(str(v)) for v in plain}:
             return item
