@@ -28,7 +28,7 @@ function overheadTab(): BenchTab {
   if (!overhead) {
     return {
       id: "overhead",
-      label: "Overhead",
+      label: "Extra wait",
       headline: "Gateway overhead, p50 and p99",
       ready: false,
       legend: [],
@@ -43,7 +43,7 @@ function overheadTab(): BenchTab {
   );
   const legend: LegendItem[] = variants.map((v, i) => ({
     series: seriesFor(i),
-    label: v === "direct" ? "direct to upstream" : v,
+    label: v === "direct" ? "straight from the model" : `through Switchyard, ${shortVariant(v) === "memory" ? "default setup" : "with Redis and Postgres"}`,
   }));
   const levels = [...new Set(data.rows.map((r) => r.concurrency))].sort((a, b) => a - b);
   const groups: BarGroup[] = levels.map((c) => {
@@ -52,7 +52,7 @@ function overheadTab(): BenchTab {
       .filter((x) => x.row);
     const bars = (["p50_ms", "p99_ms"] as const).flatMap((metric) =>
       rows.map(({ row, i, v }) => ({
-        label: `${metric === "p50_ms" ? "p50" : "p99"} ${shortVariant(v)}`,
+        label: `${metric === "p50_ms" ? "Typical" : "Slowest 1 in 100"}, ${shortVariant(v)}`,
         value: row![metric] ?? 0,
         display: ms(row![metric]),
         series: seriesFor(i),
@@ -61,16 +61,16 @@ function overheadTab(): BenchTab {
     );
     const first = rows[0]?.row;
     const note = first
-      ? `${int(first.requests)} requests each. Throughput: ${rows
-          .map(({ row, v }) => `${shortVariant(v)} ${int(Math.round(row!.throughput_rps))} req/s`)
+      ? `${int(first.requests)} questions each. Answers a second: ${rows
+          .map(({ row, v }) => `${shortVariant(v)} ${int(Math.round(row!.throughput_rps))}`)
           .join(", ")}.`
       : undefined;
-    return { title: `${c} concurrent ${c === 1 ? "client" : "clients"}`, note, bars };
+    return { title: c === 1 ? "One question at a time" : `${c} questions at once`, note, bars };
   });
   return {
     id: "overhead",
-    label: "Overhead",
-    headline: "Latency straight to the upstream vs through the gateway",
+    label: "Extra wait",
+    headline: "How long an answer takes, straight from the model and through Switchyard",
     ready: true,
     legend,
     groups,
@@ -85,7 +85,7 @@ function cacheTab(): BenchTab {
   if (!cache) {
     return {
       id: "cache",
-      label: "Cache",
+      label: "Repeats",
       headline: "Cost and latency with the exact cache",
       ready: false,
       legend: [],
@@ -96,34 +96,34 @@ function cacheTab(): BenchTab {
   }
   return {
     id: "cache",
-    label: "Cache",
-    headline: `${pct(cache.hit_rate)} hit rate, ${pct(cache.saved_fraction)} of spend saved`,
+    label: "Repeats",
+    headline: `${pct(cache.hit_rate)} of the questions were repeats, and ${pct(cache.saved_fraction)} of the spend was saved`,
     ready: true,
     legend: [
-      { series: "base", label: "without cache / miss" },
-      { series: "subject", label: "with cache / hit" },
+      { series: "base", label: "without saved answers" },
+      { series: "subject", label: "with saved answers" },
     ],
     groups: [
       {
-        title: "Simulated spend for the workload",
+        title: "Simulated spend",
         note: cache.workload,
         bars: [
-          { label: "without cache", value: cache.cost_without_cache_usd, display: usd(cache.cost_without_cache_usd), series: "base", href },
-          { label: "with cache", value: cache.cost_with_cache_usd, display: usd(cache.cost_with_cache_usd), series: "subject", href },
+          { label: "Without saved answers", value: cache.cost_without_cache_usd, display: usd(cache.cost_without_cache_usd), series: "base", href },
+          { label: "With saved answers", value: cache.cost_with_cache_usd, display: usd(cache.cost_with_cache_usd), series: "subject", href },
         ],
       },
       {
-        title: "Upstream calls",
+        title: "Questions that reached a model",
         bars: [
-          { label: "requests sent", value: cache.requests, display: int(cache.requests), series: "base", href },
-          { label: "upstream calls", value: cache.upstream_calls, display: int(cache.upstream_calls), series: "subject", href },
+          { label: "Asked by the app", value: cache.requests, display: int(cache.requests), series: "base", href },
+          { label: "Reached a model", value: cache.upstream_calls, display: int(cache.upstream_calls), series: "subject", href },
         ],
       },
       {
-        title: "Latency, p50",
+        title: "Typical wait",
         bars: [
-          { label: "cache miss", value: cache.miss.p50_ms ?? 0, display: ms(cache.miss.p50_ms), series: "base", href },
-          { label: "cache hit", value: cache.hit.p50_ms ?? 0, display: ms(cache.hit.p50_ms), series: "subject", href },
+          { label: "A model answers", value: cache.miss.p50_ms ?? 0, display: ms(cache.miss.p50_ms), series: "base", href },
+          { label: "A saved answer", value: cache.hit.p50_ms ?? 0, display: ms(cache.hit.p50_ms), series: "subject", href },
         ],
       },
     ],
@@ -139,7 +139,7 @@ function chaosTab(): BenchTab {
   if (!chaos || chaos.runs.length === 0) {
     return {
       id: "chaos",
-      label: "Chaos",
+      label: "Outage",
       headline: "A primary that hangs or dies under load",
       ready: false,
       legend: [],
@@ -150,7 +150,7 @@ function chaosTab(): BenchTab {
   }
   const byRun = chaos.runs.map((r) => ({
     r,
-    label: `${r.shape}, breaker ${r.breaker ? "on" : "off"}`,
+    label: `${r.shape === "hang" ? "It hangs" : "It is killed"}, skipping ${r.breaker ? "on" : "off"}`,
     series: (r.breaker ? "subject" : "base") as SeriesKey,
     href: runHref("chaos", chaosSlug(r)),
   }));
@@ -158,16 +158,16 @@ function chaosTab(): BenchTab {
   const totalOutage = byRun.reduce((n, x) => n + x.r.phases.outage.requests, 0);
   return {
     id: "chaos",
-    label: "Chaos",
-    headline: "During the outage window, with and without circuit breakers",
+    label: "Outage",
+    headline: "While the main model is down, with and without skipping it",
     ready: true,
     legend: [
-      { series: "base", label: "breaker off" },
-      { series: "subject", label: "breaker on" },
+      { series: "base", label: "asks it every time" },
+      { series: "subject", label: "skips it after a few failures" },
     ],
     groups: [
       {
-        title: "p50 latency during the outage",
+        title: "Typical answer",
         bars: byRun.map((x) => ({
           label: x.label,
           value: x.r.phases.outage.p50_ms ?? 0,
@@ -177,7 +177,7 @@ function chaosTab(): BenchTab {
         })),
       },
       {
-        title: "p99 latency during the outage",
+        title: "Slowest 1 in 100",
         bars: byRun.map((x) => ({
           label: x.label,
           value: x.r.phases.outage.p99_ms ?? 0,
@@ -189,7 +189,7 @@ function chaosTab(): BenchTab {
       ...(anyErrors
         ? [
             {
-              title: "Errors seen by clients during the outage",
+              title: "Errors that the app saw",
               bars: byRun.map((x) => ({
                 label: x.label,
                 value: x.r.phases.outage.error_rate,
@@ -203,7 +203,7 @@ function chaosTab(): BenchTab {
     ],
     footnote: anyErrors
       ? undefined
-      : `No client saw an error in any of the ${byRun.length} runs: ${int(totalOutage)} requests were sent during outages, and every one that hit the failing primary was retried or failed over.`,
+      : `The app saw no error in any of the ${byRun.length} tests. ${int(totalOutage)} questions were asked while the main model was down, and each one that reached it was asked again or went to the backup.`,
     runs,
     pendingText: "",
   };

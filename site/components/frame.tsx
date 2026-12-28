@@ -4,33 +4,19 @@ import { ArrowUpRight, GithubLogo } from "@phosphor-icons/react/dist/ssr";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { CLAIMBENCH, GITHUB, blob, exists } from "@/lib/data";
 
-/** A page to read: one narrow column inside a thin bordered frame. */
+/** Every page: the top bar, the page and the footer, across the whole window. */
 export function Frame({ children }: { children: ReactNode }) {
   return (
-    <div className="mx-auto min-h-[100dvh] max-w-[836px] border-x border-line bg-page">
-      <Nav inner={gutter} />
-      <main id="main">{children}</main>
-      <Footer inner={gutter} />
-    </div>
-  );
-}
-
-/** The homepage uses the whole window. */
-export function WideFrame({ children }: { children: ReactNode }) {
-  return (
     <div className="min-h-[100dvh] overflow-x-clip bg-page">
-      <Nav inner={wide} />
+      <Nav />
       <main id="main">{children}</main>
-      <Footer inner={wide} />
+      <Footer />
     </div>
   );
 }
 
 /** Up to 1200px of content */
 export const wide = "mx-auto max-w-[1280px] px-4 sm:px-10";
-
-/** Horizontal padding for everything inside the frame: 16px on phones, 36px from sm up */
-export const gutter = "px-4 sm:px-9";
 
 export function Wordmark() {
   return (
@@ -48,11 +34,10 @@ const PAGES = [
   { href: "/how-it-works", label: "How it works" },
   { href: "/models", label: "Models" },
   { href: "/benchmarks", label: "Benchmarks" },
-  { href: "/claim-check", label: "Claim check" },
   { href: "/lessons", label: "What broke" },
 ];
 
-function Nav({ inner }: { inner: string }) {
+function Nav() {
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-page/85 backdrop-blur-md">
       <a
@@ -61,18 +46,24 @@ function Nav({ inner }: { inner: string }) {
       >
         Skip to content
       </a>
-      <nav aria-label="Main" className={`flex h-[60px] items-center justify-between gap-4 ${inner}`}>
+      <nav aria-label="Main" className={`flex h-[60px] items-center justify-between gap-4 ${wide}`}>
         <Wordmark />
         <div className="flex items-center gap-2">
-          <ul className="mr-3 hidden items-center gap-6 text-[14px] text-muted md:flex">
+          <ul className="mr-2 hidden items-center gap-4 text-[14px] text-muted md:flex lg:mr-3 lg:gap-6">
             {PAGES.map((l) => (
               <li key={l.href}>
-                <Link href={l.href} className="transition-colors duration-150 hover:text-ink">
+                <Link href={l.href} className="whitespace-nowrap transition-colors duration-150 hover:text-ink">
                   {l.label}
                 </Link>
               </li>
             ))}
           </ul>
+          <Link
+            href="/start"
+            className="flex h-10 items-center whitespace-nowrap bg-ink px-4 text-[14px] font-medium text-page transition-[background-color,scale] duration-150 hover:bg-ink-2 active:scale-[0.98]"
+          >
+            Run it
+          </Link>
           <ThemeToggle />
           <a
             href={GITHUB}
@@ -87,7 +78,7 @@ function Nav({ inner }: { inner: string }) {
   );
 }
 
-function Footer({ inner }: { inner: string }) {
+function Footer() {
   const cols = [
     {
       title: "Project",
@@ -104,7 +95,7 @@ function Footer({ inner }: { inner: string }) {
   ];
   return (
     <footer className="border-t border-line">
-      <div className={`grid gap-8 py-10 sm:grid-cols-[1fr_auto_auto_auto] sm:gap-14 ${inner}`}>
+      <div className={`grid gap-8 py-10 sm:grid-cols-[1fr_auto_auto_auto] sm:gap-14 ${wide}`}>
         <div className="max-w-[260px]">
           <Wordmark />
           <p className="mt-3 text-[13px] leading-5 text-muted">
@@ -114,7 +105,7 @@ function Footer({ inner }: { inner: string }) {
         <div>
           <h2 className="text-[13px] font-medium leading-5 text-muted">Pages</h2>
           <ul className="mt-3 space-y-2 text-[14px]">
-            {[{ href: "/start", label: "Run it" }, ...PAGES, { href: "/story", label: "From v1 to v2" }].map((l) => (
+            {[{ href: "/start", label: "Run it" }, ...PAGES, { href: "/claim-check", label: "Claim check" }, { href: "/story", label: "From v1 to v2" }].map((l) => (
               <li key={l.href}>
                 <Link href={l.href} className="text-ink-2 hover:text-ink">
                   {l.label}

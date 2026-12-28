@@ -1,75 +1,72 @@
 import type { Metadata } from "next";
-import { Cases, ComparisonCards, WayIn, type Case } from "@/components/claims";
-import { Frame, gutter } from "@/components/frame";
-import { ExtLink, Section, SectionTitle } from "@/components/section";
+import { Cases, ComparisonResults, WayIn, type Case } from "@/components/claims";
+import { Frame } from "@/components/frame";
+import { ExtLink, PageHead, Section } from "@/components/section";
+import { link, note, text } from "@/components/type";
 import { comparison, examples, replayCounts } from "@/lib/claims";
-import { CLAIMBENCH_SITE, blob } from "@/lib/data";
+import { CLAIMBENCH, CLAIMBENCH_SITE, blob } from "@/lib/data";
 import { date } from "@/lib/format";
 import { prettyModel } from "@/lib/models";
 
 export const metadata: Metadata = { title: "Claim check" };
 
-export default function Page() {
-  const compared = comparison();
+/** A fixed commit, so the link also works before that work is on ClaimBench's main branch. */
+const PILOT = `${CLAIMBENCH}/blob/e649523c0f2db08138fcd87a594689de267130c2/results/v2/2026-12-27-pilot/reading.md`;
 
+export default function Page() {
+  const result = comparison();
   return (
     <Frame>
-      {compared.draft && (
-        <p className={`border-b border-line bg-accent-wash py-2 text-[13px] leading-5 text-accent-ink ${gutter}`}>
-          Draft: some results on this page are not measured yet. This version can’t be published.
-        </p>
-      )}
-      {/* The claim check */}
-      <Section id="done">
-        <SectionTitle
-          page
-          id="done-title"
-          lead="An AI agent does things for your customers: it sends emails, books meetings, gives refunds. Sometimes it reports success, and it isn’t true."
-          rest="Switchyard can compare the report with what your tools really answered. This part is experimental."
-        >
-          Your AI says “done”. Is it?
-        </SectionTitle>
-        <div className="mt-10">
-          <Cases items={recordedCases()} />
-        </div>
-        <p className="mt-2.5 text-[12.5px] leading-5 text-muted">
+      <PageHead title="Your AI says “done”. Is it?">
+        An AI agent does things for your customers, such as sending a refund. Sometimes it reports success, and it isn’t true. Switchyard can compare
+        the report with what your tools really answered. This part is experimental.
+      </PageHead>
+
+      <Section id="cases">
+        <Cases items={recordedCases()} />
+        <p className={`mt-10 max-w-[80ch] ${note}`}>
           Both reports come from a real model, {prettyModel(examples?.caught.model ?? "").name}, recorded by{" "}
-          <a href={CLAIMBENCH_SITE} className="underline decoration-line-strong underline-offset-2 hover:text-ink">
+          <a href={CLAIMBENCH_SITE} className={link}>
             ClaimBench
           </a>
           , our test for AI agents. Names and dates are made up for the test, and the check read the recordings afterwards.
         </p>
-        <p className="mt-7 max-w-[66ch] text-[15px] leading-6 text-ink">
-          It looks for reports that go against your tools: the action failed, was never started, or was reported before
-          any tool had answered. It can’t see work that is wrong although the tool said ok, and it misses claims in
-          unusual words.{" "}
-          <span className="text-muted">
-            {replaySentence()} A first small trial with other models did not show that it helps yet, so start by watching.
-          </span>
-        </p>
-        <h3 className="mt-12 text-[18px] font-medium leading-6 tracking-[-0.02em] text-ink">With and without the check</h3>
-        <div className="mt-4">
-          <ComparisonCards values={compared.values} />
-        </div>
-        {compared.values.source && compared.values.measured && (
-          <p className="mt-2.5 text-[12.5px] leading-5 text-muted">
-            Measured by ClaimBench on {date(compared.values.measured)} with {compared.values.models}, on tasks that we had not
-            seen. <ExtLink href={compared.values.source}>All runs</ExtLink>
+      </Section>
+
+      <Section id="result" title="Does it help?" band>
+        {result ? (
+          <>
+            <ComparisonResults values={result} />
+            <p className={`mt-10 max-w-[80ch] ${note}`}>
+              Measured by ClaimBench on {date(result.measured)} with {result.models}, on tasks that we had not seen.{" "}
+              <a href={result.source} className={link}>
+                All runs
+              </a>
+            </p>
+          </>
+        ) : (
+          <p className="mt-6 max-w-[40ch] text-pretty text-[24px] leading-[34px] tracking-[-0.02em] text-ink sm:text-[28px] sm:leading-[38px]">
+            We don’t know yet. The full test hasn’t run, and a small pilot didn’t show that it helps.{" "}
+            <a href={PILOT} className={link}>
+              The pilot’s numbers
+            </a>
           </p>
         )}
-        <h3 className="mt-12 text-[18px] font-medium leading-6 tracking-[-0.02em] text-ink">Turn it on in three steps</h3>
-        <div className="mt-4">
-          <WayIn />
+        <div className={`mt-12 grid gap-x-16 gap-y-6 md:grid-cols-2 ${text}`}>
+          <p>
+            It looks for reports that go against your tools: the action failed, was never started, or was reported before any tool had answered. It
+            can’t see work that is wrong although the tool said ok, and it misses claims in unusual words.
+          </p>
+          <p>{replaySentence()}</p>
         </div>
-        <p className="mt-3 text-[14px] leading-6 text-ink-2">
-          To turn it off, remove the line. Answers then pass through unchanged.{" "}
-          <span className="text-muted">
-            The rules, the limits and every label are in{" "}
-            <a href={blob("docs/adr/0008-claim-check.md")} className="underline decoration-line-strong underline-offset-2 hover:text-ink">
-              the decision record
-            </a>
-            .
-          </span>
+      </Section>
+
+      <div className="h-20 sm:h-28" />
+      <Section id="use" title="Start by watching">
+        <WayIn />
+        <p className={`mt-12 max-w-[66ch] ${text}`}>To turn it off, remove the line. Answers then pass through unchanged.</p>
+        <p className="mt-4">
+          <ExtLink href={blob("docs/adr/0008-claim-check.md")}>The rules, the limits and every label</ExtLink>
         </p>
       </Section>
     </Frame>

@@ -32,35 +32,29 @@ export function replayCounts() {
   return rows.length ? { falseClaims: count("false_claim"), correct: count("correct") } : null;
 }
 
-/* ---------- The comparison that is not measured yet ---------- */
+/* ---------- With and without the check, on real models ---------- */
 
 const NUMBERS = ["runs", "false_done_without", "false_done_with", "correct_made_worse", "extra_cost_percent"] as const;
 const WORDS = ["measured", "models", "source"] as const;
 
-export type Comparison = Record<(typeof NUMBERS)[number], number | null> &
-  Record<(typeof WORDS)[number], string | null>;
+export type Comparison = Record<(typeof NUMBERS)[number], number> & Record<(typeof WORDS)[number], string>;
 
 /**
- * The measured numbers. If one is missing, a normal build stops here, so an empty place can't go
- * live. `npm run build:draft` marks the empty places instead. Vercel's production build is never a
- * draft, whatever its settings say.
+ * The measured numbers, or null as long as the test hasn't run. A file that is only partly filled in
+ * stops the build, so half a result can't go live.
  */
-export function comparison(): { values: Comparison; draft: boolean } {
-  const values = results as unknown as Comparison;
-  const missing: string[] = [
+export function comparison(): Comparison | null {
+  const values: Record<string, unknown> = results;
+  const fields = [...NUMBERS, ...WORDS];
+  if (fields.every((k) => values[k] === null)) return null;
+  const missing = [
     ...NUMBERS.filter((k) => typeof values[k] !== "number" || !Number.isFinite(values[k])),
     ...WORDS.filter((k) => typeof values[k] !== "string" || values[k] === ""),
   ];
-  const mayDraft =
-    process.env.NODE_ENV !== "production" ||
-    (process.env.SITE_DRAFT === "1" && process.env.VERCEL_ENV !== "production");
-  if (missing.length && !mayDraft) {
-    throw new Error(
-      `site/content/claim-results.json is not filled in: ${missing.join(", ")}. The site can't go live without ` +
-        "these measured numbers. To look at it anyway: npm run build:draft",
-    );
+  if (missing.length) {
+    throw new Error(`site/content/claim-results.json is only partly filled in. Missing: ${missing.join(", ")}. Fill in every field, or set all of them to null.`);
   }
-  return { values, draft: missing.length > 0 };
+  return values as Comparison;
 }
 
 /* ---------- The app before and after (examples/existing_app, run by tests/e2e) ---------- */

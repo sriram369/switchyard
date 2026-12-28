@@ -1,52 +1,39 @@
 import type { ReactNode } from "react";
 import { ArrowUpRight } from "@phosphor-icons/react/dist/ssr";
-import { gutter } from "@/components/frame";
+import { wide } from "@/components/frame";
+import { h1, h2, link } from "@/components/type";
 
-/** `page` makes it the main heading of the page. Every page has exactly one. */
-export function SectionTitle({
-  id,
-  children,
-  lead,
-  rest,
-  page = false,
-}: {
-  id: string;
-  children: ReactNode;
-  lead?: ReactNode;
-  rest?: ReactNode;
-  page?: boolean;
-}) {
-  const Heading = page ? "h1" : "h2";
+/** The top of every page except the homepage: one headline and one or two sentences. */
+export function PageHead({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="max-w-[640px]">
-      <Heading
-        id={id}
-        className="font-serif text-[28px] font-normal leading-[1.15] tracking-[-0.02em] text-ink sm:text-[34px]"
-      >
-        {children}
-      </Heading>
-      {(lead || rest) && (
-        <p className="mt-3 text-[15px] leading-6 text-ink">
-          {lead} {rest && <span className="text-muted">{rest}</span>}
-        </p>
-      )}
-    </div>
+    <header className={`pb-14 pt-9 sm:pb-20 sm:pt-12 ${wide}`}>
+      <h1 className={h1}>{title}</h1>
+      <p className="mt-5 max-w-[56ch] text-pretty text-[18px] leading-7 text-ink-2 sm:text-[20px] sm:leading-[30px]">{children}</p>
+    </header>
   );
 }
 
-export function Section({ id, children, className = "" }: { id?: string; children: ReactNode; className?: string }) {
+/** `band` puts the section on a grey band across the whole window. */
+export function Section({ id, title, band, children }: { id: string; title?: string; band?: boolean; children: ReactNode }) {
   return (
-    <section id={id} aria-labelledby={id ? `${id}-title` : undefined} className={`border-t border-line py-16 sm:py-24 ${gutter} ${className}`}>
-      {children}
+    <section id={id} aria-labelledby={title ? `${id}-title` : undefined} className={band ? "bg-tray" : undefined}>
+      <div className={`${band ? "py-20 sm:py-24" : "pb-20 sm:pb-28"} ${wide}`}>
+        {title && (
+          <h2 id={`${id}-title`} className={h2}>
+            {title}
+          </h2>
+        )}
+        {children}
+      </div>
     </section>
   );
 }
 
 export function ExtLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <a href={href} className="inline-flex items-center gap-1 text-[14px] text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink">
+    <a href={href} className={`inline-flex items-center gap-1 text-[16px] ${link}`}>
       {children}
-      <ArrowUpRight size={12} className="text-muted" aria-hidden />
+      <ArrowUpRight size={13} className="text-muted" aria-hidden />
     </a>
   );
 }

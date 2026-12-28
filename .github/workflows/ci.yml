@@ -76,9 +76,7 @@ jobs:
           cache-dependency-path: site/package-lock.json
       - run: npm ci
       - run: npm run lint
-      # A draft also builds while measured numbers are missing. The site itself is deployed with
-      # `npm run build`, which stops then (site/lib/claims.ts).
-      - run: npm run build:draft
+      - run: npm run build
 
   docker:
     name: Docker image

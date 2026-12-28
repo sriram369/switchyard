@@ -1,25 +1,22 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
-import { Breakable } from "@/components/breakable";
+import { ChangedLines } from "@/components/changed-lines";
 import { CopyCommand } from "@/components/copy-command";
-import { WideFrame, wide } from "@/components/frame";
+import { Frame, wide } from "@/components/frame";
 import { Rollout } from "@/components/home/rollout";
 import { SpeedRails } from "@/components/home/speed-rails";
 import { Switch } from "@/components/home/switch";
+import { h2, h3, link, text } from "@/components/type";
 import { changedLines } from "@/lib/claims";
 import { blob, tree } from "@/lib/data";
 import { ms } from "@/lib/format";
 import { poolStory, realAnswer, rolloutLines, switchTest } from "@/lib/home";
 
-const title = "text-balance text-[34px] font-medium leading-[1.05] tracking-[-0.04em] text-ink sm:text-[52px]";
-const text = "text-[17px] leading-[27px] text-ink-2";
-const link = "text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink";
-
 export default function Home() {
   const pool = poolStory();
   return (
-    <WideFrame>
+    <Frame>
       <section aria-labelledby="hero-title" className={`pb-20 pt-9 sm:pb-28 sm:pt-12 ${wide}`}>
         <h1
           id="hero-title"
@@ -38,7 +35,7 @@ export default function Home() {
       <InFront />
 
       <section aria-labelledby="rollout-title" className={`pb-20 sm:pb-28 ${wide}`}>
-        <h2 id="rollout-title" className={title}>
+        <h2 id="rollout-title" className={h2}>
           Add it to a live app, one step at a time
         </h2>
         <Rollout lines={rolloutLines()} />
@@ -46,7 +43,7 @@ export default function Home() {
 
       <section aria-labelledby="story-title" className="bg-tray">
         <div className={`py-20 sm:py-24 ${wide}`}>
-          <h2 id="story-title" className={title}>
+          <h2 id="story-title" className={h2}>
             Our own server was the slow part
           </h2>
           <SpeedRails before={pool.before.perSecond} after={pool.after.perSecond} />
@@ -73,19 +70,19 @@ export default function Home() {
       </section>
 
       <section aria-labelledby="limits-title" className={`grid gap-x-16 gap-y-10 py-20 sm:py-28 lg:grid-cols-[5fr_7fr] ${wide}`}>
-        <h2 id="limits-title" className={title}>
+        <h2 id="limits-title" className={h2}>
           What it doesn’t do
         </h2>
         <ul className="grid gap-9">
           {LIMITS.map((l) => (
             <li key={l.title}>
-              <h3 className="text-[22px] font-medium leading-7 tracking-[-0.025em] text-ink">{l.title}</h3>
+              <h3 className={h3}>{l.title}</h3>
               <p className={`mt-2 max-w-[62ch] ${text}`}>{l.text}</p>
             </li>
           ))}
         </ul>
       </section>
-    </WideFrame>
+    </Frame>
   );
 }
 
@@ -99,23 +96,15 @@ function InFront() {
   ];
   return (
     <section aria-labelledby="front-title" className={`pb-20 sm:pb-28 ${wide}`}>
-      <h2 id="front-title" className={title}>
+      <h2 id="front-title" className={h2}>
         Put it in front of your app
       </h2>
       <div className="mt-10 grid gap-x-16 gap-y-12 lg:grid-cols-[8fr_7fr]">
         <div className="min-w-0">
           <p className={`text-pretty ${text}`}>Start it. It asks for your OpenRouter key, or uses simulated models without one.</p>
-          <CopyCommand command="uv tool install git+https://github.com/sriram369/switchyard" className="mt-4" />
-          <CopyCommand command="switchyard start" className="mt-2" />
+          <CopyCommand command={START} className="mt-4" />
           <p className={`mt-8 ${text}`}>Then change two lines in your app.</p>
-          <pre className="m-0 mt-4 grid gap-y-3 whitespace-pre-wrap font-mono text-[13.5px] leading-6">
-            {changedLines().map((l) => (
-              <code key={l.before} className="block">
-                <DiffLine sign="-">{l.before}</DiffLine>
-                <DiffLine sign="+">{l.after}</DiffLine>
-              </code>
-            ))}
-          </pre>
+          <ChangedLines lines={changedLines()} className="mt-4" />
           <p className="mt-6 text-[16px]">
             <Link href="/start" className={`inline-flex items-center gap-1.5 ${link}`}>
               All the ways to run it <ArrowRight size={14} aria-hidden />
@@ -148,17 +137,7 @@ function InFront() {
   );
 }
 
-function DiffLine({ sign, children }: { sign: "-" | "+"; children: string }) {
-  const added = sign === "+";
-  return (
-    <span className={`grid grid-cols-[2.5ch_1fr] py-0.5 pl-3 pr-2 ${added ? "bg-accent-wash text-ink" : "text-muted"}`}>
-      <span className={added ? "text-accent-ink" : ""}>{sign}</span>
-      <span className="[overflow-wrap:anywhere]">
-        <Breakable text={children} />
-      </span>
-    </span>
-  );
-}
+const START = "uv tool install git+https://github.com/sriram369/switchyard\nswitchyard start";
 
 const LIMITS: { title: string; text: ReactNode }[] = [
   {

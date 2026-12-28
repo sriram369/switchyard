@@ -5,6 +5,7 @@ import { ArrowClockwise, ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import { ReplyText } from "@/components/reply-text";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { date, ms, usd } from "@/lib/format";
+import { h3, link, text } from "@/components/type";
 import type { Replay, ReplayRun, ReplayStep } from "@/lib/replay-view";
 
 /*
@@ -32,13 +33,13 @@ function Step({ step, scale }: { step: ReplayStep; scale: number }) {
   const left = (step.startMs / scale) * 100;
   const width = Math.max((step.ms / scale) * 100, 0.6);
   return (
-    <li className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1.5 py-2 sm:grid-cols-[148px_1fr_72px]">
-      <span className="min-w-0 text-[13.5px] leading-5">
+    <li className="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-2 py-3 sm:grid-cols-[170px_1fr_84px]">
+      <span className="min-w-0 text-[17px] leading-6">
         <span className="text-ink">{step.name}</span>
-        <span className={`ml-2 sm:ml-0 sm:block sm:text-[12.5px] ${noteTone[step.tone]}`}>{step.note}</span>
+        <span className={`ml-2 text-[15px] sm:ml-0 sm:block ${noteTone[step.tone]}`}>{step.note}</span>
       </span>
-      <span className="tabular text-right font-mono text-[12.5px] text-ink sm:order-last">{step.tone === "skipped" ? "no wait" : ms(step.ms)}</span>
-      <span className="relative col-span-2 block h-3.5 bg-tray sm:col-span-1" aria-hidden>
+      <span className="tabular text-right text-[17px] text-ink sm:order-last">{step.tone === "skipped" ? "no wait" : ms(step.ms)}</span>
+      <span className="relative col-span-2 block h-[11px] bg-line sm:col-span-1" aria-hidden>
         <span
           className={`sy-replay-bar absolute inset-y-0 ${bar[step.tone]}`}
           style={{
@@ -55,21 +56,21 @@ function Step({ step, scale }: { step: ReplayStep; scale: number }) {
 
 function Run({ run, scale, simulated }: { run: ReplayRun; scale: number; simulated: boolean }) {
   return (
-    <section className="px-4 py-4 sm:px-6 sm:py-5">
+    <section>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h4 className="text-[14px] font-medium text-ink">{run.title}</h4>
-        <p className="tabular text-[13px] text-muted">
+        <h3 className={h3}>{run.title}</h3>
+        <p className="tabular text-[16px] text-ink-2">
           Answered in <span className="text-ink">{ms(run.totalMs)}</span>, {simulated ? "simulated cost" : "cost"}{" "}
           <span className="text-ink">{usd(run.costUsd)}</span>
         </p>
       </div>
-      <ol className="mt-2">
+      <ol className="mt-3">
         {run.steps.map((s) => (
           <Step key={`${s.id}-${s.startMs}`} step={s} scale={scale} />
         ))}
       </ol>
       {run.reply && (
-        <div className="mt-3 border border-line bg-tray px-4 py-3 text-[14px] leading-6 text-ink-2">
+        <div className="mt-6 max-w-[80ch] bg-tray px-5 py-4 text-[16px] leading-[26px] text-ink-2">
           <ReplyText text={run.reply} />
         </div>
       )}
@@ -85,8 +86,8 @@ export function Replays({ items }: { items: Replay[] }) {
   const scale = Math.max(...replay.runs.map((r) => r.totalMs));
 
   return (
-    <div className="border border-line bg-surface">
-      <div className="overflow-x-auto border-b border-line p-3 sm:p-4">
+    <div>
+      <div className="max-w-[420px]">
         <SegmentedControl
           kind="tabs"
           aria-label="Recorded requests"
@@ -97,33 +98,33 @@ export function Replays({ items }: { items: Replay[] }) {
         />
       </div>
       <div id={`replay-${replay.id}`} role="tabpanel" aria-label={replay.label}>
-        <div className="flex flex-col gap-4 border-b border-line px-4 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-6 sm:py-5">
-          <div className="max-w-[58ch]">
-            {replay.question && <p className="mb-2 text-[15px] leading-6 text-ink">“{replay.question}”</p>}
-            <p className="text-[14px] leading-6 text-ink-2">{replay.summary}</p>
+        <div className="mt-10 flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+          <div className="max-w-[66ch]">
+            {replay.question && <p className="mb-3 text-[24px] leading-8 tracking-[-0.02em] text-ink">“{replay.question}”</p>}
+            <p className={text}>{replay.summary}</p>
           </div>
           <button
             type="button"
             onClick={() => setTake((t) => t + 1)}
-            className="flex h-9 shrink-0 items-center gap-1.5 self-start border border-line-strong px-3 text-[13px] text-ink transition-colors duration-150 hover:bg-tray active:scale-[0.97]"
+            className="flex h-10 shrink-0 items-center gap-2 self-start border border-line-strong px-4 text-[15px] text-ink transition-colors duration-150 hover:bg-tray active:scale-[0.97]"
           >
             <ArrowClockwise size={14} aria-hidden />
             Play again
           </button>
         </div>
         {/* A new key restarts the bars */}
-        <div key={`${replay.id}-${take}`} className="divide-y divide-line">
+        <div key={`${replay.id}-${take}`} className="mt-10 grid gap-12">
           {replay.runs.map((r) => (
             <Run key={r.title} run={r} scale={scale} simulated={replay.models === "simulated"} />
           ))}
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 border-t border-line bg-tray px-4 py-3 text-[12.5px] leading-5 text-muted sm:px-6">
+        <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-1.5 text-[14px] leading-[22px] text-muted">
           <p>
             Recorded {date(replay.recorded)} with {replay.models === "real" ? "a real AI model" : "simulated AI models"}, at commit{" "}
             <span className="font-mono">{replay.commit}</span>. Not live.
             {replay.models === "simulated" && " No money was spent."}
           </p>
-          <a href={replay.source.href} className="inline-flex items-center gap-1 text-ink-2 hover:text-ink hover:underline">
+          <a href={replay.source.href} className={`inline-flex items-center gap-1 ${link}`}>
             {replay.source.label}
             <ArrowRight size={12} aria-hidden />
           </a>

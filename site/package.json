@@ -7,13 +7,10 @@
     "dev": "next dev",
     "prebuild": "node scripts/sync-agent-docs.mjs",
     "build": "next build",
-    "prebuild:draft": "node scripts/sync-agent-docs.mjs",
-    "build:draft": "SITE_DRAFT=1 next build",
     "start": "next start",
     "lint": "eslint"
   },
   "dependencies": {
-    "@fontsource-variable/source-serif-4": "5.3.2",
     "@phosphor-icons/react": "2.1.10",
     "geist": "1.9.2",
     "next": "16.5.1",

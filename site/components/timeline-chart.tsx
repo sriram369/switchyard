@@ -3,13 +3,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { SeriesKey } from "@/lib/bench-view";
 import { Legend, seriesColor } from "@/components/benchmarks";
+import { h3 } from "@/components/type";
 import { int, ms } from "@/lib/format";
 
 export type LineSeries = { label: string; series: SeriesKey; points: { t: number; v: number | null }[] };
 export type Window = { from: number; to: number; label: string };
 
-const H = 260;
-const PAD = { top: 22, right: 16, bottom: 28, left: 52 };
+const H = 320;
+const PAD = { top: 22, right: 16, bottom: 28, left: 58 };
 
 /** A 1-2-5 step that gives about four intervals, so ticks land on round values */
 function niceStep(max: number) {
@@ -94,8 +95,8 @@ export function LineChart({
 
   return (
     <figure className="m-0">
-      <figcaption className="text-[14px] font-medium text-ink">{title}</figcaption>
-      <p className="mt-0.5 text-[12.5px] text-muted">{yLabel}</p>
+      <figcaption className={h3}>{title}</figcaption>
+      <p className="mt-1 text-[14px] leading-[22px] text-muted">{yLabel}</p>
       <div className="mt-2">
         <Legend items={series.map((s) => ({ series: s.series, label: s.label }))} />
       </div>
@@ -120,7 +121,7 @@ export function LineChart({
           {shaded && (
             <g>
               <rect x={x(shaded.from)} y={PAD.top} width={x(shaded.to) - x(shaded.from)} height={ih} className="fill-accent-wash" />
-              <text x={x(shaded.from) + 6} y={PAD.top - 7} className="fill-accent-ink font-mono text-[10.5px]">
+              <text x={x(shaded.from) + 6} y={PAD.top - 7} className="fill-accent-ink font-mono text-[12px]">
                 {shaded.label}
               </text>
             </g>
@@ -128,13 +129,13 @@ export function LineChart({
           {yTicks.map((v) => (
             <g key={v}>
               <line x1={PAD.left} x2={width - PAD.right} y1={y(v)} y2={y(v)} className="stroke-line" strokeWidth={1} />
-              <text x={PAD.left - 8} y={y(v) + 3.5} textAnchor="end" className="tabular fill-muted font-mono text-[10.5px]">
+              <text x={PAD.left - 8} y={y(v) + 3.5} textAnchor="end" className="tabular fill-muted font-mono text-[12px]">
                 {tick(v)}
               </text>
             </g>
           ))}
           {xTicks.map((t) => (
-            <text key={t} x={x(t)} y={H - 8} textAnchor="middle" className="tabular fill-muted font-mono text-[10.5px]">
+            <text key={t} x={x(t)} y={H - 8} textAnchor="middle" className="tabular fill-muted font-mono text-[12px]">
               {t}s
             </text>
           ))}

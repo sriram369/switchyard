@@ -229,7 +229,8 @@ export const runHref = (suite: Suite, slug: string) => `/results/${suite}/${slug
 
 /* ---------- Gateway config (switchyard.yaml) ---------- */
 
-export type Target = { route: string; provider: string; model: string };
+/** Prices are US dollars for a million tokens. */
+export type Target = { route: string; provider: string; model: string; inputPrice: number | null; outputPrice: number | null };
 
 export function gatewayConfig() {
   const yaml = read("switchyard.yaml") ?? "";
@@ -243,7 +244,11 @@ export function gatewayConfig() {
     const r = line.match(/^ {2}(\w+):\s*$/);
     if (r) route = r[1];
     const t = line.match(/provider:\s*([\w-]+),\s*model:\s*([^,}]+)/);
-    if (t && route) targets.push({ route, provider: t[1], model: t[2].trim() });
+    const price = (key: string) => {
+      const m = line.match(new RegExp(`${key}:\\s*([\\d.]+)`));
+      return m ? Number(m[1]) : null;
+    };
+    if (t && route) targets.push({ route, provider: t[1], model: t[2].trim(), inputPrice: price("input_per_mtok"), outputPrice: price("output_per_mtok") });
   }
   const num = (key: string) => {
     const m = yaml.match(new RegExp(`^\\s+${key}:\\s*([\\d.]+)`, "m"));

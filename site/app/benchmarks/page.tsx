@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Benchmarks } from "@/components/benchmarks";
 import { Frame } from "@/components/frame";
-import { ExtLink, Section, SectionTitle } from "@/components/section";
+import { ExtLink, PageHead, Section } from "@/components/section";
+import { figure, note, text } from "@/components/type";
 import { benchTabs, methodology } from "@/lib/bench-build";
 import { GITHUB, blob, cache, chaos, overhead, runHref } from "@/lib/data";
 import { date, int, pct } from "@/lib/format";
@@ -18,28 +19,33 @@ export default function Page() {
 
   return (
     <Frame>
-      {/* Benchmarks */}
-      <Section id="benchmarks">
-        <SectionTitle
-          page
-          id="benchmarks-title"
-          lead="Every number here is read from a result file in the repository when the site is built."
-          rest="Click any value for its timeline, phase table, config and the command that reproduces it."
-        >
-          Benchmarks
-        </SectionTitle>
+      <PageHead title="Benchmarks">
+        Every number is read from a result file when this site is built. Click a value for its test, the raw data and the command that repeats it.
+      </PageHead>
+      <Section id="results">
         <Summary />
+      </Section>
+      <Section id="charts" title="Every test" band>
         <div className="mt-10">
           <Benchmarks tabs={tabs} />
         </div>
+      </Section>
+      <div className="h-20 sm:h-28" />
+      <Section id="method" title="How we measured">
+        <div className="mt-6 grid gap-x-16 gap-y-6 md:grid-cols-2">
         {inMemory != null && shared != null && (
-          <p className="mt-5 text-[14.5px] leading-6 text-ink-2">
+          <p className={text}>
             At the median, the gateway adds up to {inMemory.toFixed(1)} ms with the default in-memory storage and up to{" "}
             {shared.toFixed(1)} ms with Redis and Postgres, which several gateways can share.
           </p>
         )}
+        <p className={text}>
+          These runs also found a bug: a slow connection pool that cost most of the speed at 128 requests at once.{" "}
+          <ExtLink href={blob("docs/adr/0003-aiohttp-for-upstream-calls.md")}>What it was and how we fixed it</ExtLink>
+        </p>
+        </div>
         {method && (
-          <p className="mt-5 text-[12.5px] leading-5 text-muted">
+          <p className={`mt-10 max-w-[100ch] ${note}`}>
             Measured on an {method.machine} ({method.cpus} CPUs), Python {method.python}:{" "}
             {method.suites.map((s, i) => (
               <span key={s.suite}>
@@ -67,10 +73,6 @@ export default function Page() {
             .
           </p>
         )}
-        <p className="mt-5 text-[14.5px] leading-6 text-ink-2">
-          These runs also found a bug: a slow connection pool that cost most of the speed at 128 requests at once.{" "}
-          <ExtLink href={blob("docs/adr/0003-aiohttp-for-upstream-calls.md")}>What it was and how we fixed it</ExtLink>
-        </p>
       </Section>
     </Frame>
   );
@@ -83,8 +85,8 @@ function Summary() {
   const added = addedMs("gateway (memory state)");
   const results = [
     {
-      value: hang ? `${int(hang.phases.outage.ok)} of ${int(hang.phases.outage.requests)}` : "pending",
-      text: "questions answered while the main model was frozen",
+      value: hang ? int(hang.phases.outage.ok) : "pending",
+      text: hang ? `of ${int(hang.phases.outage.requests)} questions answered while the main model was frozen` : "",
       href: runHref("chaos", "hang-breaker"),
     },
     {
@@ -93,29 +95,24 @@ function Summary() {
       href: runHref("cache", "zipf"),
     },
     {
-      value: added != null ? `about ${(added / 1000).toFixed(3)} s` : "pending",
-      text: "extra wait for a typical answer, in the default setup",
+      value: added != null ? `${(added / 1000).toFixed(3)} s` : "pending",
+      text: "is about the extra wait for a typical answer, in the default setup",
       href: runHref("overhead", "memory-state"),
     },
   ];
   return (
     <>
-      <ul className="mt-10 grid gap-px border border-line bg-line sm:grid-cols-3">
+      <ul className="grid gap-x-16 gap-y-10 md:grid-cols-3">
         {results.map((r) => (
           <li key={r.text}>
-            <Link
-              href={r.href}
-              className="grid h-full grid-cols-[128px_1fr] items-center gap-x-3 bg-surface px-3 py-2.5 transition-colors duration-150 hover:bg-tray sm:block sm:px-5 sm:py-4"
-            >
-              <span className="tabular block whitespace-nowrap text-[19px] leading-7 tracking-[-0.02em] text-accent-ink sm:text-[24px] sm:leading-8">
-                {r.value}
-              </span>
-              <span className="block text-balance text-[13px] leading-[18px] text-ink-2 sm:mt-0.5 sm:text-[13.5px] sm:leading-5">{r.text}</span>
+            <Link href={r.href} className="group block">
+              <span className={`block whitespace-nowrap text-[56px] lg:text-[72px] ${figure}`}>{r.value}</span>
+              <span className={`mt-4 block text-balance underline decoration-line-strong underline-offset-4 group-hover:decoration-ink ${text}`}>{r.text}</span>
             </Link>
           </li>
         ))}
       </ul>
-      <p className="mt-2.5 text-[12.5px] leading-5 text-muted">
+      <p className={`mt-10 max-w-[80ch] ${note}`}>
         {waited > 0 && hang && (
           <>
             During the freeze, {int(waited)} of the {int(hang.phases.outage.requests)} questions reached the frozen model

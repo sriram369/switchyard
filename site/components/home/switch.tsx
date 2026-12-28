@@ -138,10 +138,8 @@ export function Switch({ test }: { test: SwitchTest }) {
           {frozen ? <Play size={19} weight="fill" aria-hidden /> : <Snowflake size={20} weight="bold" aria-hidden />}
           {frozen ? "Unfreeze it" : "Freeze the main model"}
         </button>
-        {/* Room for two results, so that nothing below moves when the second one arrives. On a phone the room opens on the click. */}
-        <div
-          className={`grid content-start gap-6 md:col-span-2 md:min-h-[118px] md:grid-cols-2 md:gap-10 ${frozen ? "min-h-[212px]" : "min-h-[104px]"}`}
-        >
+        {/* Two places with room for the longest text, so that nothing below moves during the recording */}
+        <div className="grid min-h-[182px] grid-cols-2 content-start gap-5 md:col-span-2 md:min-h-[144px] lg:min-h-[118px] md:gap-10">
           {shown.length === 0 && (
             <div>
               <span ref={clock} className={big}>
@@ -175,8 +173,8 @@ export function Switch({ test }: { test: SwitchTest }) {
   );
 }
 
-const big = "tabular block text-[44px] font-medium leading-none tracking-[-0.045em] text-ink lg:text-[56px]";
-const small = "mt-2.5 max-w-[36ch] text-[16px] leading-6 text-ink-2";
+const big = "tabular block text-[38px] font-medium leading-none tracking-[-0.045em] text-ink lg:text-[56px]";
+const small = "mt-2.5 max-w-[36ch] text-[15px] leading-[22px] text-ink-2 md:text-[16px] md:leading-6";
 
 const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const pause = (duration: number) => new Promise<void>((done) => window.setTimeout(done, duration));
