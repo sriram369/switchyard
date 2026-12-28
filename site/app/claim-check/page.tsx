@@ -50,6 +50,11 @@ export default function Page() {
             All runs
           </a>
         </p>
+        <p className={`mt-4 max-w-[80ch] ${note}`}>
+          In {int(saved.named_what_was_missing)} of the {int(saved.false_claims)} false reports without a check, the text did name what was missing,
+          but the status still said “completed”. “Ended wrong” is about the report: in all {int(readBack.held_back_ended_wrong)} cases the work itself
+          was right, and only the report went wrong after it was held back.
+        </p>
         <div className={`mt-12 grid gap-x-16 gap-y-6 md:grid-cols-2 ${text}`}>
           <p>
             It looks for reports that go against your tools: the action failed, was never started, or was reported before any tool had answered. It

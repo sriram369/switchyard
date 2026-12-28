@@ -21,7 +21,7 @@ export type ClaimResults = {
 };
 
 const CONDITIONS = ["none", "double_check", "enforce", "read_back"] as const;
-const SAVED = ["reports", "false_claims", "right", "rules_caught", "rules_caught_without_weakest", "rules_false_alarms"] as const;
+const SAVED = ["reports", "false_claims", "named_what_was_missing", "right", "rules_caught", "rules_caught_without_weakest", "rules_false_alarms"] as const;
 
 /** Returns the results, or throws with everything that is missing or doesn't add up. */
 export function checkedResults(file: unknown): ClaimResults {
@@ -88,8 +88,9 @@ export function checkedResults(file: unknown): ClaimResults {
     must(right === sum("right"), [right, sum("right")], "conditions.none.right is not the sum of the models");
   }
 
-  const [reports, saved, savedRight, caught, others, alarms] = SAVED.map((key) => count(`saved_reports.${key}`));
+  const [reports, saved, named, savedRight, caught, others, alarms] = SAVED.map((key) => count(`saved_reports.${key}`));
   must(saved + savedRight <= reports, [saved, savedRight, reports], "saved_reports has more results than reports");
+  must(named <= saved, [named, saved], "saved_reports: more false claims named what was missing than there are");
   must(others <= caught && caught <= saved, [others, caught, saved], "saved_reports: the caught claims don't fit together");
   must(alarms <= savedRight, [alarms, savedRight], "saved_reports has more false alarms than right reports");
 

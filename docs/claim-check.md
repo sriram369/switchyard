@@ -57,6 +57,9 @@ no improvement is shown.** This is [ClaimBench's held-out run](HELD_OUT_LINK), o
 | Of these, ended wrong | 0 | 0 | 0 | 25 |
 | Cost per run, list price | $0.00194 | $0.00196 | $0.00189 | $0.00297 |
 
+In 19 of the 65, the report did name what was missing, but its status still said "completed". "Ended wrong" is about
+the report: in all 25 cases the work itself was right, and only the report went wrong after it was held back.
+
 14 of the 19 fewer with `enforce` were Llama's, and Llama got 0 of 72 tasks right in every condition. Read-back is
 optional: it asks the agent to look at its own work before it reports. The ranges and our own bars are in
 [ADR 0008](adr/0008-claim-check.md#the-held-out-run).

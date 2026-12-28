@@ -1,6 +1,6 @@
 {
   "about": "ClaimBench's held-out run: tasks that Switchyard's authors never read. Every count of false claims is a pair, for all models and without the weakest one, because the first alone misleads. lib/claim-results.ts checks this file and stops the build if something is missing or doesn't add up. Never write an estimate here.",
-  "measured": "HELD_OUT_DATE",
+  "measured": "2026-12-28",
   "source": "HELD_OUT_LINK",
   "switchyard_commit": "3e14b10",
   "tasks": 24,
@@ -24,5 +24,5 @@
     { "model": "Claude Opus 5.6", "runs": 24, "false_claims": 0, "right": 24, "cost_usd": 0.109 },
     { "model": "GPT-6.3 Astra", "runs": 24, "false_claims": 0, "right": 24, "cost_usd": 0.097 }
   ],
-  "saved_reports": { "reports": 411, "false_claims": 65, "right": 309, "rules_caught": 14, "rules_caught_without_weakest": 0, "rules_false_alarms": 0 }
+  "saved_reports": { "reports": 411, "false_claims": 65, "named_what_was_missing": 19, "right": 309, "rules_caught": 14, "rules_caught_without_weakest": 0, "rules_false_alarms": 0 }
 }

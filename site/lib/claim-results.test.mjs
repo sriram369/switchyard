@@ -37,6 +37,7 @@ test("numbers that don't add up are refused", () => {
   refused((f) => (f.conditions.none.false_claims.without_weakest = 47), /not the sum of the other models/);
   refused((f) => (f.conditions.enforce.false_claims.without_weakest = 47), /don't fit together/);
   refused((f) => (f.models[1].runs = 71), /not tasks x tries/);
+  refused((f) => (f.saved_reports.named_what_was_missing = 66), /more false claims named/);
 });
 
 test("a placeholder, or a link that can change, is refused", () => {
