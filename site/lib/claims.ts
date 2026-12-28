@@ -1,4 +1,5 @@
 import "server-only";
+import { checkedResults } from "@/lib/claim-results";
 import { read, readJson } from "@/lib/data";
 import results from "@/content/claim-results.json";
 
@@ -32,30 +33,9 @@ export function replayCounts() {
   return rows.length ? { falseClaims: count("false_claim"), correct: count("correct") } : null;
 }
 
-/* ---------- With and without the check, on real models ---------- */
+/* ---------- With and without the check, on real models (ClaimBench's held-out run) ---------- */
 
-const NUMBERS = ["runs", "false_done_without", "false_done_with", "correct_made_worse", "extra_cost_percent"] as const;
-const WORDS = ["measured", "models", "source"] as const;
-
-export type Comparison = Record<(typeof NUMBERS)[number], number> & Record<(typeof WORDS)[number], string>;
-
-/**
- * The measured numbers, or null as long as the test hasn't run. A file that is only partly filled in
- * stops the build, so half a result can't go live.
- */
-export function comparison(): Comparison | null {
-  const values: Record<string, unknown> = results;
-  const fields = [...NUMBERS, ...WORDS];
-  if (fields.every((k) => values[k] === null)) return null;
-  const missing = [
-    ...NUMBERS.filter((k) => typeof values[k] !== "number" || !Number.isFinite(values[k])),
-    ...WORDS.filter((k) => typeof values[k] !== "string" || values[k] === ""),
-  ];
-  if (missing.length) {
-    throw new Error(`site/content/claim-results.json is only partly filled in. Missing: ${missing.join(", ")}. Fill in every field, or set all of them to null.`);
-  }
-  return values as Comparison;
-}
+export const claimResults = checkedResults(results);
 
 /* ---------- The app before and after (examples/existing_app, run by tests/e2e) ---------- */
 

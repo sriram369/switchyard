@@ -274,5 +274,6 @@ savings per group. For the providers' own prompt cache it adds `cached_tokens`, 
 
 - OpenTelemetry spans per attempt.
 - Semantic cache behind an eval gate.
-- Cheap model first, and the expensive one only if a check fails, once that is measured
-  ([ADR 0013](docs/adr/0013-no-auto-router.md)).
+- Cheap model first, and the expensive one only if a check fails
+  ([ADR 0013](docs/adr/0013-no-auto-router.md)). That needs a check that finds wrong work. Ours found 14 of 65
+  false claims ([ADR 0008](docs/adr/0008-claim-check.md#the-held-out-run)), so not now.

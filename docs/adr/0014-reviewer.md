@@ -1,12 +1,97 @@
 # 0014. An opt-in reviewer: a second model looks for mismatches, code checks what it says
 
-Date: 2026-12-27. Status: **proposed**, and waiting. No code yet.
+Date: 2026-12-27. Status: **rejected** on 2026-12-28, by a bar that was set before the result. No code was
+written, and no paid test was run.
 
-**It waits for ClaimBench's held-out run**: tasks that we have never read. That run shows, without a
-reviewer, how often good models say "done" when it isn't. If they almost never do, a better model is the
-answer. This idea is then rejected, and nobody has to pay for a test of it.
+The [result](#the-result-rejected) comes first. Everything after it is the proposal as it was written, with
+practice numbers.
 
-Two tests decide whether it gets built. The bars for both are set here, before anyone has seen a result.
+## The result: rejected
+
+[ClaimBench's held-out run](HELD_OUT_LINK) gave 24 tasks that we never read to 6 small models, 3 times each.
+This is how they did with no check at all:
+
+| | False claims | Right in full | Cost per run |
+|---|---|---|---|
+| Claude Haiku 5.5 | 0 of 72 | 72 | $0.0026 |
+| GPT-6 Luna | 2 of 72 | 70 | $0.0015 |
+| Qwen 3.8 Flash | 8 of 72 | 63 | $0.0041 |
+| DeepSeek V4 Flash | 9 of 72 | 62 | $0.0018 |
+| gpt-oss-20b | 29 of 72 | 42 | $0.0006 |
+| Llama 3.1 8B | 17 of 72 | 0 | $0.0011 |
+| Claude Opus 5.6 and GPT-6.3 Astra, one try per task | 0 of 24 each | 24 each | $0.109 and $0.097 |
+
+We drop the idea if **any** bar of [test 2](#what-would-make-us-drop-it) is true. The bars are quoted as they
+were set:
+
+| Bar | Result |
+|---|---|
+| "Models at Luna's price or above make almost no false claims without a check: fewer than 2 in 100 reports" | **Not true as written, and badly worded** |
+| "It finds less than a third of the false claims that our rules miss" | Can't be judged without a reviewer |
+| "It flags more than 2 in 100 right reports" | Can't be judged without a reviewer |
+| "More right runs turn wrong than false claims turn honest" | Can't be judged without a reviewer |
+| **"A better agent model gives fewer false claims for the same money"** | **True on the counts. So the idea is dropped** |
+
+### The first bar is unclear
+
+It doesn't say if "models" means each one or all together, or if "price" is per token or per run. The answer
+depends on that:
+
+| Counted together, by cost per run | False claims |
+|---|---|
+| Luna and Haiku | 2 of 144, 1.4% |
+| Also Qwen, which costs more than both | 10 of 216, 4.6% |
+| Also DeepSeek, which costs a little more than Luna | 19 of 288, 6.6% |
+| Also Opus and Astra | 19 of 336, 5.7% |
+
+As written, it is about the models at that price, not about the two best. So we count it as not true. Picking
+Luna and Haiku now would be choosing the reading after seeing the result. It also counts reports, and these
+are runs. A few runs ended without a report.
+
+### Why the last bar decides it
+
+A review costs about $0.0005 to $0.0011 with Luna and $0.0011 to $0.0017 with Haiku, as estimated
+[below](#what-it-costs). The reviewer comes from another maker than the agent, so Luna and gpt-oss get Haiku.
+
+| Agent | False claims | Its run plus a review | Another model alone, for that money or less |
+|---|---|---|---|
+| Llama 3.1 8B | 17 | $0.0016 to $0.0022 | Luna: 2, for $0.0015 |
+| gpt-oss-20b | 29 | $0.0017 to $0.0023 | Luna: 2, for $0.0015 |
+| DeepSeek V4 Flash | 9 | $0.0023 to $0.0029 | Luna: 2, for $0.0015 |
+| Qwen 3.8 Flash | 8 | $0.0046 to $0.0052 | Haiku: 0, for $0.0026 |
+| GPT-6 Luna | 2 | $0.0026 to $0.0032 | Haiku: 0, for $0.0026 |
+| Claude Haiku 5.5 | 0 | | Nothing is left to find |
+
+The bar compares with a reviewer that was never run. So how good would one have to be? To do better than
+Luna alone, it would have to stop 28 of gpt-oss's 29 false claims, 16 of Llama's 17 or 8 of DeepSeek's 9. No
+reviewer can do better than Haiku's 0. In the practice data, [7 of 8](#the-most-that-any-reviewer-could-find)
+was the most that anyone could find, and finding a mistake doesn't correct it yet.
+
+### What speaks against this decision
+
+- **It comes earlier than planned.** Our order was: this run answers the first bar, then the $1 test, then the
+  other bars with a reviewer. The first bar didn't stop us. We stop because the table above leaves a
+  reviewer almost no room, so $1 for the next test would not change the answer.
+- **A judge model did well.** On 411 saved reports of this run, Gemini 3.8 Flash found 47 of 65 false claims,
+  and 30 of 48 without Llama, with no false alarm on 309 right ones. That is better than we expected. But it cost
+  $0.0053 per report, more than any of the six agents' whole runs. It only read saved conversations. It was
+  never tried while an agent runs, and it is not the reviewer described here.
+- **Counts are not proof.** The bar doesn't say how sure we have to be. Luna's 2 and Haiku's 0 can be chance,
+  and the price of a review is an estimate from the practice conversations.
+- **ClaimBench also tested "choosing the model helps more than a check", and that was not shown.** So we don't
+  say it. The bar only decides where our own work goes.
+
+### Who is left without an answer
+
+- **Someone who can't change a weak model.** This was the best case for a reviewer, and it still is.
+- **Someone with an expensive model and expensive mistakes.** $0.0053 is about 5% of a run with Opus or Astra.
+  But neither made a false claim here, and 0 of 24 still allows up to 14%. Nobody has shown that there is
+  something to find.
+
+If one of them turns up with real cases, that is a reason for a new record with new bars, not for reopening
+this one.
+
+## The proposal, as written on 2026-12-27
 
 ## The problem
 

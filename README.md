@@ -153,13 +153,14 @@ unnoticed. [How we found it](docs/adr/0003-aiohttp-for-upstream-calls.md)
 ## What it doesn't do
 
 - **It can't promise that the work was done.** When an AI agent says "done", Switchyard can compare that with
-  what your tools answered. It doesn't see if the email arrived: for
-  proof, look in your own system. This check is experimental, and two small
-  practice runs didn't show that it helps. [The claim check](docs/claim-check.md)
-- **Picking a better small model may matter more.** In our first practice run, three weak small models made 8 false claims in
-  21 reports, and three better ones made none in 24. Moving from gpt-oss-20b to GPT-6 Luna adds about $0.0002 to a
-  typical run. A check by a second model would add at least $0.0005. This is practice data, not proof.
-  [The numbers](docs/adr/0014-reviewer.md#for-whom-would-it-be-worth-it)
+  what your tools answered. It doesn't see if the email arrived: for proof, look in your own system. This check is
+  experimental and off by default. In a blind test, false claims fell from 65 to 46 in 432 runs each. But 14 of
+  those 19 fewer came from one weak model that got no task right. Without it, they went from 48 to 43 in 360 runs,
+  and no improvement is shown.
+  [Should you turn it on?](docs/claim-check.md#should-you-turn-it-on)
+- **It doesn't make up for a weak model.** In the same test without a check, gpt-oss-20b made 29 false claims in 72
+  runs, GPT-6 Luna 2 and Claude Haiku 5.5 none. If you can choose, compare models on your own tasks first. That
+  choosing the model helps more than a check was not shown. [Model by model](docs/claim-check.md#model-by-model)
 - **It can't switch in the middle of an answer.** If answers arrive piece by piece, the backup can only step in
   before the first piece. After that, your app gets an error.
 - **It is one more server to run.** If an error now and then is fine, ask the AI company directly. If you only
@@ -236,7 +237,8 @@ by point.
 
 The latest release is 0.1.0 (v1). Streaming, `switchyard start` and
 prompt caching are newer than that release and were tested with simulated models only. The claim check is newer
-too, and ran in two small practice runs with real models. Still missing: one shared call for identical questions that arrive together
+too, and was tested with real models by ClaimBench. Still missing: one shared call for identical questions that
+arrive together
 ([DESIGN.md section 8](DESIGN.md#8-future-work)).
 
 ## Contributing

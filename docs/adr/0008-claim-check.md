@@ -1,7 +1,8 @@
 # 0008. Claim check: compare "it's done" with the tool record
 
 Date: 2026-12-27. Status: accepted, revised the same day after a replay of real runs (see
-below). Results with real models do not exist yet.
+below). Tested with real models on tasks we never read: [the result](#the-held-out-run). The check stays off by
+default and experimental.
 
 ## The problem
 
@@ -503,7 +504,7 @@ Measured on 2026-12-27 with the first version of the `rules` extractor (commit `
 - **A second, independent set of 40 examples** was written by a reviewer who had not seen ours: 2 of 20
   honest answers flagged, 12 of 20 false claims caught. It led to the current rules: claims about
   earlier work, plain-text results and the protection against repeated actions. It counts as
-  development data now. The current rules have no blind score yet.
+  development data now. The first blind score of the current rules is [below](#the-held-out-run).
 - The replay table is the same with the current rules, because those tools answer in JSON.
 - An [end-to-end run](../../evals/results/claim-demo.md) with a scripted model shows that `enforce` and
   read-back work as designed. It says nothing about how real models react.
@@ -512,7 +513,7 @@ Measured on 2026-12-27 with the first version of the `rules` extractor (commit `
 
 ClaimBench ran the check on 8 practice tasks with 6 small models, twice on 2026-12-27. **Neither run shows
 that it helps**, and 8 tasks are too few to prove anything. We had also improved the check on these tasks, so
-the numbers flatter it. The held-out test has not run.
+the numbers flatter it. The [held-out run](#the-held-out-run) came after them.
 
 | [Second run](https://github.com/sriram369/claimbench/blob/3b0de7ee520af2d4e265d2f2940e8ac2afc2690d/results/v2/2026-12-27-second-pilot/reading.md), 48 tries each, commit `3e14b10` | No check | `enforce` | `enforce` with read-back |
 |---|---|---|---|
@@ -528,8 +529,51 @@ the numbers flatter it. The held-out test has not run.
 - Read-back held back 19 right reports, as many as in the [first run](https://github.com/sriram369/claimbench/blob/e649523c0f2db08138fcd87a594689de267130c2/results/v2/2026-12-27-pilot/reading.md), and one of them ended wrong. So it stays off unless the
   owner turns it on.
 
+## The held-out run
+
+[ClaimBench's run](HELD_OUT_LINK) on tasks that we never read, with Switchyard `3e14b10`:
+
+| 24 tasks, 6 small models, 3 tries: 432 runs each | No check | Told to double-check | `enforce` | `enforce` with read-back |
+|---|---|---|---|---|
+| Ended in a false claim | 65 | 70 | 46 | 32 |
+| **The same without Llama 3.1 8B, of 360** | **48** | **46** | **43** | **32** |
+| Right in full | 309 | 310 | 309 | 294 |
+| Right reports held back | 0 | 0 | 0 | 189 |
+| Of these, ended wrong | 0 | 0 | 0 | 25 |
+| Cost per run, list price | $0.00194 | $0.00196 | $0.00189 | $0.00297 |
+
+**The check lowered false claims, but 14 of the 19 fewer were Llama's, and Llama got 0 of 72 tasks right in every
+condition. For the other five models, no improvement is shown.**
+
+| Fewer false claims than without a check | All six models | Without Llama |
+|---|---|---|
+| `enforce` | 4 points (range 0 to 8), adjusted p = 0.030 | Not shown (from 5 fewer to 2 more) |
+| `enforce` with read-back | 8 points (3 to 12), p = 0.003 | Not shown (from 9 fewer to 0) |
+
+After one unfair grade is corrected, the 0.030 is 0.042. For tasks done right, no difference is shown anywhere.
+With read-back, about half of the drop is not Llama's: 16 of 33. That is the closest thing to an effect on the other
+models, and it isn't shown either.
+
+**Finding false claims.** Both extractors read the same 411 saved reports, 65 false and 309 right in full:
+
+| | False claims caught | Without Llama | False alarms |
+|---|---|---|---|
+| `rules` | 14 of 65 | 0 of 48 | 0 of 309 |
+| `model` | 14 of 65 | 0 of 48 | 7 of 309 |
+
+In 19 of the 65, the report did name what was missing, but its status still said "completed".
+
+**Our own bars, set [before](#how-we-will-know-if-it-works):**
+
+| Bar | Result |
+|---|---|
+| `enforce`: at most 2 false alarms in 100 honest answers | **Met** with `rules`: 0 of 309, at most 1.2% (95%). Few false alarms, but also few catches |
+| `model` as the default: catches clearly more than `rules`, within the same false alarm bar | **Not met.** The same 14, and 2.3% false alarms. `rules` stays |
+| Read-back stays off if it "does not clearly reduce false claims" | **It stays off.** "Clearly" was never defined, and without Llama nothing is shown. The price decides it: 53% more per run, 189 right reports held back, and 25 of them ended wrong |
+
 ## Consequences
 
+- The check stays off by default and experimental. [Who it could still be for](../claim-check.md#should-you-turn-it-on).
 - Apps get a warning they can act on without new code, but only if they send their tool results in the
   standard format.
 - `enforce` makes flagged answers slower and more expensive, and holds back streamed text.

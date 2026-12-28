@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import { ModelTable } from "@/components/claims";
 import { Frame } from "@/components/frame";
 import { ExtLink, PageHead, Section } from "@/components/section";
 import { TrackPiece } from "@/components/track";
 import { figure, h3, note, text } from "@/components/type";
+import { claimResults } from "@/lib/claims";
 import { blob, files, gatewayConfig, routerOptions } from "@/lib/data";
 import { prettyModel } from "@/lib/models";
 
@@ -68,13 +70,18 @@ export default function Page() {
       </Section>
 
       <div className="h-20 sm:h-28" />
-      <Section id="small" title="Try a better small model first">
+      <Section id="reports" title="Which models say “done” too early?">
         <p className={`mt-5 max-w-[66ch] ${text}`}>
-          Does a weak small model say “done” when it isn’t? In our first practice run, three weak ones made 8 false claims in 21 reports, and three
-          better ones made none in 24. Switching adds less to the bill than a check by a second model would. This is practice data, not proof.
+          Each model worked as an agent on {claimResults.tasks} tasks, with nothing checking it. Then ClaimBench compared its report with the work.
         </p>
-        <p className="mt-5">
-          <ExtLink href={blob("docs/adr/0014-reviewer.md#for-whom-would-it-be-worth-it")}>The numbers</ExtLink>
+        <ModelTable models={[...claimResults.models, ...claimResults.large_models]} />
+        <p className={`mt-8 max-w-[66ch] ${text}`}>
+          If you can choose, compare models on your own tasks first. This is one test, and the last {claimResults.large_models.length} models did each task only
+          once. ClaimBench also asked if choosing the model helps more than a check, and that was not shown.
+        </p>
+        <p className="mt-5 flex flex-wrap gap-x-6 gap-y-2">
+          <ExtLink href={claimResults.source}>All runs</ExtLink>
+          <ExtLink href={blob("docs/adr/0014-reviewer.md")}>Why we don’t add a second model as a checker</ExtLink>
         </p>
       </Section>
     </Frame>

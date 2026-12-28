@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { Stages } from "@/components/home/rollout";
-import { figure, h3, link, text } from "@/components/type";
-import type { Comparison } from "@/lib/claims";
-import { int, pct } from "@/lib/format";
+import { h3, link, text } from "@/components/type";
+import { totalRuns, weakestResult, type ClaimResults, type ModelResult } from "@/lib/claim-results";
+import { int } from "@/lib/format";
 
 /* The claim check: recorded cases, the measured result, and how to turn it on. */
 
@@ -38,22 +38,63 @@ export function Cases({ items }: { items: Case[] }) {
   );
 }
 
-/** Three measured results, shown only when the result file is filled in. */
-export function ComparisonResults({ values: v }: { values: Comparison }) {
-  const results = [
-    { value: `${int(v.false_done_without)} to ${int(v.false_done_with)}`, text: `false “done” reports, without and with the check, in ${int(v.runs)} runs each` },
-    { value: int(v.correct_made_worse), text: "runs that were right without the check and wrong with it" },
-    { value: pct(v.extra_cost_percent / 100, 0), text: "added to the AI bill by the extra questions" },
+/** The held-out run. The row without the weakest model belongs to the first row, so both are always shown. */
+export function HeldOutTable({ results: r }: { results: ClaimResults }) {
+  const weakest = weakestResult(r);
+  const conditions = [r.conditions.none, r.conditions.enforce, r.conditions.read_back];
+  const rows = [
+    { label: `Ended in a false “done”, of ${int(totalRuns(r))} runs`, values: conditions.map((c) => int(c.false_claims.all)) },
+    { label: `The same without ${weakest.model}, of ${int(totalRuns(r) - weakest.runs)}`, values: conditions.map((c) => int(c.false_claims.without_weakest)) },
+    { label: "Right in full", values: conditions.map((c) => int(c.right)) },
+    { label: "Right reports held back", values: conditions.map((c) => int(c.held_back)) },
+    { label: "Of these, ended wrong", values: conditions.map((c) => int(c.held_back_ended_wrong)) },
+    { label: "Cost of a run", values: conditions.map((c) => `$${c.cost_usd.toFixed(4)}`) },
   ];
+  return <ResultTable head={["No check", "Check", "Read-back"]} rows={rows} />;
+}
+
+/** How each model did with no check. */
+export function ModelTable({ models }: { models: ModelResult[] }) {
   return (
-    <dl className="mt-10 grid gap-x-16 gap-y-10 md:grid-cols-3">
-      {results.map((r) => (
-        <div key={r.text} className="flex flex-col-reverse justify-end gap-3">
-          <dt className={text}>{r.text}</dt>
-          <dd className={`text-[56px] sm:text-[72px] ${figure}`}>{r.value}</dd>
-        </div>
-      ))}
-    </dl>
+    <ResultTable
+      head={["False “done”", "Right", "Cost of a run"]}
+      rows={models.map((m) => ({
+        label: m.model,
+        values: [`${int(m.false_claims)} of ${int(m.runs)}`, int(m.right), `$${m.cost_usd.toFixed(m.cost_usd < 0.01 ? 4 : 3)}`],
+      }))}
+    />
+  );
+}
+
+/** A label and three numbers in each row, narrow enough for a phone. */
+function ResultTable({ head, rows }: { head: string[]; rows: { label: string; values: string[] }[] }) {
+  return (
+    <table className="mt-10 w-full max-w-[960px] text-left">
+      <thead>
+        <tr className="align-bottom text-[14px] leading-5 text-muted">
+          <td className="pb-3" />
+          {head.map((name) => (
+            <th key={name} scope="col" className="w-[21%] pb-3 pl-3 text-right font-normal">
+              {name}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => (
+          <tr key={row.label} className="align-baseline">
+            <th scope="row" className="py-3 text-[16px] font-normal leading-6 text-ink sm:text-[20px] sm:leading-7">
+              {row.label}
+            </th>
+            {row.values.map((value, i) => (
+              <td key={head[i]} className="tabular whitespace-nowrap py-3 pl-3 text-right text-[16px] leading-6 text-ink sm:text-[24px] sm:leading-7">
+                {value}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 

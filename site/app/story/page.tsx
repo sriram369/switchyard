@@ -3,9 +3,10 @@ import type { Metadata } from "next";
 import { Frame } from "@/components/frame";
 import { ExtLink, PageHead, Section } from "@/components/section";
 import { figure, h3, text } from "@/components/type";
-import { comparison } from "@/lib/claims";
+import { resultInWords } from "@/lib/claim-results";
+import { claimResults } from "@/lib/claims";
 import { GITHUB, blob, routerEval } from "@/lib/data";
-import { int, pct } from "@/lib/format";
+import { pct } from "@/lib/format";
 import firstScreenV1 from "@/public/story/v1.png";
 import firstScreenV2 from "@/public/story/v2.png";
 
@@ -41,7 +42,6 @@ const FIRST_SCREENS = [
 
 /** Before and after. */
 function VersionStory() {
-  const check = comparison();
   const router = routerSummary();
   const matched = (p: { quality: number }) => Math.round(p.quality * (router?.scored ?? 0));
   const rows = [
@@ -65,9 +65,7 @@ function VersionStory() {
     {
       topic: "Different from other gateways",
       v1: "No. Backup models and saved answers already existed elsewhere.",
-      v2: check
-        ? `It checks “done” reports of AI agents. False ones went from ${int(check.false_done_without)} to ${int(check.false_done_with)} in ${int(check.runs)} runs each.`
-        : "It can check “done” reports of AI agents. Two small practice runs didn’t show that this helps.",
+      v2: `Hardly. It can check “done” reports of AI agents. In a blind test, ${resultInWords(claimResults)}`,
     },
   ];
   return (

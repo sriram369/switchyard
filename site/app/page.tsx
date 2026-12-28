@@ -8,7 +8,8 @@ import { Rollout } from "@/components/home/rollout";
 import { SpeedRails } from "@/components/home/speed-rails";
 import { Switch } from "@/components/home/switch";
 import { h2, h3, link, text } from "@/components/type";
-import { changedLines } from "@/lib/claims";
+import { resultInWords } from "@/lib/claim-results";
+import { changedLines, claimResults } from "@/lib/claims";
 import { blob, tree } from "@/lib/data";
 import { ms } from "@/lib/format";
 import { poolStory, realAnswer, rolloutLines, switchTest } from "@/lib/home";
@@ -144,8 +145,8 @@ const LIMITS: { title: string; text: ReactNode }[] = [
     title: "It can’t promise that the work was done",
     text: (
       <>
-        When an AI agent says “done”, Switchyard can compare that with what your tools answered. This check is experimental,
-        and two small practice runs didn’t show that it helps. Picking a better small model may matter more.{" "}
+        When an AI agent says “done”, Switchyard can compare that with what your tools answered. This check is experimental
+        and off by default. In a blind test, {resultInWords(claimResults)}{" "}
         <Link href="/claim-check" className={link}>
           The claim check
         </Link>

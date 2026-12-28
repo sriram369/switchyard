@@ -8,7 +8,8 @@
     "prebuild": "node scripts/sync-agent-docs.mjs",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node --test lib/claim-results.test.mjs"
   },
   "dependencies": {
     "@phosphor-icons/react": "2.1.10",

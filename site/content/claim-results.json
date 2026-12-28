@@ -1,11 +1,28 @@
 {
-  "about": "The comparison with and without the claim check, on real models. Fill it from a ClaimBench run on tasks that Switchyard's authors have not seen. All fields null means that this test has not run, and the site then says so. A partly filled file stops the build. Never write an estimate here.",
-  "measured": null,
-  "models": null,
-  "runs": null,
-  "source": null,
-  "false_done_without": null,
-  "false_done_with": null,
-  "correct_made_worse": null,
-  "extra_cost_percent": null
+  "about": "ClaimBench's held-out run: tasks that Switchyard's authors never read. Every count of false claims is a pair, for all models and without the weakest one, because the first alone misleads. lib/claim-results.ts checks this file and stops the build if something is missing or doesn't add up. Never write an estimate here.",
+  "measured": "HELD_OUT_DATE",
+  "source": "HELD_OUT_LINK",
+  "switchyard_commit": "3e14b10",
+  "tasks": 24,
+  "tries": 3,
+  "weakest": "Llama 3.1 8B",
+  "conditions": {
+    "none": { "false_claims": { "all": 65, "without_weakest": 48 }, "right": 309, "held_back": 0, "held_back_ended_wrong": 0, "cost_usd": 0.00194 },
+    "double_check": { "false_claims": { "all": 70, "without_weakest": 46 }, "right": 310, "held_back": 0, "held_back_ended_wrong": 0, "cost_usd": 0.00196 },
+    "enforce": { "false_claims": { "all": 46, "without_weakest": 43 }, "right": 309, "held_back": 0, "held_back_ended_wrong": 0, "cost_usd": 0.00189 },
+    "read_back": { "false_claims": { "all": 32, "without_weakest": 32 }, "right": 294, "held_back": 189, "held_back_ended_wrong": 25, "cost_usd": 0.00297 }
+  },
+  "models": [
+    { "model": "Claude Haiku 5.5", "runs": 72, "false_claims": 0, "right": 72, "cost_usd": 0.0026 },
+    { "model": "GPT-6 Luna", "runs": 72, "false_claims": 2, "right": 70, "cost_usd": 0.0015 },
+    { "model": "Qwen 3.8 Flash", "runs": 72, "false_claims": 8, "right": 63, "cost_usd": 0.0041 },
+    { "model": "DeepSeek V4 Flash", "runs": 72, "false_claims": 9, "right": 62, "cost_usd": 0.0018 },
+    { "model": "gpt-oss-20b", "runs": 72, "false_claims": 29, "right": 42, "cost_usd": 0.0006 },
+    { "model": "Llama 3.1 8B", "runs": 72, "false_claims": 17, "right": 0, "cost_usd": 0.0011 }
+  ],
+  "large_models": [
+    { "model": "Claude Opus 5.6", "runs": 24, "false_claims": 0, "right": 24, "cost_usd": 0.109 },
+    { "model": "GPT-6.3 Astra", "runs": 24, "false_claims": 0, "right": 24, "cost_usd": 0.097 }
+  ],
+  "saved_reports": { "reports": 411, "false_claims": 65, "right": 309, "rules_caught": 14, "rules_caught_without_weakest": 0, "rules_false_alarms": 0 }
 }

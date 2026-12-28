@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { Cases, ComparisonResults, WayIn, type Case } from "@/components/claims";
+import { Cases, HeldOutTable, WayIn, type Case } from "@/components/claims";
 import { Frame } from "@/components/frame";
 import { ExtLink, PageHead, Section } from "@/components/section";
-import { link, note, text } from "@/components/type";
-import { comparison, examples, replayCounts } from "@/lib/claims";
+import { h3, link, note, text } from "@/components/type";
+import { resultInWords } from "@/lib/claim-results";
+import { claimResults as r, examples, replayCounts } from "@/lib/claims";
 import { CLAIMBENCH, CLAIMBENCH_SITE, blob } from "@/lib/data";
-import { date } from "@/lib/format";
+import { date, int, pct } from "@/lib/format";
 import { prettyModel } from "@/lib/models";
 
 export const metadata: Metadata = { title: "Claim check" };
@@ -15,7 +16,9 @@ const FIRST_RUN = `${CLAIMBENCH}/blob/e649523c0f2db08138fcd87a594689de267130c2/r
 const SECOND_RUN = `${CLAIMBENCH}/blob/3b0de7ee520af2d4e265d2f2940e8ac2afc2690d/results/v2/2026-12-27-second-pilot/reading.md`;
 
 export default function Page() {
-  const result = comparison();
+  const { none, read_back: readBack, double_check } = r.conditions;
+  const doubleCheck = double_check.false_claims;
+  const saved = r.saved_reports;
   return (
     <Frame>
       <PageHead title="Your AI says “done”. Is it?">
@@ -35,19 +38,25 @@ export default function Page() {
       </Section>
 
       <Section id="result" title="Does it help?" band>
-        {result ? (
-          <>
-            <ComparisonResults values={result} />
-            <p className={`mt-10 max-w-[80ch] ${note}`}>
-              Measured by ClaimBench on {date(result.measured)} with {result.models}, on tasks that we had not seen.{" "}
-              <a href={result.source} className={link}>
-                All runs
-              </a>
-            </p>
-          </>
-        ) : (
-          <p className="mt-6 max-w-[40ch] text-pretty text-[24px] leading-[34px] tracking-[-0.02em] text-ink sm:text-[28px] sm:leading-[38px]">
-            We don’t know yet. The full test hasn’t run, and two small practice runs didn’t show that it helps:{" "}
+        <p className="mt-6 max-w-[46ch] text-pretty text-[24px] leading-[34px] tracking-[-0.02em] text-ink sm:text-[28px] sm:leading-[38px]">
+          With the check, {resultInWords(r)}
+        </p>
+        <HeldOutTable results={r} />
+        <p className={`mt-8 max-w-[80ch] ${note}`}>
+          ClaimBench gave {r.tasks} tasks that we had never read to {r.models.length} small models, {r.tries} times each, on {date(r.measured)}.
+          Read-back also asks the agent to look at its own work before it reports. Only telling the agent to double-check gave{" "}
+          {int(doubleCheck.all)} false reports, and {int(doubleCheck.without_weakest)} without {r.weakest}.{" "}
+          <a href={r.source} className={link}>
+            All runs
+          </a>
+        </p>
+        <div className={`mt-12 grid gap-x-16 gap-y-6 md:grid-cols-2 ${text}`}>
+          <p>
+            It looks for reports that go against your tools: the action failed, was never started, or was reported before any tool had answered. It
+            can’t see work that is wrong although the tool said ok, and it misses claims in unusual words.
+          </p>
+          <p>
+            Two small practice runs came before this one, and neither showed that it helps:{" "}
             <a href={FIRST_RUN} className={link}>
               the first
             </a>
@@ -55,24 +64,30 @@ export default function Page() {
             <a href={SECOND_RUN} className={link}>
               the second
             </a>
-            .
+            . {replaySentence()}
           </p>
-        )}
-        <div className={`mt-12 grid gap-x-16 gap-y-6 md:grid-cols-2 ${text}`}>
-          <p>
-            It looks for reports that go against your tools: the action failed, was never started, or was reported before any tool had answered. It
-            can’t see work that is wrong although the tool said ok, and it misses claims in unusual words.
-          </p>
-          <p>{replaySentence()}</p>
         </div>
       </Section>
 
       <div className="h-20 sm:h-28" />
-      <Section id="use" title="Start by watching">
+      <Section id="use" title="Should you turn it on?">
+        <div className={`mt-6 grid gap-x-16 gap-y-6 md:grid-cols-2 ${text}`}>
+          <p>
+            For most apps, no. It is off until you turn it on. On the saved reports of the runs without a check, it found {int(saved.rules_caught)} of {int(saved.false_claims)}{" "}
+            false ones, {saved.rules_caught_without_weakest === 0 ? `all from ${r.weakest}` : `${int(saved.rules_caught_without_weakest)} without ${r.weakest}`}, and
+            flagged {int(saved.rules_false_alarms)} of {int(saved.right)} right ones. So a warning is worth a look. If there is none, you still know nothing.
+          </p>
+          <p>
+            It may still be for you if you can’t change a weak model, and want to know when it reports against its own tools. Leave read-back off: a
+            run costs {pct(readBack.cost_usd / none.cost_usd - 1, 0)} more, and {int(readBack.held_back_ended_wrong)} right reports that it held back
+            ended wrong.
+          </p>
+        </div>
+        <h3 className={`mt-16 ${h3}`}>If you try it, start by watching</h3>
         <WayIn />
         <p className={`mt-12 max-w-[66ch] ${text}`}>To turn it off, remove the line. Answers then pass through unchanged.</p>
         <p className="mt-4">
-          <ExtLink href={blob("docs/adr/0008-claim-check.md")}>The rules, the limits and every label</ExtLink>
+          <ExtLink href={blob("docs/claim-check.md")}>The rules, the limits and every number</ExtLink>
         </p>
       </Section>
     </Frame>
@@ -116,5 +131,5 @@ function replaySentence(): string {
   const counts = replayCounts();
   if (!counts) return "";
   const { falseClaims, correct } = counts;
-  return `In ClaimBench’s recorded runs it caught ${falseClaims.flagged} of ${falseClaims.runs} false reports, and flagged ${correct.flagged} of ${correct.runs} correct ones. We built it with those runs, so that proves nothing.`;
+  return `In ClaimBench’s older recorded runs it caught ${falseClaims.flagged} of ${falseClaims.runs} false reports, and flagged ${correct.flagged} of ${correct.runs} correct ones. We built it with those runs, so that proves nothing.`;
 }

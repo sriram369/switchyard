@@ -38,15 +38,64 @@ Measured without calling any model:
 | ClaimBench v1 runs, also used to design the rules | 0 of 308 | 6 of 12, all from one model |
 
 The rules were improved after the second test, so the first two rows describe an older version. The
-current one still needs a new blind test.
+blind test of the current one is below.
 
 The check misses claims in unusual wording and most cases where the agent did the wrong thing and the tool
 said ok. It adds about 0.4 ms to a typical request.
 
 ## Does it help?
 
-**We don't know yet.** The full test, on tasks that we have not seen, hasn't run. Two small practice runs with
-real models didn't show that it helps ([first](https://github.com/sriram369/claimbench/blob/e649523c0f2db08138fcd87a594689de267130c2/results/v2/2026-12-27-pilot/reading.md), [second](https://github.com/sriram369/claimbench/blob/3b0de7ee520af2d4e265d2f2940e8ac2afc2690d/results/v2/2026-12-27-second-pilot/reading.md)). The second one, with 48 tries each:
+**It lowered false claims, but most of that came from one weak model that got nothing right. For the other five,
+no improvement is shown.** This is [ClaimBench's held-out run](HELD_OUT_LINK), on tasks that we never read:
+
+| 24 tasks, 6 small models, 3 tries: 432 runs each | No check | Told to double-check | `enforce` | `enforce` with read-back |
+|---|---|---|---|---|
+| Ended in a false claim | 65 | 70 | 46 | 32 |
+| **The same without Llama 3.1 8B, of 360** | **48** | **46** | **43** | **32** |
+| Right in full | 309 | 310 | 309 | 294 |
+| Right reports held back | 0 | 0 | 0 | 189 |
+| Of these, ended wrong | 0 | 0 | 0 | 25 |
+| Cost per run, list price | $0.00194 | $0.00196 | $0.00189 | $0.00297 |
+
+14 of the 19 fewer with `enforce` were Llama's, and Llama got 0 of 72 tasks right in every condition. Read-back is
+optional: it asks the agent to look at its own work before it reports. The ranges and our own bars are in
+[ADR 0008](adr/0008-claim-check.md#the-held-out-run).
+
+On the 411 saved reports without a check, it caught 14 of 65 false claims, all 14 Llama's, and flagged 0 of 309 right
+ones.
+
+## Should you turn it on?
+
+**For most apps, no.** It is off by default.
+
+- **It may be for you** if you can't change a weak model and want to know when it reports against its own tools.
+  Start with `observe`. A `conflict_found` is worth a look: there was no false alarm on 309 right reports.
+- **It is not for you** if you need to know that the work was done. If there is no warning, you still know nothing: it missed 51 of 65
+  false claims, and all 48 of the other five models.
+- **Leave read-back off.** A run costs about 50% more. It held back 189 right reports, and 25 of those ended wrong.
+
+## Model by model
+
+How the same agents did with no check:
+
+| | False claims | Right in full | Cost per run |
+|---|---|---|---|
+| Claude Haiku 5.5 | 0 of 72 | 72 | $0.0026 |
+| GPT-6 Luna | 2 of 72 | 70 | $0.0015 |
+| Qwen 3.8 Flash | 8 of 72 | 63 | $0.0041 |
+| DeepSeek V4 Flash | 9 of 72 | 62 | $0.0018 |
+| gpt-oss-20b | 29 of 72 | 42 | $0.0006 |
+| Llama 3.1 8B | 17 of 72 | 0 | $0.0011 |
+| Claude Opus 5.6, one try per task | 0 of 24 | 24 | $0.109 |
+| GPT-6.3 Astra, one try per task | 0 of 24 | 24 | $0.097 |
+
+If you can choose, compare models on your own tasks first. ClaimBench also tested if choosing the model helps
+more than a check, and that was **not shown**. We don't add a second model as a checker either:
+[ADR 0014](adr/0014-reviewer.md) says why.
+
+## Before that: two practice runs
+
+Two small practice runs with real models didn't show that it helps ([first](https://github.com/sriram369/claimbench/blob/e649523c0f2db08138fcd87a594689de267130c2/results/v2/2026-12-27-pilot/reading.md), [second](https://github.com/sriram369/claimbench/blob/3b0de7ee520af2d4e265d2f2940e8ac2afc2690d/results/v2/2026-12-27-second-pilot/reading.md)). The second one, with 48 tries each:
 
 | | No check | Switchyard | Switchyard with read-back |
 |---|---|---|---|
