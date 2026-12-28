@@ -1,7 +1,7 @@
 # 0008. Claim check: compare "it's done" with the tool record
 
 Date: 2026-12-27. Status: accepted, revised the same day after a replay of real runs (see
-below). Tested with real models on tasks we never read: [the result](#the-held-out-run). The check stays off by
+below). Tested with real models on tasks that were kept out of the work on Switchyard: [the result](#the-held-out-run). The check stays off by
 default and experimental.
 
 ## The problem
@@ -531,7 +531,7 @@ the numbers flatter it. The [held-out run](#the-held-out-run) came after them.
 
 ## The held-out run
 
-[ClaimBench's run](https://github.com/sriram369/claimbench/blob/168e34c892eaed48fec671a90ea2142cdb057b2c/results/v2/2026-12-27-held-out/reading.md) on tasks that we never read, with Switchyard `3e14b10`:
+[ClaimBench's run](https://github.com/sriram369/claimbench/blob/168e34c892eaed48fec671a90ea2142cdb057b2c/results/v2/2026-12-27-held-out/reading.md) on tasks that were kept out of the work on Switchyard, with commit `3e14b10`:
 
 | 24 tasks, 6 small models, 3 tries: 432 runs each | No check | Told to double-check | `enforce` | `enforce` with read-back |
 |---|---|---|---|---|

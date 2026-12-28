@@ -43,7 +43,7 @@ export default function Page() {
         </p>
         <HeldOutTable results={r} />
         <p className={`mt-8 max-w-[80ch] ${note}`}>
-          ClaimBench gave {r.tasks} tasks that we had never read to {r.models.length} small models, {r.tries} times each, on {date(r.measured)}.
+          ClaimBench gave {r.tasks} tasks that were kept out of the work on Switchyard to {r.models.length} small models, {r.tries} times each, on {date(r.measured)}.
           The same person made Switchyard and ClaimBench, so the rules of the test were fixed before it ran, and every conversation is public.
           Read-back also asks the agent to look at its own work before it reports. Only telling the agent to double-check gave{" "}
           {int(doubleCheck.all)} false reports, and {int(doubleCheck.without_weakest)} without {r.weakest}.{" "}

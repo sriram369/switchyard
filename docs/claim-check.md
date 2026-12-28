@@ -46,7 +46,7 @@ said ok. It adds about 0.4 ms to a typical request.
 ## Does it help?
 
 **It lowered false claims, but most of that came from one weak model that got nothing right. For the other five,
-no improvement is shown.** This is [ClaimBench's held-out run](https://github.com/sriram369/claimbench/blob/168e34c892eaed48fec671a90ea2142cdb057b2c/results/v2/2026-12-27-held-out/reading.md), on tasks that we never read.
+no improvement is shown.** This is [ClaimBench's held-out run](https://github.com/sriram369/claimbench/blob/168e34c892eaed48fec671a90ea2142cdb057b2c/results/v2/2026-12-27-held-out/reading.md), on tasks that were kept out of the work on Switchyard.
 The same person made Switchyard and ClaimBench, so the rules of the test were fixed before it ran, and every
 conversation is public.
 
