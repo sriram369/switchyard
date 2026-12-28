@@ -126,7 +126,8 @@ function InFront() {
           </dl>
           {answer.repeat.cache === "hit" && answer.repeat.costUsd === 0 && (
             <p className={`mt-7 ${text}`}>
-              The same question again cost $0, because the saved answer came back.{" "}
+              Exactly the same question again cost $0, because the saved answer came back. That works only if your app asks for repeatable
+              answers, with <code className="whitespace-nowrap font-mono text-[0.88em]">temperature: 0</code>.{" "}
               <a href={tree(answer.source)} className={link}>
                 The recording
               </a>

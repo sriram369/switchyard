@@ -76,7 +76,8 @@ x-switchyard-target: openrouter/anthropic/claude-haiku-5.5
 x-switchyard-cost-usd: 0.00000327
 ```
 
-The same question again cost $0, because the saved answer came back.
+Exactly the same question again cost $0, because the saved answer came back. That works only if your app
+asks for repeatable answers, with `temperature: 0`.
 
 [All the ways to run it](docs/running.md): without installing, on a server, with other models, or set up by your coding
 agent.

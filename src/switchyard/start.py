@@ -256,7 +256,8 @@ def welcome(
     first_route = next(iter(config.routes))  # Not sorted: "best" is the dearest.
     question = (
         f"curl -i {url}/v1/chat/completions -H 'content-type: application/json' -d"
-        f""" '{{"model":"{first_route}","messages":[{{"role":"user","content":"Say hello"}}]}}'"""
+        f""" '{{"model":"{first_route}","temperature":0,"messages":[{{"role":"user","""
+        """"content":"Say hello"}]}'"""
     )
     rows = [
         ("Status page", url),

@@ -119,7 +119,7 @@ Found = tuple[list[str], str, dict[str, Any]]  # What is wrong, the evidence, an
 
 
 async def _answer(app: App, log: list[dict[str, Any]]) -> Found:
-    headers, answer = await app.ask("Say hello")  # The question that `switchyard start` suggests.
+    headers, answer = await app.ask("Say hello", temperature=0)  # As `switchyard start` suggests.
     wrong = _wrong_headers(headers, app.log[len(log) :], cost=True)
     if not (answer.choices[0].message.content or "").strip():
         wrong.append("the answer was empty")

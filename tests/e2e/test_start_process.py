@@ -168,14 +168,17 @@ def test_from_nothing_to_a_first_real_answer(computer: Computer) -> None:
     assert f'base_url="{computer.url}/v1"' in terminal.screen
     wait(f"{computer.url}/healthz")
 
-    # The command that it prints for a first question works as it is.
+    # The command that it prints for a first question works as it is. The second time, the saved
+    # answer comes back for free.
     printed = re.search(r"curl -i .*\}'", terminal.screen.replace("\r\n", "\n"))
     assert printed is not None
-    answer = subprocess.run(
-        ["/bin/sh", "-c", printed.group()], capture_output=True, text=True, timeout=20
-    )
-    assert "200 OK" in answer.stdout
-    assert "Hello from the fake OpenRouter." in answer.stdout
+    for cache in ("miss", "hit"):
+        answer = subprocess.run(
+            ["/bin/sh", "-c", printed.group()], capture_output=True, text=True, timeout=20
+        )
+        assert "200 OK" in answer.stdout
+        assert "Hello from the fake OpenRouter." in answer.stdout
+        assert f"x-switchyard-cache: {cache}" in answer.stdout
 
     status = httpx.get(f"{computer.url}/status/data.json").json()
     assert status["today"]["known_usd"] == pytest.approx(0.002)
