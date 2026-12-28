@@ -26,6 +26,7 @@ from typing import Any
 
 import httpx
 import keyring
+from keyring.errors import KeyringError
 
 from evals.real_calls import (
     PROBLEMS,
@@ -575,7 +576,11 @@ async def _main(spend: bool, base_url: str, keychain: str | None = None) -> int:
     if not spend:
         print("\nNothing was sent. To run it: OPENROUTER_API_KEY=... and --spend")
         return 0
-    bench.key = _key(keychain)
+    try:
+        bench.key = _key(keychain)
+    except KeyringError as exc:
+        print(f"\nNothing was sent. The keychain did not give the key: {exc}")
+        return 2
     if not bench.key:
         print("\nNothing was sent. There is no key: OPENROUTER_API_KEY is not set.")
         return 2

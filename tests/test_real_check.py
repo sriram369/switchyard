@@ -13,6 +13,7 @@ from typing import Any
 import pytest
 from aiohttp import web
 from fake_claude import FORMAT, FakeClaude, call, said
+from keyring.errors import KeyringLocked
 
 from evals import real_check as rc
 from evals import real_start as rs
@@ -377,6 +378,19 @@ def test_without_a_yes_or_a_key_nothing_is_sent(
     assert says in said
     assert "$0.45" in said
     assert KEY not in said
+
+
+async def test_a_keychain_that_refuses_stops_everything(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def denied(service: str, account: str) -> str:
+        assert (service, account) == ("somewhere", "someone")
+        raise KeyringLocked("Access Denied")
+
+    monkeypatch.setattr(rc.keyring, "get_password", denied)
+    monkeypatch.setattr(rc, "PRIVATE", tmp_path)
+    assert await rc._main(True, rc.OPENROUTER, "somewhere/someone") == 2
+    assert "Nothing was sent" in capsys.readouterr().out
 
 
 async def test_a_rehearsal_of_the_whole_command(
