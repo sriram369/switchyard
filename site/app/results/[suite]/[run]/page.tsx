@@ -93,7 +93,7 @@ export default async function RunPage({ params }: Props) {
   return (
     <Frame>
       <article className={`pb-20 pt-10 sm:pt-14 ${gutter}`}>
-        <Link href="/#benchmarks" className="inline-flex items-center gap-1.5 text-[13px] text-muted hover:text-ink">
+        <Link href="/benchmarks" className="inline-flex items-center gap-1.5 text-[13px] text-muted hover:text-ink">
           <ArrowLeft size={14} aria-hidden /> Benchmarks
         </Link>
         <p className="mt-6 font-mono text-[12px] text-faint">

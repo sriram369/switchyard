@@ -2,15 +2,29 @@ import type { ReactNode } from "react";
 import { ArrowUpRight } from "@phosphor-icons/react/dist/ssr";
 import { gutter } from "@/components/frame";
 
-export function SectionTitle({ id, children, lead, rest }: { id: string; children: ReactNode; lead?: ReactNode; rest?: ReactNode }) {
+/** `page` makes it the main heading of the page. Every page has exactly one. */
+export function SectionTitle({
+  id,
+  children,
+  lead,
+  rest,
+  page = false,
+}: {
+  id: string;
+  children: ReactNode;
+  lead?: ReactNode;
+  rest?: ReactNode;
+  page?: boolean;
+}) {
+  const Heading = page ? "h1" : "h2";
   return (
     <div className="max-w-[640px]">
-      <h2
+      <Heading
         id={id}
         className="font-serif text-[28px] font-normal leading-[1.15] tracking-[-0.02em] text-ink sm:text-[34px]"
       >
         {children}
-      </h2>
+      </Heading>
       {(lead || rest) && (
         <p className="mt-3 text-[15px] leading-6 text-ink">
           {lead} {rest && <span className="text-muted">{rest}</span>}
