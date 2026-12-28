@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowUpRight, GithubLogo } from "@phosphor-icons/react/dist/ssr";
+import { SiteMenu } from "@/components/site-menu";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { CLAIMBENCH, GITHUB, blob, exists } from "@/lib/data";
 
@@ -67,11 +68,12 @@ function Nav() {
           <ThemeToggle />
           <a
             href={GITHUB}
-            className="grid size-10 place-items-center border border-line-strong text-muted transition-colors duration-150 hover:bg-tray hover:text-ink"
+            className="hidden size-10 place-items-center border border-line-strong text-muted transition-colors duration-150 hover:bg-tray hover:text-ink md:grid"
             aria-label="Switchyard on GitHub"
           >
             <GithubLogo size={18} aria-hidden />
           </a>
+          <SiteMenu items={[...PAGES, { href: GITHUB, label: "GitHub" }]} />
         </div>
       </nav>
     </header>

@@ -29,11 +29,16 @@ export function Section({ id, title, band, children }: { id: string; title?: str
   );
 }
 
-export function ExtLink({ href, children }: { href: string; children: ReactNode }) {
+export function ExtLink({ href, children }: { href: string; children: string }) {
+  const last = children.lastIndexOf(" ") + 1;
   return (
-    <a href={href} className={`inline-flex items-center gap-1 text-[16px] ${link}`}>
-      {children}
-      <ArrowUpRight size={13} className="text-muted" aria-hidden />
+    <a href={href} className={`text-[16px] ${link}`}>
+      {children.slice(0, last)}
+      {/* The arrow stays with the last word when the link wraps */}
+      <span className="whitespace-nowrap">
+        {children.slice(last)}
+        <ArrowUpRight size={13} className="ml-1 inline text-muted" aria-hidden />
+      </span>
     </a>
   );
 }
