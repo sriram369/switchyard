@@ -334,6 +334,10 @@ models did not show that the check helps yet. It adds about 0.4 ms to a typical 
 - **You only want a backup model.** [OpenRouter](https://openrouter.ai/docs/guides/routing/model-fallbacks),
   [LiteLLM](https://docs.litellm.ai/docs/proxy/reliability) and
   [Portkey](https://portkey.ai/docs/product/ai-gateway/fallbacks) have that too.
+- **A weak small model says "done" when it isn't.** Try a better small model first. In our practice runs,
+  three weak small models made 8 false claims in 21 reports, and three better ones made none in 24.
+  Moving from gpt-oss-20b to GPT-6 Luna adds about $0.0002 to a typical run. A check by a second model
+  would add at least $0.0005. This is practice data, not proof. [The numbers](docs/adr/0014-reviewer.md#for-whom-would-it-be-worth-it)
 - **You need proof that something happened.** Look in your own system. Switchyard sees what your tools
   answer, not if the email arrived.
 

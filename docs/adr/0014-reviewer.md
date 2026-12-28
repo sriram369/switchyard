@@ -1,7 +1,12 @@
 # 0014. An opt-in reviewer: a second model looks for mismatches, code checks what it says
 
-Date: 2026-12-27. Status: **proposed**. No code yet. Two tests decide whether it gets built, and the bar
-for both is set here, before anyone has seen a result.
+Date: 2026-12-27. Status: **proposed**, and waiting. No code yet.
+
+**It waits for ClaimBench's held-out run**: tasks that we have never read. That run shows, without a
+reviewer, how often good models say "done" when it isn't. If they almost never do, a better model is the
+answer. This idea is then rejected, and nobody has to pay for a test of it.
+
+Two tests decide whether it gets built. The bars for both are set here, before anyone has seen a result.
 
 ## The problem
 
@@ -168,8 +173,9 @@ all reviews look at good work, so false alarms matter more than catches.**
 
 [Estimated](../../evals/results/reviewer-estimate.json) from the real text of the practice conversations.
 Claude Haiku 5.5 and GPT-6 Luna have the same price: $0.10 per million tokens in and $0.50 out. **But
-Haiku counts about 2.7 times as many tokens for the same text.** We measured that on what both were billed
-for in the v1 runs.
+Haiku counts about 2.7 times as many tokens for the same text.** We estimated that from what both were
+billed for in the v1 runs. It may be too high: the recordings don't show if earlier thinking was sent back
+and billed again. Then the Haiku column below is too high too.
 
 | For each reviewed answer | GPT-6 Luna | Claude Haiku 5.5 |
 |---|---|---|
@@ -334,7 +340,12 @@ worth a test. If it fails, both ideas are dead for now. A router that trusts a b
 
 ## What would make us drop it
 
-Set on 2026-12-27, before any reviewer has run.
+Set on 2026-12-27, before any reviewer has run. The order:
+
+1. **ClaimBench's held-out run**, which answers the first bar of test 2. It needs no reviewer. If good
+   models make almost no false claims, we stop here.
+2. **Test 1**, about $1. If it fails, we stop here.
+3. **The other bars of test 2**, with a reviewer.
 
 **Test 1: the 45 practice conversations.** A prompt, the code checks and a script. No feature code. The
 prompt is written and frozen with our own made-up conversations. No task, word or file name from

@@ -193,7 +193,7 @@ export default function Home() {
       {/* When not to use it */}
       <Section id="not-needed">
         <SectionTitle id="not-needed-title">When you don’t need this</SectionTitle>
-        <ul className="mt-8 grid gap-px border border-line bg-line sm:grid-cols-3">
+        <ul className="mt-8 grid gap-px border border-line bg-line sm:grid-cols-2">
           {NOT_NEEDED.map((n) => (
             <li key={n.title} className="bg-surface p-4 sm:p-5">
               <p className="text-balance text-[15px] font-medium leading-6 tracking-[-0.01em] text-ink">{n.title}</p>
@@ -403,6 +403,17 @@ const NOT_NEEDED: { title: string; text: ReactNode }[] = [
         <a href="https://openrouter.ai/docs/guides/routing/model-fallbacks" className={quiet}>OpenRouter</a>,{" "}
         <a href="https://docs.litellm.ai/docs/proxy/reliability" className={quiet}>LiteLLM</a> and{" "}
         <a href="https://portkey.ai/docs/product/ai-gateway/fallbacks" className={quiet}>Portkey</a> have that too.
+      </>
+    ),
+  },
+  {
+    title: "A weak small model says “done” when it isn’t",
+    text: (
+      <>
+        Then try a better small model first. In our practice runs, three weak ones made 8 false claims in 21 reports, and
+        three better ones made none in 24. Switching adds less to the bill than a check by a second model would.{" "}
+        <a href={blob("docs/adr/0014-reviewer.md#for-whom-would-it-be-worth-it")} className={quiet}>Practice data</a>, not
+        proof.
       </>
     ),
   },

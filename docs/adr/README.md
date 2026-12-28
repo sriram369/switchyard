@@ -18,4 +18,4 @@ ones we don't like. Format: [Michael Nygard's ADRs](https://cognitect.com/blog/2
 | [0011](0011-starter-models.md) | The models in the starter config: three makers per route, and a third route for the strongest | 2026-12-27 |
 | [0012](0012-prompt-caching.md) | Prompt caching: turn it on for Claude, with prices for each model | 2026-12-27 |
 | [0013](0013-no-auto-router.md) | Don't recommend the `auto` route: held back, no simple rule beat the cheap model | 2026-12-27 |
-| [0014](0014-reviewer.md) | Proposed: an opt-in reviewer that looks for mismatches, with code that checks what it says | 2026-12-27 |
+| [0014](0014-reviewer.md) | Proposed, waiting for ClaimBench's held-out run: an opt-in reviewer that looks for mismatches, with code that checks what it says | 2026-12-27 |
