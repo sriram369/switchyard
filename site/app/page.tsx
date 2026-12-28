@@ -146,7 +146,7 @@ const LIMITS: { title: string; text: ReactNode }[] = [
     text: (
       <>
         When an AI agent says “done”, Switchyard can compare that with what your tools answered. This check is experimental
-        and off by default. In a blind test, {resultInWords(claimResults)}{" "}
+        and off by default. In a test on tasks kept out of this work, {resultInWords(claimResults)}{" "}
         <Link href="/claim-check" className={link}>
           The claim check
         </Link>

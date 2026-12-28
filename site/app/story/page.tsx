@@ -65,7 +65,7 @@ function VersionStory() {
     {
       topic: "Different from other gateways",
       v1: "No. Backup models and saved answers already existed elsewhere.",
-      v2: `Hardly. It can check “done” reports of AI agents. In a blind test, ${resultInWords(claimResults)}`,
+      v2: `Hardly. It can check “done” reports of AI agents. In a test on tasks kept out of this work, ${resultInWords(claimResults)}`,
     },
   ];
   return (

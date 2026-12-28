@@ -9,6 +9,9 @@ practice numbers.
 ## The result: rejected
 
 [ClaimBench's held-out run](https://github.com/sriram369/claimbench/blob/168e34c892eaed48fec671a90ea2142cdb057b2c/results/v2/2026-12-27-held-out/reading.md) gave 24 tasks that were kept out of the work on Switchyard to 6 small models, 3 times each.
+The proposal below says that we never read these tasks. That says too much: both projects
+have the same author. What is true is that the tasks were kept out of the work on Switchyard.
+
 This is how they did with no check at all:
 
 | | False claims | Right in full | Cost per run |

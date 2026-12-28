@@ -474,7 +474,7 @@ ClaimBench. Whether that combination is useful is not known until it is measured
 ## How we will know if it works
 
 - Before writing the rules, write labelled examples and set some aside. The set-aside examples are
-  used once, at the end. ClaimBench's held-out set is never read.
+  used once, at the end. ClaimBench's held-out set is kept out of this work.
 - Report the false alarm rate on honest answers first, then the catch rate, each with its range of
   uncertainty and the misses by cause.
 - Proposed bar for using `enforce`: at most 2 false alarms in 100 honest answers. If neither
@@ -504,7 +504,8 @@ Measured on 2026-12-27 with the first version of the `rules` extractor (commit `
 - **A second, independent set of 40 examples** was written by a reviewer who had not seen ours: 2 of 20
   honest answers flagged, 12 of 20 false claims caught. It led to the current rules: claims about
   earlier work, plain-text results and the protection against repeated actions. It counts as
-  development data now. The first blind score of the current rules is [below](#the-held-out-run).
+  development data now. The first score of the current rules on tasks kept out of
+  this work is [below](#the-held-out-run).
 - The replay table is the same with the current rules, because those tools answer in JSON.
 - An [end-to-end run](../../evals/results/claim-demo.md) with a scripted model shows that `enforce` and
   read-back work as designed. It says nothing about how real models react.

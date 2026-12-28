@@ -154,9 +154,9 @@ unnoticed. [How we found it](docs/adr/0003-aiohttp-for-upstream-calls.md)
 
 - **It can't promise that the work was done.** When an AI agent says "done", Switchyard can compare that with
   what your tools answered. It doesn't see if the email arrived: for proof, look in your own system. This check is
-  experimental and off by default. In a blind test, false claims fell from 65 to 46 in 432 runs each. But 14 of
-  those 19 fewer came from one weak model that got no task right. Without it, they went from 48 to 43 in 360 runs,
-  and no improvement is shown.
+  experimental and off by default. In a test on tasks kept out of this work, false claims fell from 65 to 46 in
+  432 runs each. But 14 of those 19 fewer came from one weak model that got no task right. Without it, they went
+  from 48 to 43 in 360 runs, and no improvement is shown.
   [Should you turn it on?](docs/claim-check.md#should-you-turn-it-on)
 - **It doesn't make up for a weak model.** In the same test without a check, gpt-oss-20b made 29 false claims in 72
   runs, GPT-6 Luna 2 and Claude Haiku 5.5 none. If you can choose, compare models on your own tasks first. That
@@ -231,8 +231,9 @@ can operate, streams its answers and runs with your own key. [The full story](do
 by point.
 
 **Its sibling, [ClaimBench](https://github.com/sriram369/claimbench),** tests whether AI agents
-(AIs that take actions, not only answer) really did what they say they did. The same person made both, so the
-rules of its test were fixed before it ran, and every conversation is public.
+(AIs that take actions, not only answer) really did what they say they did. The same person made ClaimBench and
+Switchyard. The rules were set before the test, and every conversation from it is published, so you can
+check us.
 
 ## Status
 

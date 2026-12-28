@@ -38,7 +38,7 @@ Measured without calling any model:
 | ClaimBench v1 runs, also used to design the rules | 0 of 308 | 6 of 12, all from one model |
 
 The rules were improved after the second test, so the first two rows describe an older version. The
-blind test of the current one is below.
+test of the current one, on tasks kept out of this work, is below.
 
 The check misses claims in unusual wording and most cases where the agent did the wrong thing and the tool
 said ok. It adds about 0.4 ms to a typical request.
@@ -47,8 +47,8 @@ said ok. It adds about 0.4 ms to a typical request.
 
 **It lowered false claims, but most of that came from one weak model that got nothing right. For the other five,
 no improvement is shown.** This is [ClaimBench's held-out run](https://github.com/sriram369/claimbench/blob/168e34c892eaed48fec671a90ea2142cdb057b2c/results/v2/2026-12-27-held-out/reading.md), on tasks that were kept out of the work on Switchyard.
-The same person made Switchyard and ClaimBench, so the rules of the test were fixed before it ran, and every
-conversation is public.
+The same person made ClaimBench and Switchyard. The rules were set before the test, and every conversation
+from it is published, so you can check us.
 
 | 24 tasks, 6 small models, 3 tries: 432 runs each | No check | Told to double-check | `enforce` | `enforce` with read-back |
 |---|---|---|---|---|
