@@ -79,6 +79,8 @@ between the highest cost we calculated and the real one:
 
 - the price in the config file is lower than the real price. (Higher prices for long prompts and for
   writing to a prompt cache are part of the highest cost since [ADR 0012](0012-prompt-caching.md));
+- a prompt with more than one token for every 2 bytes. Newer Claude models may cut some text that finely.
+  We only have a rough sign of it, and `evals/real_check.py` will measure it;
 - pictures and files, which are counted as 5,000 tokens each;
 - OpenRouter extras that the app asks for, such as web search or another list of models;
 - a provider that ignores `max_tokens`.

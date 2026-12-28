@@ -44,6 +44,12 @@ class FakeClaude:
     def script(self, *answers: dict[str, Any] | int) -> None:
         self.answers.extend(answers)
 
+    def usage(self, body: dict[str, Any]) -> dict[str, Any]:
+        return {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15}
+
+    def format(self, model: str) -> str:
+        return FORMAT
+
     @staticmethod
     def _signature(
         body: dict[str, Any], before: int, message: dict[str, Any], number: int, previous: str
@@ -99,13 +105,13 @@ class FakeClaude:
             previous = self._signature(body, place, message, number, previous)
             text = f"Thought {len(self.requests)}.{number}"
             block = {"type": "reasoning.text", "text": text, "signature": previous}
-            blocks.append({**block, "format": FORMAT, "index": number})
+            blocks.append({**block, "format": self.format(body["model"]), "index": number})
         if blocks:
             message["reasoning"] = "".join(b["text"] for b in blocks)
             message["reasoning_details"] = blocks
         ending = "tool_calls" if answer["calls"] else "stop"
         choice = {"index": 0, "message": message, "finish_reason": ending}
-        usage = {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15}
+        usage = self.usage(body)
         about = {"id": f"gen-{len(self.requests)}", "model": body["model"]}
         if not body.get("stream"):
             whole = {**about, "object": "chat.completion", "choices": [choice], "usage": usage}
