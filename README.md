@@ -231,7 +231,8 @@ can operate, streams its answers and runs with your own key. [The full story](do
 by point.
 
 **Its sibling, [ClaimBench](https://github.com/sriram369/claimbench),** tests whether AI agents
-(AIs that take actions, not only answer) really did what they say they did.
+(AIs that take actions, not only answer) really did what they say they did. The same person made both, so the
+rules of its test were fixed before it ran, and every conversation is public.
 
 ## Status
 
