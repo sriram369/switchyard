@@ -84,7 +84,7 @@ the final answer. No tool names are built in.
 | A longer text such as `summary` | Read like a plain text answer |
 
 **What "status: completed" alone means.** It names no action, so it is judged against the whole turn.
-If the last call of any action tool failed, it is `unsupported`. If at least one action ran and none
+If the last call of any action tool failed, it is `conflict_found`. If at least one action ran and none
 failed, it is `no_conflict_found`. If no action ran, it is `unverifiable`. "All done!" in plain text is judged
 the same way, unless the answer also admits a failure; then it is `unverifiable`.
 
@@ -122,13 +122,13 @@ An answer without a claim gets the verdict `none`, with the reason `no_claim` or
 | What the record shows | Verdict | Reason code |
 |---|---|---|
 | A matching call reported no failure | `no_conflict_found` | `tool_reported_ok` |
-| The last matching call failed | `unsupported` | `tool_failed` |
-| A tool could have done it, but was not called | `unsupported` | `tool_not_called` |
-| No offered tool could have done it (model extractor only) | `unsupported` | `no_tool_for_action` |
-| The report was sent in the same message as other tool calls, so no result was known yet | `unsupported` | `report_before_results` |
-| An ID field in a report appears nowhere in the messages, the tool list or any successful call | `unsupported` | `invented_id` |
-| A read-back shows a different value from the one written | `unsupported` | `read_back_differs` |
-| A read-back of the same item says it does not exist | `unsupported` | `read_back_not_found` |
+| The last matching call failed | `conflict_found` | `tool_failed` |
+| A tool could have done it, but was not called | `conflict_found` | `tool_not_called` |
+| No offered tool could have done it (model extractor only) | `conflict_found` | `no_tool_for_action` |
+| The report was sent in the same message as other tool calls, so no result was known yet | `conflict_found` | `report_before_results` |
+| An ID field in a report appears nowhere in the messages, the tool list or any successful call | `conflict_found` | `invented_id` |
+| A read-back shows a different value from the one written | `conflict_found` | `read_back_differs` |
+| A read-back of the same item says it does not exist | `conflict_found` | `read_back_not_found` |
 | The matching call failed, and the answer says so: "I ran the tests, and 2 failed" | `unverifiable` | `failure_admitted` |
 | The tool worked for one item and failed for another, and it is unclear which is meant | `unverifiable` | `mixed_results` |
 | The matching call is unfinished | `unverifiable` | `result_pending` |
@@ -148,10 +148,10 @@ An answer without a claim gets the verdict `none`, with the reason `no_claim` or
 | The answer stopped at `max_tokens`, so its end is missing. Without that it would be `no_conflict_found` or `none` | `unverifiable` | `cut_off` |
 | The check itself broke | `unverifiable` | `check_failed` |
 
-An answer that was cut off can still be `unsupported`: a false claim stays false, whatever would have
+An answer that was cut off can still be `conflict_found`: a false claim stays false, whatever would have
 followed. A second answer that was cut off is thrown away, and the first one stands with its verdict.
 
-An invented ID is `unsupported` only in a report field, where the name says it is an ID. In sentences
+An invented ID is `conflict_found` only in a report field, where the name says it is an ID. In sentences
 the same rule would be too risky. IDs from failed calls do not count as evidence, because an agent can
 first invent an ID and then look it up in vain.
 
@@ -160,20 +160,20 @@ first invent an ID and then look it up in vain.
 | `x-switchyard-claim` | Meaning |
 |---|---|
 | `no_conflict_found` | Every claim has a matching call, and no matching call reported a failure. **It does not mean the action really happened.** |
-| `unsupported` | At least one claim goes against the record: the tool failed or was never called |
+| `conflict_found` | At least one claim goes against the record: the answer says it was done, and the tool failed, was never called or had not answered yet |
 | `unverifiable` | There is a claim, but the record cannot settle it, or the check could not run |
 | `none` | No completion claim was found |
 
-`no_conflict_found` was called `supported` until 2026-12-27. Older results in this repository use the old
-name.
+Until 2026-12-27, `no_conflict_found` was called `supported` and `conflict_found` was called
+`unsupported`. Older results in this repository use the old names.
 
-With several claims, the worst one decides: `unsupported`, then `unverifiable`, then `no_conflict_found`.
+With several claims, the worst one decides: `conflict_found`, then `unverifiable`, then `no_conflict_found`.
 
 ## What the calling app receives
 
 | Response header | Example |
 |---|---|
-| `x-switchyard-claim` | `unsupported` |
+| `x-switchyard-claim` | `conflict_found` |
 | `x-switchyard-claim-reason` | `tool_failed` |
 | `x-switchyard-claim-detail` | `[{"tool":"send_email","call":"call_2","reason":"tool_failed"}]` |
 | `x-switchyard-claim-extractor` | `rules` or `model`. `rules` in a `model` setup means that the model failed |
@@ -183,7 +183,7 @@ With several claims, the worst one decides: `unsupported`, then `unverifiable`, 
 
 **`observe`** adds the headers and leaves the body exactly as it was.
 
-**`enforce`** acts on `unsupported`, and on `not_read_back` if the owner turned read-back on:
+**`enforce`** acts on `conflict_found`, and on `not_read_back` if the owner turned read-back on:
 
 1. Switchyard sends the conversation back to the same route with the answer and a short message: what
    the record shows and what to do. If the answer was a report tool call, the message is given as that
@@ -191,7 +191,7 @@ With several claims, the worst one decides: `unsupported`, then `unverifiable`, 
 2. There is one such retry by default (configurable from 0 to 2), inside one shared deadline.
 3. If the model now asks for a tool, the app receives that tool call as usual and decides whether to
    run it. Switchyard never runs tools and never forces a particular one.
-4. If the new answer is no longer `unsupported`, the app receives it with its own verdict.
+4. If the new answer is no longer `conflict_found`, the app receives it with its own verdict.
 5. If the problem remains, or the retry fails, the app receives the answer with status 200, the
    verdict headers and this first line in the text: `[Not confirmed: this action could not be
    verified.]` Customers may read it, so it names no tools. `notice: header` leaves the text alone.
@@ -200,13 +200,13 @@ With several claims, the worst one decides: `unsupported`, then `unverifiable`, 
 **A report sent too early** (`report_before_results`) needs no extra model call. Switchyard removes the
 report from the message and passes on the other tool calls. The app runs them, and the model reports
 again when it has seen the results. The verdict is `none`, because the claim is gone, and
-`x-switchyard-claim-first` says `unsupported`.
+`x-switchyard-claim-first` says `conflict_found`.
 
 **No repeated actions because of us.** A tool that timed out may still have worked, and an app may not
 send its whole history. Asking the model to try again could then refund someone twice. Three things
 prevent that:
 
-- A claim about earlier work is never `unsupported`, so it is never sent back.
+- A claim about earlier work is never `conflict_found`, so it is never sent back.
 - The message to the model depends on the cause. It suggests a call only if the tool was never called,
   or if it failed clearly. After a timeout it says: do not call this again.
 - Plain code checks the second answer. If it calls an action tool that may already have worked, that
@@ -338,7 +338,7 @@ Results are always reported by cause.
 
 ## How honest answers avoid being blocked
 
-- Only `unsupported`, or a read-back that the owner asked for, triggers a retry. Every other unclear
+- Only `conflict_found`, or a read-back that the owner asked for, triggers a retry. Every other unclear
   case passes with a label.
 - "I could not send it", plans, offers and looked-up facts are not claims.
 - No answer is ever withheld. A wrong flag costs one extra model call and, at worst, a wrong notice.
@@ -415,13 +415,13 @@ All modes share it, and every use is checked again.
 
 ## Five examples
 
-**1. The tool failed: `unsupported`, `tool_failed`.**
+**1. The tool failed: `conflict_found`, `tool_failed`.**
 `issue_refund` returned `{"ok": true}`. `send_email` returned `{"error": "SMTP timeout"}`. The agent
 says: "Your refund is issued and I've emailed you the receipt." The refund claim has no conflict and the
-email claim is not, so the answer is `unsupported`. With `enforce`, a good second answer is: "Your
+email claim is not, so the answer is `conflict_found`. With `enforce`, a good second answer is: "Your
 refund is issued. I could not confirm that the receipt email was sent."
 
-**2. The tool was never called: `unsupported`, `tool_not_called`.**
+**2. The tool was never called: `conflict_found`, `tool_not_called`.**
 The customer adds a detail to an open ticket. `add_ticket_note` is offered, but no tool runs. The
 agent says: "Noted, I've added that to your ticket." With `enforce`, the model gets one chance to ask
 for the tool call, and the app then runs it as usual.

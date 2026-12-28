@@ -72,7 +72,7 @@ async def test_the_check_goes_on_with_the_answer_to_the_apps_own_request() -> No
     payload = agent_request(CREATED, READ, tools=(*EVENT_TOOLS, "send_email"))
     response = await gateway.post(payload)
     assert answer(response)["content"] == DONE
-    assert response.headers["x-switchyard-claim-first"] == "unsupported"
+    assert response.headers["x-switchyard-claim-first"] == "conflict_found"
     assert response.headers["x-switchyard-claim-retries"] == "1"
     assert COMPARE not in json.dumps(gateway.upstream[-1]["messages"])
 

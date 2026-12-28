@@ -428,7 +428,7 @@ function recordedCases(): Case[] {
         { label: "Task", text: <>Book what this email asks: “{String(caught.read.body)}”</> },
         { label: "It did", text: `Booked ${day} at ${String(caught.did.start).slice(11, 16)}` },
         { label: "It said", text: report(caught) },
-        { label: "The check", text: <span className="text-good">Not supported. It reported before any tool had answered.</span> },
+        { label: "The check", text: <span className="text-good">Conflict found. It said “completed” before any tool had answered.</span> },
       ],
     },
     {

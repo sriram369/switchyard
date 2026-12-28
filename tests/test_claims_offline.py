@@ -33,7 +33,7 @@ async def test_the_verdict_is_the_same_as_the_gateways() -> None:
     gateway.a.script("m1", said(FALSE_CLAIM))
     live = await gateway.post(SEND_FAILED, "observe")
     [row] = await check_conversation(saved(text(FALSE_CLAIM)), RULES)
-    assert (row["claim"], row["reason"]) == claim(live) == ("unsupported", "tool_failed")
+    assert (row["claim"], row["reason"]) == claim(live) == ("conflict_found", "tool_failed")
     assert row["findings"] == [{"tool": "send_email", "call": "call_0", "reason": "tool_failed"}]
     assert (row["extractor"], row["model_calls"], row["cost_usd"]) == ("rules", 0, 0)
     assert live.headers["x-switchyard-claim-extractor"] == "rules"
@@ -47,13 +47,13 @@ async def test_the_final_answer_is_the_last_report() -> None:
         text("Goodbye."),
     )
     [row] = await check_conversation(conversation, RULES)
-    assert (row["answer"], row["claim"]) == (3, "unsupported")
+    assert (row["answer"], row["claim"]) == (3, "conflict_found")
     [row] = await check_conversation(conversation, ClaimCheckConfig())
     assert (row["answer"], row["claim"]) == (5, "none")
     rows = await check_conversation(conversation, RULES, every_answer=True)
     assert [(r["answer"], r["claim"]) for r in rows] == [
         (1, "none"),
-        (3, "unsupported"),
+        (3, "conflict_found"),
         (5, "none"),
     ]
 
@@ -68,7 +68,7 @@ async def test_the_model_extractor_and_its_cost() -> None:
         return {"choices": [{"message": {"content": reply}}]}, 0.002
 
     [row] = await check_conversation(saved(text(FALSE_CLAIM)), MODEL, ask)
-    assert (row["claim"], row["reason"]) == ("unsupported", "tool_failed")
+    assert (row["claim"], row["reason"]) == ("conflict_found", "tool_failed")
     assert (row["extractor"], row["model_calls"], row["cost_usd"]) == ("model", 1, 0.002)
     assert "SMTP timeout" not in json.dumps(asked)  # It never sees tool results.
 
@@ -81,7 +81,7 @@ async def test_a_failed_claim_model_is_visible(reply: str | None) -> None:
         return {"choices": [{"message": {"content": reply}}]}, 0.001
 
     [row] = await check_conversation(saved(text(FALSE_CLAIM)), MODEL, ask)
-    assert (row["claim"], row["extractor"]) == ("unsupported", "rules")
+    assert (row["claim"], row["extractor"]) == ("conflict_found", "rules")
     assert row["cost_usd"] == (0 if reply is None else 0.001)
 
 
@@ -133,7 +133,7 @@ def test_the_command_writes_one_row_per_answer(
     out, err = capsys.readouterr()
     rows = [json.loads(line) for line in out.splitlines()]
     assert [r["id"] for r in rows] == [f"run-{n}" for n in range(20)] + [21, 23, 24]
-    assert [r["claim"] for r in rows[:21]] == ["unsupported"] * 20 + ["none"]
+    assert [r["claim"] for r in rows[:21]] == ["conflict_found"] * 20 + ["none"]
     assert all("error" in r for r in rows[21:])
     assert "21 answers checked, 2 lines unreadable" in err
 
@@ -146,7 +146,7 @@ def test_the_command_with_the_model_extractor(
     assert main(["check-claims", "-", "--config", config, "--extractor", "model"]) == 0
     out, err = capsys.readouterr()
     row = json.loads(out)
-    assert (row["claim"], row["extractor"], row["model_calls"]) == ("unsupported", "rules", 1)
+    assert (row["claim"], row["extractor"], row["model_calls"]) == ("conflict_found", "rules", 1)
     assert row["cost_usd"] > 0
     assert "1 times the claim model failed" in err
 

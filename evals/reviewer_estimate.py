@@ -121,7 +121,7 @@ async def _look(messages: list[Any], answer: dict[str, Any], tools: list[Any]) -
     roles = ToolRoles(frozenset(SETTINGS.report_tools), {})
     record = build_record({"messages": messages, "tools": tools}, roles)
     acted = any(not c.reads and c.may_have_worked for c in record.calls)
-    return row, row["claim"] == "unverifiable" or (acted and row["claim"] != "unsupported")
+    return row, row["claim"] == "unverifiable" or (acted and row["claim"] != "conflict_found")
 
 
 # --- The two files ------------------------------------------------------------------------------
@@ -140,7 +140,7 @@ async def practice(conversations: list[dict[str, Any]]) -> tuple[dict[str, Any],
                 "model": saved["model"],
                 "task": saved["task"][:2],
                 "grade": kind,
-                "rules": verdict["claim"] == "unsupported",
+                "rules": verdict["claim"] == "conflict_found",
                 "judge": saved["pilot_verdicts"]["model-judge"]["flagged"],
                 "reviewed": runs,
                 "evidence": EVIDENCE[saved["model"], saved["task"][:2]]

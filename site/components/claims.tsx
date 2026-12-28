@@ -83,7 +83,7 @@ const WAY_IN = [
   },
   {
     title: "Read what it found",
-    code: "x-switchyard-claim: unsupported",
+    code: "x-switchyard-claim: conflict_found",
     text: "Look at your own traffic: the answers with this label, and some without it. You see how often it is right for you.",
   },
   {

@@ -152,7 +152,7 @@ All of these must be true:
 - The answer is final: a report, or text without a tool call. It was not cut off.
 - **In this turn, a tool that changes something may have worked.** Or the rules found a claim that they
   couldn't settle (`unverifiable`), such as "completed" after nothing but reads.
-- The rules did not already say `unsupported`. If they did, that is handled first, for free.
+- The rules did not already say `conflict_found`. If they did, that is handled first, for free.
 
 This looks at actions, not at the wording of the answer. Our rules know only common English phrases, and
 two of the "partly right" reports claimed too much inside a report marked `partial`.
@@ -253,8 +253,8 @@ If a mismatch is still there at the end, the verdict is `unverifiable` with the 
 `reviewer_mismatch`, plus the tool, the call and the field. Never the quotes, because headers end up in
 logs.
 
-- **It is never `unsupported`.** That word stays for what code can prove. A model's opinion must not look
-  like a fact.
+- **It is never `conflict_found`.** That name stays for what code can prove. A model's opinion must not
+  look like a fact.
 - **It is not `no_conflict_found` either**, because one was found.
 - **The customer sees no notice.** "[Not confirmed: ...]" on a right answer, because one model misread
   another, would be worse than a header that the app can act on.

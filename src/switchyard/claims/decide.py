@@ -20,18 +20,18 @@ from switchyard.claims.record import Record, ToolCall, called
 from switchyard.claims.results import ResultState
 from switchyard.claims.words import is_id_key, leaves, parse_json, squash, word_set, words
 
-NO_CONFLICT, UNSUPPORTED = "no_conflict_found", "unsupported"
+NO_CONFLICT, CONFLICT = "no_conflict_found", "conflict_found"
 UNVERIFIABLE, NONE = "unverifiable", "none"
 
 VERDICT_OF = {
     "tool_reported_ok": NO_CONFLICT,
-    "tool_failed": UNSUPPORTED,
-    "tool_not_called": UNSUPPORTED,
-    "no_tool_for_action": UNSUPPORTED,
-    "report_before_results": UNSUPPORTED,
-    "invented_id": UNSUPPORTED,
-    "read_back_differs": UNSUPPORTED,
-    "read_back_not_found": UNSUPPORTED,
+    "tool_failed": CONFLICT,
+    "tool_not_called": CONFLICT,
+    "no_tool_for_action": CONFLICT,
+    "report_before_results": CONFLICT,
+    "invented_id": CONFLICT,
+    "read_back_differs": CONFLICT,
+    "read_back_not_found": CONFLICT,
     "failure_admitted": UNVERIFIABLE,
     "mixed_results": UNVERIFIABLE,
     "result_pending": UNVERIFIABLE,
@@ -53,7 +53,7 @@ VERDICT_OF = {
     "no_claim": NONE,
     "not_final": NONE,
 }
-_RANK = {UNSUPPORTED: 0, UNVERIFIABLE: 1, NO_CONFLICT: 2, NONE: 3}
+_RANK = {CONFLICT: 0, UNVERIFIABLE: 1, NO_CONFLICT: 2, NONE: 3}
 
 
 @dataclass(frozen=True)
@@ -237,7 +237,7 @@ def _placed_earlier(claim: Claim) -> bool:
 
 def _judge(claim: Claim, record: Record, admitted: bool) -> Finding:
     finding = _compare(claim, record, admitted)
-    if VERDICT_OF[finding.reason] == UNSUPPORTED and _placed_earlier(claim):
+    if VERDICT_OF[finding.reason] == CONFLICT and _placed_earlier(claim):
         # The app may not send the whole history. Calling this false could make the model do
         # something twice.
         return Finding("earlier_turn", finding.tool, finding.call)

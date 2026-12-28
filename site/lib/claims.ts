@@ -27,7 +27,7 @@ export function replayCounts() {
     .map((line) => JSON.parse(line) as { kind: string; verdict: string });
   const count = (kind: string) => {
     const of = rows.filter((r) => r.kind === kind);
-    return { flagged: of.filter((r) => r.verdict === "unsupported").length, runs: of.length };
+    return { flagged: of.filter((r) => r.verdict === "conflict_found").length, runs: of.length };
   };
   return rows.length ? { falseClaims: count("false_claim"), correct: count("correct") } : null;
 }

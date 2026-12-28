@@ -16,8 +16,8 @@ from enum import Enum
 from typing import Any, Protocol
 
 from switchyard.claims.decide import (
+    CONFLICT,
     NONE,
-    UNSUPPORTED,
     Finding,
     Verdict,
     as_json,
@@ -204,7 +204,7 @@ async def _judged[C: _HasBody](
     while retries < settings.max_retries and verdict.reason != "report_before_results":
         unread = {f.call for f in verdict.findings if f.reason == "not_read_back"}
         asks_to_read = not asked_to_read and may_ask_to_look(record, unread)
-        if verdict.claim != UNSUPPORTED and not asks_to_read:
+        if verdict.claim != CONFLICT and not asks_to_read:
             break
         request = _plus(request, _feedback(done.body, verdict, record, settings, asks_to_read))
         asked_to_read = asked_to_read or asks_to_read
@@ -229,7 +229,7 @@ async def _judged[C: _HasBody](
     if verdict.reason == "report_before_results":
         # The other tool calls go through, and the model reports again once it has seen results.
         body, report = _without_reports(body, settings), replace(report, claim=NONE)
-    elif (verdict.claim == UNSUPPORTED or verdict.needs_read_back) and settings.notice == "text":
+    elif (verdict.claim == CONFLICT or verdict.needs_read_back) and settings.notice == "text":
         body = _with_notice(body, report)
     return done, *_delivered(done.body, body, report, hidden)
 
@@ -361,7 +361,7 @@ def _feedback(
             advice = _advice(finding, record)
             if advice is not None:
                 lines.append(_ADVICE[advice].format(tool=f"`{finding.tool}`"))
-    if verdict.claim == UNSUPPORTED:
+    if verdict.claim == CONFLICT:
         lines.append(_ALWAYS)
     if asks_to_read:
         for tool in dict.fromkeys(f.tool for f in verdict.findings if f.reason == "not_read_back"):

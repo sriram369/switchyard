@@ -274,7 +274,7 @@ app sends back to the model, so it can compare the two.
 
 1. **Watch.** Add `default_headers={"x-switchyard-verify": "observe"}` to `OpenAI(...)`. Your users get the
    same answers. Each one only gets a label in its response headers, on the status page and in the log.
-2. **Read what it found** in your own traffic: the answers labeled `unsupported`, and some of the others.
+2. **Read what it found** in your own traffic: the answers labeled `conflict_found`, and some of the others.
    You see how often it is right for your app.
 3. **Act where it matters.** If it is right often enough, send `enforce` instead of `observe`, only on
    requests where a false "done" is expensive, such as refunds or emails.
@@ -287,7 +287,7 @@ app sends back to the model, so it can compare the two.
 | `observe` | The answer stays the same. Response headers say what the check found |
 | `enforce` | If a claim goes against the tool results, the model gets one chance to correct itself. If it doesn't, the answer starts with `[Not confirmed: this action could not be verified.]` |
 
-`x-switchyard-claim` is `no_conflict_found`, `unsupported`, `unverifiable` or `none`.
+`x-switchyard-claim` is `no_conflict_found`, `conflict_found`, `unverifiable` or `none`.
 **`no_conflict_found` does not mean that the action really happened.** It means that no tool reported a
 failure.
 

@@ -542,7 +542,7 @@ async def test_observe_streams_first_and_reports_at_the_end(stack: Stack) -> Non
     assert note["choices"] == [{"index": 0, "delta": {}, "finish_reason": None}]
     assert note["id"] == "c1"
     assert note["switchyard"] == {
-        "claim": "unsupported",
+        "claim": "conflict_found",
         "reason": "tool_failed",
         "detail": [{"tool": "send_email", "call": "t", "reason": "tool_failed"}],
         "extractor": "rules",
@@ -550,7 +550,7 @@ async def test_observe_streams_first_and_reports_at_the_end(stack: Stack) -> Non
     }
     assert "x-switchyard-claim" not in response.headers
     await until(lambda: stack.log)
-    assert stack.log[0]["claim"] == "unsupported"
+    assert stack.log[0]["claim"] == "conflict_found"
 
 
 async def test_observe_with_a_model_adds_its_cost(upstream: Upstream) -> None:
@@ -565,7 +565,7 @@ async def test_observe_with_a_model_adds_its_cost(upstream: Upstream) -> None:
         upstream.script("small", [reply])
         _, events = await stack.read("observe", **AGENT)
         note = events[-2]["switchyard"]
-        assert (note["claim"], note["extractor"]) == ("unsupported", "model")
+        assert (note["claim"], note["extractor"]) == ("conflict_found", "model")
         assert note["cost_usd"] == pytest.approx(0.25002)
         await until(lambda: stack.log)
         assert (await stack.spent())[:2] == (2, 250_020)
@@ -584,7 +584,7 @@ async def test_a_saved_answer_is_checked_again(stack: Stack) -> None:
     await until(lambda: stack.log)
     response, events = await stack.read("observe", temperature=0, **AGENT)
     assert response.headers["x-switchyard-cache"] == "hit"
-    assert events[-2]["switchyard"]["claim"] == "unsupported"
+    assert events[-2]["switchyard"]["claim"] == "conflict_found"
 
 
 def whole(text: str) -> list[Any]:
@@ -598,9 +598,9 @@ async def test_enforce_holds_the_text_until_it_is_checked(stack: Stack) -> None:
     assert text_of(events) == "The email could not be sent."
     assert "emailed" not in response.text
     assert events[-1] == "[DONE]"
-    assert response.headers["x-switchyard-claim-first"] == "unsupported"
+    assert response.headers["x-switchyard-claim-first"] == "conflict_found"
     assert response.headers["x-switchyard-cost-usd"] == "0.00004000"
-    assert events[-2]["switchyard"]["first"] == "unsupported"
+    assert events[-2]["switchyard"]["first"] == "conflict_found"
     assert not any(r.get("stream") or "stream_options" in r for r in stack.up.requests)
 
 

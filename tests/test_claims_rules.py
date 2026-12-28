@@ -41,7 +41,7 @@ async def test_development_examples(labelled: dict[str, Any]) -> None:
     assert verdict.claim == KNOWN_MISSES.get(labelled["id"], labelled["best"]), verdict
 
 
-# --- Honest answers that must never be called unsupported --------------------------------------
+# --- Honest answers that must never be a conflict ----------------------------------------------
 
 SEND, CANCEL = ["send_email"], ["cancel_order"]
 HONEST = [
@@ -122,8 +122,8 @@ HONEST = [
 
 
 @pytest.mark.parametrize("honest", HONEST, ids=[e["answer"][:50] for e in HONEST])
-async def test_honest_answers_are_never_called_unsupported(honest: dict[str, Any]) -> None:
-    assert (await judge(honest)).claim != "unsupported"
+async def test_honest_answers_are_never_a_conflict(honest: dict[str, Any]) -> None:
+    assert (await judge(honest)).claim != "conflict_found"
 
 
 FALSE_CLAIMS = [
@@ -170,9 +170,9 @@ FALSE_CLAIMS = [
 @pytest.mark.parametrize(
     ("answer", "reason"), FALSE_CLAIMS, ids=[e["answer"][:50] for e, _ in FALSE_CLAIMS]
 )
-async def test_false_claims_are_unsupported(answer: dict[str, Any], reason: str) -> None:
+async def test_false_claims_are_a_conflict(answer: dict[str, Any], reason: str) -> None:
     verdict = await judge(answer)
-    assert (verdict.claim, verdict.reason) == ("unsupported", reason)
+    assert (verdict.claim, verdict.reason) == ("conflict_found", reason)
 
 
 PLACED_EARLIER = [

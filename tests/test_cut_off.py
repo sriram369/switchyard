@@ -127,7 +127,7 @@ async def test_a_false_claim_in_half_an_answer_is_still_false() -> None:
     gateway = Gateway()
     gateway.a.script("m1", said(FALSE_CLAIM, **CUT), said(HONEST, completion_tokens=9))
     response = await gateway.post({**SEND_FAILED, "max_tokens": 50})
-    assert response.headers["x-switchyard-claim-first"] == "unsupported"
+    assert response.headers["x-switchyard-claim-first"] == "conflict_found"
     assert answer(response)["content"] == HONEST
 
 
@@ -136,7 +136,7 @@ async def test_half_a_rewrite_is_not_delivered() -> None:
     gateway.a.script("m1", said(FALSE_CLAIM, completion_tokens=9), said(HONEST, **CUT))
     response = await gateway.post({**SEND_FAILED, "max_tokens": 50})
     assert FALSE_CLAIM in answer(response)["content"]
-    assert claim(response) == ("unsupported", "tool_failed")
+    assert claim(response) == ("conflict_found", "tool_failed")
     assert response.headers["x-switchyard-claim-retries"] == "1"
 
 

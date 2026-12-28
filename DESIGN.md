@@ -251,7 +251,7 @@ Every response carries:
 | `x-switchyard-attempts` | `openrouter/nonexistent/model=error:400, openrouter/google/gemini-3.1-flash-lite=ok` |
 | `x-switchyard-cache` | `hit`, `miss` or `skip` |
 | `x-switchyard-cost-usd`, `x-switchyard-cost-source` | `0.00065934`, `provider` |
-| `x-switchyard-claim`, `-claim-reason`, `-claim-detail`, `-claim-extractor` | `unsupported`, `tool_failed`, ..., `rules`, only with `x-switchyard-verify` |
+| `x-switchyard-claim`, `-claim-reason`, `-claim-detail`, `-claim-extractor` | `conflict_found`, `tool_failed`, ..., `rules`, only with `x-switchyard-verify` |
 | `x-request-id` | echoed from the client or generated |
 
 `GET /v1/usage?group_by=user|feature|route|target` returns requests, cache hits, tokens, cost and

@@ -36,15 +36,15 @@ The command checks the last `submit_report` call, or the last assistant message 
 **Output:** one line per checked answer.
 
 ```json
-{"id": "run-1", "answer": 7, "claim": "unsupported", "reason": "tool_failed",
+{"id": "run-1", "answer": 7, "claim": "conflict_found", "reason": "tool_failed",
  "findings": [{"reason": "tool_failed", "tool": "send_email", "call": "call_3"}],
  "extractor": "rules", "model_calls": 0, "cost_usd": 0}
 ```
 
-- `answer` is the position in `messages`, from 0. `claim` is `no_conflict_found`, `unsupported`,
+- `answer` is the position in `messages`, from 0. `claim` is `no_conflict_found`, `conflict_found`,
   `unverifiable` or `none`. All reasons are in the
   [ADR](adr/0008-claim-check.md#how-a-claim-is-matched-to-the-record).
-- `no_conflict_found` was called `supported` before 2026-12-27 (commit `1854755` and older versions).
+- Older versions said `supported` for `no_conflict_found` and `unsupported` for `conflict_found`.
 - A line that can't be read gives `{"id": ..., "error": "..."}`, and the exit code is 1.
 
 **The two extractors:** `--extractor rules` is free and calls nothing. `--extractor model` sends each

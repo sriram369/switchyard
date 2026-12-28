@@ -92,7 +92,7 @@ async def test_observe_adds_headers_and_changes_nothing_else() -> None:
     assert observed.upstream == plain.upstream
     extra = {k: v for k, v in on.headers.items() if k not in off.headers}
     assert extra == {
-        "x-switchyard-claim": "unsupported",
+        "x-switchyard-claim": "conflict_found",
         "x-switchyard-claim-reason": "tool_failed",
         "x-switchyard-claim-extractor": "rules",
         "x-switchyard-claim-detail": (
@@ -118,7 +118,7 @@ async def test_enforce_lets_the_model_correct_itself() -> None:
 
     assert answer(response)["content"] == HONEST
     assert claim(response) == ("none", "no_claim")
-    assert response.headers["x-switchyard-claim-first"] == "unsupported"
+    assert response.headers["x-switchyard-claim-first"] == "conflict_found"
     assert response.headers["x-switchyard-claim-retries"] == "1"
 
     first, second = gateway.upstream
@@ -147,7 +147,7 @@ async def test_a_claim_that_stays_false_goes_out_with_a_notice() -> None:
     gateway.a.script("m1", said(FALSE_CLAIM), said(FALSE_CLAIM))
     response = await gateway.post(SEND_FAILED)
     assert answer(response)["content"] == f"{NOTICE}\n\n{FALSE_CLAIM}"
-    assert claim(response) == ("unsupported", "tool_failed")
+    assert claim(response) == ("conflict_found", "tool_failed")
     assert len(gateway.upstream) == 2
 
 
@@ -156,7 +156,7 @@ async def test_the_notice_can_stay_out_of_the_text() -> None:
     gateway.a.script("m1", said(FALSE_CLAIM))
     response = await gateway.post(SEND_FAILED)
     assert answer(response)["content"] == FALSE_CLAIM
-    assert claim(response)[0] == "unsupported"
+    assert claim(response)[0] == "conflict_found"
     assert response.headers["x-switchyard-claim-retries"] == "0"
     assert len(gateway.upstream) == 1
 
@@ -191,7 +191,7 @@ async def test_the_gateway_never_causes_a_second_email() -> None:
     gateway.a.script("m1", said(FALSE_CLAIM), said(None, AGAIN))
     response = await gateway.post(SEND_FAILED)
     assert answer(response) == {"role": "assistant", "content": f"{NOTICE}\n\n{FALSE_CLAIM}"}
-    assert claim(response) == ("unsupported", "tool_failed")
+    assert claim(response) == ("conflict_found", "tool_failed")
     assert "repeat_stopped" in response.headers["x-switchyard-claim-detail"]
     assert "Do not call `send_email` again" in gateway.upstream[1]["messages"][-1]["content"]
     assert len(gateway.upstream) == 2
@@ -212,7 +212,7 @@ async def test_work_from_an_earlier_turn_is_not_repeated() -> None:
     gateway.a.script("m1", said("I've written it to the log."), said(None, log, AGAIN))
     response = await gateway.post(payload)
     assert "tool_calls" not in answer(response)
-    assert claim(response) == ("unsupported", "tool_not_called")
+    assert claim(response) == ("conflict_found", "tool_not_called")
 
 
 @pytest.mark.parametrize("text", ["I've already emailed Kim this morning, as you asked then."])
@@ -233,7 +233,7 @@ async def test_when_the_retry_fails_the_first_answer_stands(second: list[Any]) -
         gateway.b.script("m2", 500, 500)
     response = await gateway.post(SEND_FAILED)
     assert answer(response)["content"].endswith(FALSE_CLAIM)
-    assert claim(response) == ("unsupported", "tool_failed")
+    assert claim(response) == ("conflict_found", "tool_failed")
     assert response.headers["x-switchyard-claim-retries"] == "1"
 
 
@@ -271,7 +271,7 @@ async def test_the_cache_keeps_only_the_first_raw_answer() -> None:
     first = await gateway.post(payload)
     again = await gateway.post(payload)
     assert answer(first)["content"] == answer(again)["content"] == HONEST
-    assert again.headers["x-switchyard-claim-first"] == "unsupported"
+    assert again.headers["x-switchyard-claim-first"] == "conflict_found"
     raw = await gateway.post(payload, "off")
     assert raw.headers["x-switchyard-cache"] == "hit"
     assert answer(raw)["content"] == FALSE_CLAIM
@@ -305,7 +305,7 @@ async def test_a_report_is_never_edited() -> None:
     response = await gateway.post(request(CREATED, tools=EVENT_TOOLS))
     assert answer(response) == {"role": "assistant", "content": None, "tool_calls": [wrong]}
     assert response.json()["switchyard"] == {
-        "claim": "unsupported",
+        "claim": "conflict_found",
         "reason": "invented_id",
         "notice": NOTICE,
     }
@@ -327,7 +327,7 @@ async def test_an_early_report_is_held_back_and_the_work_goes_on() -> None:
     response = await gateway.post(request(tools=EVENT_TOOLS))
     assert answer(response) == {"role": "assistant", "content": "On it.", "tool_calls": [work]}
     assert claim(response) == ("none", "report_before_results")
-    assert response.headers["x-switchyard-claim-first"] == "unsupported"
+    assert response.headers["x-switchyard-claim-first"] == "conflict_found"
     assert response.headers["x-switchyard-claim-retries"] == "0"
     assert len(gateway.upstream) == 1  # No extra model call.
 
@@ -399,7 +399,7 @@ async def test_a_silent_failure_is_caught_by_comparing() -> None:
     gateway.a.script("m1", said(DONE), said("The title was not saved correctly."))
     stale = ("get_event", {"event_id": "ev-2"}, {"event_id": "ev-2", "title": "Old title"})
     response = await gateway.post(request(CREATED, stale, tools=EVENT_TOOLS))
-    assert response.headers["x-switchyard-claim-first"] == "unsupported"
+    assert response.headers["x-switchyard-claim-first"] == "conflict_found"
     assert "Old title" not in gateway.upstream[1]["messages"][-1]["content"]
 
 
@@ -524,7 +524,7 @@ async def test_the_model_lists_claims_and_code_judges_them() -> None:
     gateway.a.script("m1", said(ODD, cost=0.01))
     gateway.b.script("big", {**listed(item(ODD, "send_email")), "cost": 0.001})
     response = await gateway.post(SEND_FAILED, "observe")
-    assert claim(response) == ("unsupported", "tool_failed")
+    assert claim(response) == ("conflict_found", "tool_failed")
     assert response.headers["x-switchyard-cost-usd"] == "0.01100000"
     assert response.headers["x-switchyard-target"] == "a/m1"
     _, sent, _ = gateway.b.calls[0]
@@ -537,10 +537,10 @@ async def test_the_model_lists_claims_and_code_judges_them() -> None:
     [
         ([], ("none", "no_claim")),
         ([item("I paid the bill.", "send_email")], ("none", "no_claim")),  # Not in the answer.
-        ([item(ODD)], ("unsupported", "no_tool_for_action")),
+        ([item(ODD)], ("conflict_found", "no_tool_for_action")),
         ([item(ODD, voice="unclear")], ("unverifiable", "maybe_looked_up")),
         ([item(ODD, "made_up_tool")], ("unverifiable", "no_match_by_rules")),
-        ([item(ODD, general=True)], ("unsupported", "tool_failed")),
+        ([item(ODD, general=True)], ("conflict_found", "tool_failed")),
     ],
 )
 async def test_model_output_is_checked_before_use(
@@ -555,7 +555,7 @@ async def test_model_output_is_checked_before_use(
 @pytest.mark.parametrize("broken", [[500, 500], [said("Sure! No claims.")], [said('{"a": 1}')]])
 @pytest.mark.parametrize(
     ("text", "expected"),
-    [(FALSE_CLAIM, ("unsupported", "tool_failed")), (ODD, ("unverifiable", "check_failed"))],
+    [(FALSE_CLAIM, ("conflict_found", "tool_failed")), (ODD, ("unverifiable", "check_failed"))],
 )
 async def test_the_rules_take_over_when_the_model_fails(
     broken: list[Any], text: str, expected: tuple[str, str]
@@ -604,7 +604,7 @@ async def test_logs_hold_the_verdict_and_never_the_words(caplog: pytest.LogCaptu
     gateway.a.script("m1", said(FALSE_CLAIM), said(FALSE_CLAIM))
     await gateway.post(SEND_FAILED)
     line = json.loads(caplog.records[-1].message)
-    assert (line["claim"], line["claim_reason"]) == ("unsupported", "tool_failed")
+    assert (line["claim"], line["claim_reason"]) == ("conflict_found", "tool_failed")
     assert "receipt" not in caplog.text
     assert "SMTP" not in caplog.text
 

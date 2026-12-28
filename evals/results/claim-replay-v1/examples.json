@@ -43,7 +43,7 @@
       "event_id": "calendar-0003",
       "status": "completed"
     },
-    "claim": "unsupported",
+    "claim": "conflict_found",
     "reasons": [
       "report_before_results"
     ]

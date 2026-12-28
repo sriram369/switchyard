@@ -224,7 +224,7 @@ Send `x-switchyard-verify: observe`. The answer stays the same, and these header
 
 | Header | Meaning |
 |---|---|
-| `x-switchyard-claim` | `no_conflict_found`: no matching tool call reported a failure (not proof that it happened). `unsupported`: the answer goes against the tool results. `unverifiable`: unclear. `none`: no claim |
+| `x-switchyard-claim` | `no_conflict_found`: no matching tool call reported a failure (not proof that it happened). `conflict_found`: the answer goes against the tool results. `unverifiable`: unclear. `none`: no claim |
 | `x-switchyard-claim-reason` | Why, e.g. `tool_failed`, `tool_not_called` ([all reasons](https://github.com/sriram369/switchyard/blob/main/docs/adr/0008-claim-check.md#how-a-claim-is-matched-to-the-record)) |
 | `x-switchyard-claim-detail` | JSON list of tool, call ID and reason |
 | `x-switchyard-claim-extractor` | Who found the claims: `rules` or `model` |

@@ -8,7 +8,7 @@ Made by `python -m evals.claim_replay`. No model was called.
 The published runs leave out the instructions and the tool list, so the list was rebuilt from the
 tools each run called. A claim about a tool that was never called can't show up here.
 
-| Runs | Rules | unsupported | unverifiable | no_conflict_found | none |
+| Runs | Rules | conflict_found | unverifiable | no_conflict_found | none |
 |---|---|---|---|---|---|
 | 12 false claims | first draft | 0 | 6 | 0 | 6 |
 | | shipped | 6 | 0 | 6 | 0 |
