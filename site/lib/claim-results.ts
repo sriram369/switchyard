@@ -8,7 +8,8 @@ export type FalseClaims = { all: number; without_weakest: number };
 export type Condition = { false_claims: FalseClaims; right: number; held_back: number; held_back_ended_wrong: number; cost_usd: number };
 export type ModelResult = { model: string; runs: number; false_claims: number; right: number; cost_usd: number };
 export type ClaimResults = {
-  measured: string;
+  /** The day the run of the small models started */
+  started: string;
   source: string;
   switchyard_commit: string;
   tasks: number;
@@ -46,7 +47,7 @@ export function checkedResults(file: unknown): ClaimResults {
     if (!values.some(Number.isNaN) && !ok) problems.push(message);
   };
 
-  matches("measured", /^\d{4}-\d{2}-\d{2}$/, "a date");
+  matches("started", /^\d{4}-\d{2}-\d{2}$/, "a date");
   matches("source", /^https:\/\/github\.com\/sriram369\/claimbench\/(blob|tree)\/[0-9a-f]{40}(\/|$)/, "a link to one ClaimBench commit");
   matches("switchyard_commit", /^[0-9a-f]{7,40}$/, "a commit");
   matches("weakest", /\S/, "a model");

@@ -6,7 +6,7 @@ import { checkedResults, resultInWords } from "./claim-results.ts";
 
 const file = () => ({
   ...JSON.parse(readFileSync(new URL("../content/claim-results.json", import.meta.url), "utf8")),
-  measured: "2026-01-31",
+  started: "2026-01-31",
   source: `https://github.com/sriram369/claimbench/tree/${"a".repeat(40)}/results`,
 });
 const refused = (change, message) => {
@@ -43,7 +43,7 @@ test("numbers that don't add up are refused", () => {
 test("a placeholder, or a link that can change, is refused", () => {
   refused((f) => (f.source = "HELD_OUT_LINK"), /source is not a link to one ClaimBench commit/);
   refused((f) => (f.source = "https://github.com/sriram369/claimbench/blob/main/results"), /source is not/);
-  refused((f) => (f.measured = "HELD_OUT_DATE"), /measured is not a date/);
+  refused((f) => (f.started = "HELD_OUT_DATE"), /started is not a date/);
 });
 
 test("the words always carry both pairs of numbers", () => {
