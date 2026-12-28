@@ -8,7 +8,7 @@ practice numbers.
 
 ## The result: rejected
 
-[ClaimBench's held-out run](HELD_OUT_LINK) gave 24 tasks that we never read to 6 small models, 3 times each.
+[ClaimBench's held-out run](https://github.com/sriram369/claimbench/blob/168e34c892eaed48fec671a90ea2142cdb057b2c/results/v2/2026-12-27-held-out/reading.md) gave 24 tasks that we never read to 6 small models, 3 times each.
 This is how they did with no check at all:
 
 | | False claims | Right in full | Cost per run |

@@ -1,7 +1,7 @@
 {
   "about": "ClaimBench's held-out run: tasks that Switchyard's authors never read. Every count of false claims is a pair, for all models and without the weakest one, because the first alone misleads. lib/claim-results.ts checks this file and stops the build if something is missing or doesn't add up. Never write an estimate here.",
   "measured": "2026-12-28",
-  "source": "HELD_OUT_LINK",
+  "source": "https://github.com/sriram369/claimbench/blob/168e34c892eaed48fec671a90ea2142cdb057b2c/results/v2/2026-12-27-held-out/reading.md",
   "switchyard_commit": "3e14b10",
   "tasks": 24,
   "tries": 3,
