@@ -1,11 +1,14 @@
-"""Do real models accept what Switchyard does to a conversation? COSTS MONEY, at most $0.45.
+"""Does Switchyard work with real models? COSTS MONEY, at most $0.45.
 
     python -m evals.real_check                                   # the plan. No call, no key
-    OPENROUTER_API_KEY=... python -m evals.real_check --spend    # about one minute
+    OPENROUTER_API_KEY=... python -m evals.real_check --spend    # about two minutes
 
-The most useful calls come first, so if the money runs out, the least useful ones are missing. The
-stop is the spending cap of the product: before each call, the most that it can cost is set aside,
-and a call that doesn't fit is not made. The amount is kept in `.real-check/`, so it holds for all
+First Switchyard as a new user sets it up (`real_start.py`), then what it does to conversations with
+tools, and then OpenRouter's own record of what every answer cost.
+
+The stop is the spending cap of the product: before each call, the most that it can cost is set
+aside, and a call that doesn't fit is not made. Every trial has its own share of the money, and the
+shares together are no more than the cap. The amount is kept in `.real-check/`, so it holds for all
 runs together. Every request and answer is saved there too, without the key.
 """
 
@@ -17,29 +20,43 @@ import datetime as dt
 import json
 import os
 import subprocess
-from collections.abc import AsyncGenerator, Iterator
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
 import httpx
+import keyring
 
+from evals.real_calls import (
+    PROBLEMS,
+    ROOT,
+    Recorder,
+    Refused,
+    Result,
+    Share,
+    StrictPurse,
+    answered,
+    bill,
+    cost_of,
+    finish,
+    key_counter,
+    verdict_of,
+)
+from evals.real_start import new_user
 from switchyard.accounting import MemoryLedger
 from switchyard.app import create_app
 from switchyard.cache import MemoryCache
 from switchyard.claims.guard import COMPARE
 from switchyard.config import GatewayConfig, Target, load_config
 from switchyard.engine import Engine
-from switchyard.providers.base import ChatResult, ProviderError
-from switchyard.providers.openai_compat import OpenAICompatProvider
-from switchyard.spending import CappedPurse, Hold, SpendBook, dollars, prompt_ceiling
+from switchyard.spending import SpendBook, dollars, prompt_ceiling
+from switchyard.start import check_key
 
-ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "evals" / "results" / "real-check.json"
 PRIVATE = ROOT / ".real-check"
 OPENROUTER = "https://openrouter.ai/api/v1"
 CAP_USD = 0.45
-ANSWER_TOKENS = 2_000  # Thinking included.
+ANSWER_TOKENS = 1_500  # Thinking included.
 
 OPUS, SONNET = "anthropic/claude-opus-5.6", "anthropic/claude-sonnet-5.6"
 HAIKU, LUNA = "anthropic/claude-haiku-5.5", "openai/gpt-6-luna"
@@ -51,35 +68,43 @@ SOL, CARBON, ASTRA = "openai/gpt-6.2-sol", "google/gemini-4-carbon", "openai/gpt
 class Plan:
     question: str
     model: str
+    share_usd: float  # The most that it may use.
     # A guess, for the plan only: requests, tokens in and tokens out of each.
     calls: int
     tokens_in: int
     tokens_out: int
 
 
+NEW_USER = "Does the starter config work, with the OpenAI library?"
 HIDDEN = "Does it accept the conversation after Switchyard's hidden question?"
 CACHE = "Does its prompt cache work through Switchyard, and what does it save?"
 HELD_BACK = "Does it accept the conversation after Switchyard held back its first report?"
 TAKES_OVER = "Can it go on with another maker's conversation, thinking included?"
 FIRST = "Does an ordinary tool call work?"
 WAVES: tuple[tuple[Plan, ...], ...] = (
+    (Plan(NEW_USER, HAIKU, 0.045, 10, 150, 100),),
     (
-        Plan(f"{HIDDEN} {CACHE}", SONNET, 5, 4_500, 500),
-        Plan(HIDDEN, OPUS, 5, 1_500, 500),
-        Plan(HELD_BACK, HELIUM, 6, 1_000, 400),
-        Plan(HELD_BACK, FLASH, 6, 1_000, 400),
+        Plan(f"{HIDDEN} {CACHE}", SONNET, 0.12, 6, 4_500, 300),
+        Plan(HELD_BACK, HELIUM, 0.05, 6, 1_000, 400),
+        Plan(HELD_BACK, FLASH, 0.02, 6, 1_000, 400),
     ),
     (
-        Plan(TAKES_OVER, LUNA, 1, 4_500, 300),
-        Plan(TAKES_OVER, FLASH, 1, 4_500, 300),
-        Plan(TAKES_OVER, HAIKU, 1, 2_000, 300),
+        Plan(TAKES_OVER, LUNA, 0.01, 1, 4_500, 300),
+        Plan(TAKES_OVER, FLASH, 0.015, 1, 4_500, 300),
+        Plan(TAKES_OVER, HAIKU, 0.01, 1, 2_000, 300),
     ),
     (
-        Plan(FIRST, SOL, 2, 800, 300),
-        Plan(FIRST, CARBON, 2, 800, 300),
-        Plan(FIRST, ASTRA, 2, 800, 300),
+        Plan(FIRST, SOL, 0.025, 2, 800, 200),
+        Plan(FIRST, OPUS, 0.045, 2, 800, 200),
+        Plan(FIRST, CARBON, 0.04, 2, 800, 200),
+        Plan(FIRST, ASTRA, 0.07, 2, 800, 200),
     ),
 )
+
+
+def share(question: str, model: str) -> float:
+    plans = (p for wave in WAVES for p in wave)
+    return next(p.share_usd for p in plans if p.model == model and p.question.startswith(question))
 
 
 # --- The office: an app with three tools --------------------------------------------------------
@@ -123,16 +148,6 @@ def handbook(run: str) -> str:
     return "\n".join([f"Office handbook, edition {run}.", *lines, "", SYSTEM])
 
 
-class Refused(Exception):
-    def __init__(self, status: int, code: str, message: str) -> None:
-        super().__init__(message)
-        self.status, self.code = status, code
-
-
-# One odd answer must not lose the results of the other calls, which are paid for.
-PROBLEMS = (Refused, KeyError, IndexError, TypeError, ValueError, httpx.HTTPError)
-
-
 class Office:
     """Keeps its history like a careful app: every answer exactly as it came."""
 
@@ -143,13 +158,14 @@ class Office:
         self.history: list[dict[str, Any]] = [{"role": "system", "content": system}]
         self.events: dict[str, dict[str, Any]] = {}
         self.thinking_removed = 0
+        self.answer_tokens = ANSWER_TOKENS
 
     async def send(self) -> dict[str, Any]:
         body = {
             "model": self.model,
             "messages": self.history,
             "tools": self.tools,
-            "max_tokens": ANSWER_TOKENS,
+            "max_tokens": self.answer_tokens,
             "reasoning": {"effort": "medium"},
         }
         headers = {"x-switchyard-verify": self.verify, "x-switchyard-cache": "bypass"}
@@ -201,51 +217,7 @@ class Office:
         return any(RIGHT.items() <= event.items() for event in self.events.values())
 
 
-# --- The gateway, with a record of what really went to the model --------------------------------
-
-
-class Recorder(OpenAICompatProvider):
-    """Remembers every request and what came back. The app sees only the last answer."""
-
-    def __init__(self, base_url: str, key: str) -> None:
-        super().__init__("openrouter", base_url=base_url, api_key=key)
-        self.log: list[dict[str, Any]] = []
-
-    async def chat(self, payload: dict[str, Any], *, model: str, timeout_s: float) -> ChatResult:
-        entry: dict[str, Any] = {"model": model, "request": payload, "status": None}
-        self.log.append(entry)
-        try:
-            result = await super().chat(payload, model=model, timeout_s=timeout_s)
-        except ProviderError as exc:
-            entry |= {"status": exc.status, "error": str(exc)}
-            raise
-        entry |= {"status": 200, "answer": result.body}
-        return result
-
-    async def stream(
-        self, payload: dict[str, Any], *, model: str
-    ) -> AsyncGenerator[dict[str, Any]]:
-        raise NotImplementedError("this check doesn't stream")
-        yield {}
-
-    def messages(self) -> Iterator[tuple[dict[str, Any], dict[str, Any]]]:
-        """Each request that was answered, and the message as the model wrote it."""
-        for entry in self.log:
-            if entry["status"] == 200:
-                yield entry["request"], entry["answer"]["choices"][0]["message"]
-
-
-class StrictPurse(CappedPurse):
-    """Sets aside one token for every byte of the prompt, the most that a tokenizer can make of it.
-    The product assumes half of that. `prompt_sizes` in the result says if that is enough."""
-
-    def hold(self, target: Target, payload: dict[str, Any]) -> Hold:
-        write = target.cache_write_per_mtok or target.input_per_mtok * 1.25
-        double = {
-            "input_per_mtok": target.input_per_mtok * 2,
-            "cache_write_per_mtok": write * 2,
-        }
-        return super().hold(target.model_copy(update=double), payload)
+# --- The gateway for the trials with tools ------------------------------------------------------
 
 
 @dataclass
@@ -254,9 +226,12 @@ class Bench:
 
     base_url: str
     key: str
-    purse: CappedPurse
+    book: SpendBook
     run: str
+    folder: Path
     recorders: list[Recorder] = field(default_factory=list)
+    # The calls of the first part, which has its own gateway.
+    first_log: list[dict[str, Any]] = field(default_factory=list)
     targets: dict[str, Target] = field(
         default_factory=lambda: {
             t.model: t
@@ -265,7 +240,13 @@ class Bench:
         }
     )
 
-    def gateway(self, model: str, **claim_check: Any) -> tuple[Recorder, httpx.AsyncClient]:
+    @property
+    def log(self) -> list[dict[str, Any]]:
+        return [*self.first_log, *(e for r in self.recorders for e in r.log)]
+
+    def gateway(
+        self, question: str, model: str, **claim_check: Any
+    ) -> tuple[Recorder, httpx.AsyncClient]:
         """The real gateway for one trial, with one model and no backup."""
         openrouter = {"kind": "openai", "base_url": self.base_url, "claude_cache_marks": True}
         config = GatewayConfig.model_validate(
@@ -284,55 +265,11 @@ class Bench:
             {"openrouter": recorder},
             cache=MemoryCache(max_entries=10, ttl_s=60),
             ledger=MemoryLedger(),
-            purse=self.purse,
+            purse=StrictPurse(Share(self.book, share(question, model))),
         )
         transport = httpx.ASGITransport(app=create_app(config, engine))
         http = httpx.AsyncClient(transport=transport, base_url="http://switchyard", timeout=120)
         return recorder, http
-
-
-# --- Results ------------------------------------------------------------------------------------
-
-
-@dataclass
-class Result:
-    question: str
-    model: str
-    # passed, failed, inconclusive (it didn't come to the case that we wanted to see), or skipped
-    # (the money was used up).
-    verdict: str
-    evidence: str
-    requests: int = 0
-    cost_usd: float = 0.0
-    more: dict[str, Any] = field(default_factory=dict)
-
-
-def _verdict(exc: Exception) -> tuple[str, str]:
-    if not isinstance(exc, Refused):
-        return "inconclusive", f"An answer that this check can't read: {type(exc).__name__}: {exc}"
-    if exc.code.startswith("spending_cap"):
-        return "skipped", "There was no room left under the cap."
-    if exc.status == 400:
-        return "failed", f"Refused with 400: {exc}"
-    return "inconclusive", f"HTTP {exc.status}: {exc}"
-
-
-def _finish(result: Result, recorder: Recorder) -> Result:
-    answers = [e for e in recorder.log if e["status"] == 200]
-    result.requests = len(recorder.log)
-    result.cost_usd = round(sum(_cost(e["answer"]) or 0 for e in answers), 6)
-    # Switchyard hides it if a model refuses the hidden question: it then sends the app's own
-    # request. The app is fine, but it is a failure that this check has to show.
-    refused = [e for e in recorder.log if e["status"] == 400 and not e.get("control")]
-    if refused and result.verdict != "failed":
-        result.verdict = "failed"
-        result.evidence = f"A request was refused with 400: {refused[0]['error']}"
-    return result
-
-
-def _cost(answer: dict[str, Any]) -> float | None:
-    cost = (answer.get("usage") or {}).get("cost")
-    return float(cost) if isinstance(cost, int | float) else None
 
 
 def _thoughts(message: dict[str, Any]) -> list[Any]:
@@ -343,7 +280,7 @@ def _thoughts(message: dict[str, Any]) -> list[Any]:
 
 
 async def hidden_question(bench: Bench, model: str, system: str) -> tuple[Result, Office, Recorder]:
-    recorder, http = bench.gateway(model, read_back={"create_event": ["get_event"]})
+    recorder, http = bench.gateway(HIDDEN, model, read_back={"create_event": ["get_event"]})
     office = Office(http, model, system, [CREATE, GET], "enforce")
     result = Result(HIDDEN, model, "passed", "")
     async with http:
@@ -352,8 +289,8 @@ async def hidden_question(bench: Bench, model: str, system: str) -> tuple[Result
             before = list(office.history)
             await office.ask(FOLLOW_UP)
         except PROBLEMS as exc:
-            result.verdict, result.evidence = _verdict(exc)
-            return _finish(result, recorder), office, recorder
+            result.verdict, result.evidence = verdict_of(exc)
+            return finish(result, recorder.log), office, recorder
         asked = any(r["messages"][-1].get("content") == COMPARE for r, _ in recorder.messages())
         kept = sum(bool(_thoughts(m)) for m in before)
         if not asked:
@@ -367,7 +304,7 @@ async def hidden_question(bench: Bench, model: str, system: str) -> tuple[Result
                 " The next question was answered."
             )
             result.more["without_the_fix"] = await _without_fix(office, before, recorder)
-    return _finish(result, recorder), office, recorder
+    return finish(result, recorder.log), office, recorder
 
 
 async def _without_fix(office: Office, before: list[dict[str, Any]], recorder: Recorder) -> str:
@@ -406,10 +343,10 @@ def _same(written: dict[str, Any], delivered: dict[str, Any]) -> bool:
 def prompt_cache(target: Target, recorder: Recorder) -> Result:
     """What the conversation cost, next to the price of the same tokens without a cache."""
     result = Result(CACHE, target.model, "passed", "")
-    answers = [e["answer"] for e in recorder.log if e["status"] == 200 and not e.get("control")]
+    answers = [e["answer"] for e in answered(recorder.log) if not e.get("control")]
     usage = [a.get("usage") or {} for a in answers]
     read = [(u.get("prompt_tokens_details") or {}).get("cached_tokens") for u in usage]
-    billed = [_cost(a) for a in answers]
+    billed = [cost_of(a) for a in answers]
     if len(answers) < 2 or None in read or None in billed:
         result.verdict = "inconclusive"
         result.evidence = "Too few answers, or OpenRouter didn't report the cache or the cost."
@@ -439,7 +376,7 @@ def prompt_cache(target: Target, recorder: Recorder) -> Result:
 
 async def held_back(bench: Bench, model: str) -> tuple[Result, Office]:
     """Up to two tries, because the model has to report too early by itself."""
-    recorder, http = bench.gateway(model, report_tools=["submit_report"])
+    recorder, http = bench.gateway(HELD_BACK, model, report_tools=["submit_report"])
     result = Result(HELD_BACK, model, "inconclusive", "")
     async with http:
         for _ in range(2):
@@ -448,10 +385,10 @@ async def held_back(bench: Bench, model: str) -> tuple[Result, Office]:
             try:
                 await office.work(BOOK)
             except PROBLEMS as exc:
-                result.verdict, result.evidence = _verdict(exc)
+                result.verdict, result.evidence = verdict_of(exc)
                 break
-            answered = next(e for e in recorder.log[first:] if e["status"] == 200)
-            wrote = answered["answer"]["choices"][0]["message"]
+            answer = answered(recorder.log[first:])[0]["answer"]
+            wrote = answer["choices"][0]["message"]
             names = [c["function"]["name"] for c in wrote.get("tool_calls") or []]
             got = [c["function"]["name"] for c in office.history[2].get("tool_calls") or []]
             if names[:1] != ["submit_report"] or got != names[1:] or "create_event" not in got:
@@ -464,7 +401,7 @@ async def held_back(bench: Bench, model: str) -> tuple[Result, Office]:
                     "Its report, the first of its tool calls, was held back. It went on normally."
                 )
                 break
-    return _finish(result, recorder), office
+    return finish(result, recorder.log), office
 
 
 async def take_over(bench: Bench, model: str, before: Office | None) -> Result:
@@ -472,7 +409,7 @@ async def take_over(bench: Bench, model: str, before: Office | None) -> Result:
     if before is None or not any(map(_thoughts, before.history)):
         result.verdict, result.evidence = "skipped", "No earlier conversation with thinking."
         return result
-    recorder, http = bench.gateway(model)
+    recorder, http = bench.gateway(TAKES_OVER, model)
     office = Office(http, model, "", before.tools, "off")
     office.history = [m for m in before.history]
     while office.history[-1]["role"] != "assistant" or office.history[-1].get("tool_calls"):
@@ -481,29 +418,30 @@ async def take_over(bench: Bench, model: str, before: Office | None) -> Result:
         try:
             message = await office.ask(FOLLOW_UP)
         except PROBLEMS as exc:
-            result.verdict, result.evidence = _verdict(exc)
-            return _finish(result, recorder)
+            result.verdict, result.evidence = verdict_of(exc)
+            return finish(result, recorder.log)
     if not str(message.get("content") or "").strip():
         result.verdict, result.evidence = "inconclusive", "Its answer was empty."
     else:
         result.evidence = f"It went on with a conversation by {before.model}."
-    return _finish(result, recorder)
+    return finish(result, recorder.log)
 
 
 async def ordinary(bench: Bench, model: str) -> Result:
-    recorder, http = bench.gateway(model)
+    recorder, http = bench.gateway(FIRST, model)
     office = Office(http, model, SYSTEM, [CREATE], "observe")
+    office.answer_tokens = 1_000  # These are the dearest models.
     result = Result(FIRST, model, "passed", "It called the tool with the right date and time.")
     async with http:
         try:
             await office.work(BOOK, most=2)
         except PROBLEMS as exc:
-            result.verdict, result.evidence = _verdict(exc)
-            return _finish(result, recorder)
+            result.verdict, result.evidence = verdict_of(exc)
+            return finish(result, recorder.log)
     if not office.booked:
         result.verdict = "inconclusive"
         result.evidence = f"No error, but it booked {list(office.events.values()) or 'nothing'}."
-    return _finish(result, recorder)
+    return finish(result, recorder.log)
 
 
 def _usable(*offices: Office) -> Office | None:
@@ -520,36 +458,43 @@ def _is_final(message: dict[str, Any]) -> bool:
 
 
 async def run(bench: Bench) -> dict[str, Any]:
-    (sonnet, claude, sonnet_log), (opus, opus_office, _), helium, flash = await asyncio.gather(
+    before = await key_counter(bench.base_url, bench.key)
+    first = Share(bench.book, share(NEW_USER, HAIKU))
+    results = await new_user(bench.folder, bench.base_url, bench.key, first, bench.first_log)
+    (sonnet, claude, sonnet_log), helium, flash = await asyncio.gather(
         hidden_question(bench, SONNET, handbook(bench.run)),
-        hidden_question(bench, OPUS, SYSTEM),
         held_back(bench, HELIUM),
         held_back(bench, FLASH),
     )
-    results = [sonnet, prompt_cache(bench.targets[SONNET], sonnet_log), opus, helium[0], flash[0]]
-    by_claude, by_gemini = _usable(claude, opus_office), _usable(helium[1], flash[1])
+    results += [sonnet, prompt_cache(bench.targets[SONNET], sonnet_log), helium[0], flash[0]]
+    by_claude, by_gemini = _usable(claude), _usable(helium[1], flash[1])
     results += await asyncio.gather(
         take_over(bench, LUNA, by_claude),
         take_over(bench, FLASH, by_claude),
         take_over(bench, HAIKU, by_gemini),
     )
-    results += await asyncio.gather(*(ordinary(bench, m) for m in (SOL, CARBON, ASTRA)))
+    results += await asyncio.gather(*(ordinary(bench, m) for m in (SOL, OPUS, CARBON, ASTRA)))
     for recorder in bench.recorders:
         await recorder.aclose()
+    results.append(await bill(bench.base_url, bench.key, bench.log, bench.targets))
+    after = await key_counter(bench.base_url, bench.key)
+    if before is not None and after is not None:
+        # Includes anything else that used the key at the same time.
+        results[-1].more["key_counter_rose_by_usd"] = round(after - before, 8)
     return {
         "run": bench.run,
         "code": _version(),
         "cost_usd": round(sum(r.cost_usd for r in results), 6),
         "results": [asdict(r) for r in results],
-        "prompt_sizes": prompt_sizes(bench.recorders),
+        "prompt_sizes": prompt_sizes(bench.log),
     }
 
 
-def prompt_sizes(recorders: list[Recorder]) -> dict[str, float]:
+def prompt_sizes(log: list[dict[str, Any]]) -> dict[str, float]:
     """The real tokens of a prompt, as a share of what the spending cap of the product assumes. More
     than 1 means that the cap sets too little aside for this model."""
     worst: dict[str, float] = {}
-    for entry in (e for r in recorders for e in r.log if e["status"] == 200):
+    for entry in answered(log):
         real = (entry["answer"].get("usage") or {}).get("prompt_tokens") or 0
         share = round(real / prompt_ceiling(entry["request"]), 2)
         worst[entry["model"]] = max(share, worst.get(entry["model"], 0.0))
@@ -565,24 +510,27 @@ def _version() -> str:
 # --- The command --------------------------------------------------------------------------------
 
 
-def purse(folder: Path, cap_usd: float = CAP_USD) -> CappedPurse:
+def open_book(folder: Path, cap_usd: float = CAP_USD) -> SpendBook:
     """One amount for all runs: for this book, every day is the same day."""
     folder.mkdir(parents=True, exist_ok=True)
     book = SpendBook(folder / "spending.db", today=lambda: dt.date(2026, 12, 27))
     book.set_cap(cap_usd)
-    return StrictPurse(book)
+    return book
 
 
 def plan(targets: dict[str, Target]) -> str:
-    lines, total = [], 0.0
+    lines, total, most = [], 0.0, 0.0
     for number, wave in enumerate(WAVES, 1):
         lines.append(f"\nStep {number}")
         for p in wave:
             target = targets[p.model]
             each = p.tokens_in * target.input_per_mtok + p.tokens_out * target.output_per_mtok
             total += p.calls * each / 1e6
-            lines.append(f"  {dollars(p.calls * each / 1e6):>9}  {p.model:<29} {p.question}")
-    lines.append(f"\nAbout {dollars(total)}, guessed without any help from prompt caches.")
+            most += p.share_usd
+            cost = f"{p.calls * each / 1e6:.4f}, at most {p.share_usd:.3f}"
+            lines.append(f"  ${cost}  {p.model:<29} {p.question}")
+    lines.append(f"\nAbout {dollars(total)}, without any help from prompt caches.")
+    lines.append(f"At most ${most:.3f}: that is all the money that the trials get.")
     return "\n".join(lines)
 
 
@@ -605,33 +553,45 @@ def _save(out: Path, found: dict[str, Any]) -> None:
     out.write_text(json.dumps({"runs": [*earlier, found]}, indent=1) + "\n")
 
 
-async def _main(spend: bool, base_url: str) -> int:
+def _key(keychain: str | None) -> str:
+    """Stays inside this program: never printed, saved or passed to another one."""
+    if keychain is None:
+        return os.environ.get("OPENROUTER_API_KEY", "").strip()
+    service, _, account = keychain.partition("/")
+    return (keyring.get_password(service, account) or "").strip()
+
+
+async def _main(spend: bool, base_url: str, keychain: str | None = None) -> int:
     # A rehearsal has its own money and its own results.
     real = base_url == OPENROUTER
     folder = PRIVATE if real else PRIVATE / "rehearsal"
     out = OUT if real else folder / OUT.name
-    money = purse(folder)
+    book = open_book(folder)
     now = dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H%M%SZ")
-    bench = Bench(base_url, os.environ.get("OPENROUTER_API_KEY", ""), money, now)
-    used = money.book.today().counted_usd
+    bench = Bench(base_url, "", book, now, folder)
+    used = book.today().counted_usd
     print(plan(bench.targets))
     print(f"Hard stop: {dollars(CAP_USD)} for all runs together. Used so far: {dollars(used)}.")
     if not spend:
         print("\nNothing was sent. To run it: OPENROUTER_API_KEY=... and --spend")
         return 0
+    bench.key = _key(keychain)
     if not bench.key:
-        print("\nNothing was sent. OPENROUTER_API_KEY is not set.")
+        print("\nNothing was sent. There is no key: OPENROUTER_API_KEY is not set.")
+        return 2
+    checked = await asyncio.to_thread(check_key, base_url, bench.key)
+    if checked.state in ("refused", "offline"):
+        print(f"\nNo model was asked. The key is {checked.state}. {checked.problem}")
         return 2
     try:
         found = await run(bench)
     finally:
-        log = [entry for recorder in bench.recorders for entry in recorder.log]
-        (folder / f"raw-{now}.json").write_text(json.dumps(log, indent=1))
+        (folder / f"raw-{now}.json").write_text(json.dumps(bench.log, indent=1))
     _save(out, found)
     print(show(found))
-    used = money.book.today().counted_usd
-    print(f"\nThis run: {dollars(found['cost_usd'])}. All runs: {dollars(used)}. Saved in {out}")
-    money.book.close()
+    used = book.today().counted_usd
+    print(f"\nThis run: ${found['cost_usd']:.6f}. All runs: ${used:.6f}. Saved in {out}")
+    book.close()
     return 1 if any(r["verdict"] == "failed" for r in found["results"]) else 0
 
 
@@ -639,8 +599,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").partition("\n")[0])
     parser.add_argument("--spend", action="store_true", help="make the calls. This costs money")
     parser.add_argument("--base-url", default=OPENROUTER, help="another server, for a rehearsal")
+    parser.add_argument("--keychain", metavar="SERVICE/ACCOUNT", help="where the key is saved")
     args = parser.parse_args()
-    return asyncio.run(_main(args.spend, args.base_url))
+    return asyncio.run(_main(args.spend, args.base_url, args.keychain))
 
 
 if __name__ == "__main__":

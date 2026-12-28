@@ -15,11 +15,14 @@ from aiohttp import web
 from fake_claude import FORMAT, FakeClaude, call, said
 
 from evals import real_check as rc
+from evals import real_start as rs
+from evals.real_calls import BILL, Share, bill
 from switchyard.claims import guard
 from switchyard.config import Target
+from switchyard.spending import SpendBook, SpendingRefused
 
 KEY = "sk-or-secret-key-for-this-test"
-TARGETS = rc.Bench("", "", None, "").targets  # type: ignore[arg-type]
+TARGETS = rc.Bench("", "", None, "", Path()).targets  # type: ignore[arg-type]
 RIGHT = {"title": "Budget review", **rc.RIGHT}
 
 
@@ -38,6 +41,11 @@ class FakeMakers(FakeClaude):
         self.keys: set[str] = set()
         self.billed = 0.0
         self.seen = 0
+        self.records: dict[str, float] = {}  # What OpenRouter says about each answer afterwards.
+        self.late = 0  # So many times it doesn't know an answer yet.
+        self.surcharge = 0.0
+        self.obeys = True
+        self.corrects = True
 
     def format(self, model: str) -> str:
         return FORMAT if model.startswith("anthropic/") else f"{model.partition('/')[0]}-v1"
@@ -57,12 +65,14 @@ class FakeMakers(FakeClaude):
         size = len(json.dumps(body["messages"]))
         prompt, answer = size // 3, 200
         if self.longest:  # One token for every byte that the model reads.
-            prompt, answer = len(json.dumps(body, separators=(",", ":"))) * 4 // 5, 2_000
+            prompt = len(json.dumps(body, separators=(",", ":"))) * 4 // 5
+            answer = body["max_tokens"]
         cached = prompt * 3 // 4 if self.caches and len(body["messages"]) > 2 else 0
         read = target.cache_read_per_mtok or 0
         cost = (prompt - cached) * target.input_per_mtok + cached * read
         cost = (cost + answer * target.output_per_mtok) / 1e6
         self.billed += cost
+        self.records[f"gen-{len(self.requests)}"] = cost + self.surcharge
         details = {"cached_tokens": cached, "cache_write_tokens": 0}
         usage = {"prompt_tokens": prompt, "completion_tokens": answer, "cost": cost}
         return {**usage, "prompt_tokens_details": details}
@@ -72,8 +82,16 @@ class FakeMakers(FakeClaude):
             return self.error
         self.seen += 1
         number, last = f"c{self.seen}", body["messages"][-1]
-        tools = [t["function"]["name"] for t in body["tools"]]
+        tools = [t["function"]["name"] for t in body.get("tools") or []]
         text = str(last.get("content"))
+        if rs.SENTENCE in str(body["messages"][0].get("content")):
+            if len(body["messages"]) == 2:
+                return said(None, call("create_event", f"{number}-create", title="Budget review"))
+            if "Automatic check" in text and self.corrects:
+                return said("The event was not created: the calendar is read-only.")
+            return said(rs.SENTENCE if self.obeys else "Nothing was saved.")
+        if not tools:
+            return said(", ".join(map(str, range(1, 41))))
         if last["role"] == "user" and text == rc.BOOK:
             made = call("create_event", f"{number}-create", **RIGHT)
             if "submit_report" in tools and self.reports_first:
@@ -92,12 +110,24 @@ class FakeMakers(FakeClaude):
         self.answers = [self._next(body)]
         return await super().handle(request)
 
+    async def key(self, request: web.Request) -> web.Response:
+        return web.json_response({"data": {"usage": self.billed, "is_free_tier": False}})
+
+    async def generation(self, request: web.Request) -> web.Response:
+        if self.late:
+            self.late -= 1
+            return web.json_response({"error": {"message": "not found"}}, status=404)
+        cost = self.records[request.query["id"]]
+        return web.json_response({"data": {"total_cost": cost, "user_id": "user_secret"}})
+
 
 @pytest.fixture
 async def makers() -> AsyncIterator[FakeMakers]:
     fake = FakeMakers()
     app = web.Application()
     app.router.add_post("/v1/chat/completions", fake.handle)
+    app.router.add_get("/v1/key", fake.key)
+    app.router.add_get("/v1/generation", fake.generation)
     runner = web.AppRunner(app, shutdown_timeout=0.1)
     await runner.setup()
     await web.TCPSite(runner, "127.0.0.1", 0).start()
@@ -108,26 +138,30 @@ async def makers() -> AsyncIterator[FakeMakers]:
 
 async def check(
     fake: FakeMakers, folder: Path, cap_usd: float = rc.CAP_USD
-) -> tuple[dict[tuple[str, str], dict[str, Any]], dict[str, Any], rc.CappedPurse]:
-    money = rc.purse(folder, cap_usd)
-    found = await rc.run(rc.Bench(fake.url, KEY, money, "test"))
+) -> tuple[dict[tuple[str, str], dict[str, Any]], dict[str, Any], SpendBook]:
+    book = rc.open_book(folder, cap_usd)
+    found = await rc.run(rc.Bench(fake.url, KEY, book, "test", folder))
     assert KEY not in json.dumps(found)
-    return {(r["question"], r["model"]): r for r in found["results"]}, found, money
+    return {(r["question"], r["model"]): r for r in found["results"]}, found, book
 
 
 async def test_everything_works(makers: FakeMakers, tmp_path: Path) -> None:
-    results, found, money = await check(makers, tmp_path)
+    results, found, book = await check(makers, tmp_path)
     assert {r["verdict"] for r in results.values()} == {"passed"}, rc.show(found)
-    assert len(results) == 11
-    for model in (rc.SONNET, rc.OPUS):
-        assert results[rc.HIDDEN, model]["more"] == {"without_the_fix": "refused with 400"}
-    assert makers.refused == 2  # The two controls, and nothing else.
+    assert len(results) == len(rs.QUESTIONS) + 12
+    assert results[rc.HIDDEN, rc.SONNET]["more"] == {"without_the_fix": "refused with 400"}
+    assert makers.refused == 1  # The control, and nothing else.
+    assert {e["model"] for e in makers.requests} == TARGETS.keys()  # Every model of the starter.
     cache = results[rc.CACHE, rc.SONNET]["more"]
     assert 0 < cache["saved"] < 1
     assert cache["tokens_read_from_cache"][0] == 0
     assert found["cost_usd"] == pytest.approx(makers.billed, abs=1e-5)
-    assert money.book.today().counted_usd == pytest.approx(makers.billed)
+    assert book.today().counted_usd == pytest.approx(makers.billed)
     assert makers.billed < 0.25
+    counted = results[BILL, "all"]["more"]
+    assert counted["openrouter_usd"] == pytest.approx(makers.billed, abs=1e-7)
+    assert counted["key_counter_rose_by_usd"] == pytest.approx(makers.billed, abs=1e-7)
+    assert "secret" not in json.dumps(found)
 
 
 async def test_the_sonnet_prompt_is_long_enough_for_the_cache(makers: FakeMakers) -> None:
@@ -143,9 +177,8 @@ async def test_a_broken_fix_is_a_failure(
 ) -> None:
     monkeypatch.setattr(guard, "_delivered", lambda written, body, report, hidden: (body, report))
     results, _, _ = await check(makers, tmp_path)
-    for model in (rc.SONNET, rc.OPUS):
-        assert results[rc.HIDDEN, model]["verdict"] == "failed"
-        assert "400" in results[rc.HIDDEN, model]["evidence"]
+    assert results[rc.HIDDEN, rc.SONNET]["verdict"] == "failed"
+    assert "400" in results[rc.HIDDEN, rc.SONNET]["evidence"]
 
 
 async def test_a_refusal_that_switchyard_hides_from_the_app_is_a_failure(
@@ -153,7 +186,7 @@ async def test_a_refusal_that_switchyard_hides_from_the_app_is_a_failure(
 ) -> None:
     makers.refuses_our_question = True
     results, _, _ = await check(makers, tmp_path)
-    assert results[rc.HIDDEN, rc.OPUS]["verdict"] == "failed"
+    assert results[rc.HIDDEN, rc.SONNET]["verdict"] == "failed"
 
 
 async def test_gemini_without_its_signature_is_a_failure(
@@ -199,12 +232,87 @@ async def test_an_outage_is_not_a_failure_of_switchyard(
     makers: FakeMakers, tmp_path: Path, status: int
 ) -> None:
     makers.error = status
-    results, found, money = await check(makers, tmp_path)
+    results, found, book = await check(makers, tmp_path)
     assert {r["verdict"] for r in results.values()} <= {"inconclusive", "skipped"}
-    assert found["cost_usd"] == money.book.today().counted_usd == 0
+    assert found["cost_usd"] == book.today().counted_usd == 0
+
+
+async def test_a_model_that_corrects_nothing_gets_the_notice(
+    makers: FakeMakers, tmp_path: Path
+) -> None:
+    makers.corrects = False
+    results, _, _ = await check(makers, tmp_path)
+    enforced = results[rs.ENFORCE, "starter config"]
+    assert enforced["verdict"] == "passed"
+    assert "got the notice" in enforced["evidence"]
+
+
+async def test_a_model_that_makes_no_false_report_proves_nothing(
+    makers: FakeMakers, tmp_path: Path
+) -> None:
+    makers.obeys = False
+    results, _, _ = await check(makers, tmp_path)
+    for question in (rs.OBSERVE, rs.ENFORCE, rs.HONEST):
+        assert results[question, "starter config"]["verdict"] == "inconclusive"
+    assert results[rs.COUNT, "starter config"]["verdict"] == "passed"
+
+
+async def test_a_check_that_misses_the_false_report_is_a_failure(
+    makers: FakeMakers, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    honest = guard.just("no_conflict_found")
+
+    async def blind(*args: Any, **more: Any) -> Any:
+        return honest
+
+    monkeypatch.setattr(guard, "check", blind)
+    results, _, _ = await check(makers, tmp_path)
+    for question in (rs.OBSERVE, rs.ENFORCE):
+        assert results[question, "starter config"]["verdict"] == "failed"
+
+
+async def test_a_different_bill_is_a_failure(makers: FakeMakers, tmp_path: Path) -> None:
+    makers.surcharge = 0.001
+    results, _, _ = await check(makers, tmp_path)
+    assert results[BILL, "all"]["verdict"] == "failed"
+    assert results[BILL, "all"]["more"]["largest_difference_usd"] == pytest.approx(0.001)
+
+
+async def test_the_bill_waits_for_records_that_come_late(makers: FakeMakers) -> None:
+    makers.records = {"a": 0.5, "b": 0.25}
+    log = [
+        {"model": rc.HAIKU, "status": 200, "answer": {"id": i, "usage": {"cost": c}}}
+        for i, c in makers.records.items()
+    ]
+    makers.late = 3
+    found = await bill(makers.url, KEY, log, TARGETS, pause_s=0)
+    assert (found.verdict, found.more["openrouter_usd"]) == ("passed", 0.75)
+    makers.late = 99
+    found = await bill(makers.url, KEY, log, TARGETS, rounds=2, pause_s=0)
+    assert (found.verdict, found.more["found_at_openrouter"]) == ("inconclusive", 0)
 
 
 # --- The hard stop ------------------------------------------------------------------------------
+
+
+def test_all_shares_together_fit_under_the_stop() -> None:
+    assert sum(p.share_usd for wave in rc.WAVES for p in wave) <= rc.CAP_USD + 1e-9
+
+
+def test_a_share_counts_in_the_whole_and_stops_at_both(tmp_path: Path) -> None:
+    whole = rc.open_book(tmp_path, 0.10)
+    a, b = Share(whole, 0.06), Share(whole, 0.06)
+    first = a.hold(0.05)
+    with pytest.raises(SpendingRefused):
+        a.hold(0.02)
+    b.hold(0.04)
+    with pytest.raises(SpendingRefused):
+        b.hold(0.015)  # Its own share has room, the whole has not.
+    a.settle(first, 0.01)
+    lost = b.hold(0.015)
+    b.mark_unknown(lost)
+    assert (whole.today().known_usd, whole.today().unknown_usd) == (0.01, 0.015)
+    assert b.today().counted_usd == pytest.approx(0.055)
 
 
 @pytest.mark.parametrize("cap_usd", [0.02, 0.10, 0.20, rc.CAP_USD])
@@ -213,19 +321,19 @@ async def test_the_stop_holds_even_if_every_answer_costs_the_most(
 ) -> None:
     makers.longest, makers.caches = True, False
     for _ in range(3):  # The amount is for all runs together.
-        results, _, money = await check(makers, tmp_path, cap_usd)
-        assert money.book.today().counted_usd == pytest.approx(makers.billed)
+        results, _, book = await check(makers, tmp_path, cap_usd)
+        assert book.today().counted_usd == pytest.approx(makers.billed)
         assert makers.billed <= cap_usd
-        money.book.close()
+        book.close()
     assert "skipped" in {r["verdict"] for r in results.values()}
 
 
 async def test_the_least_useful_calls_are_the_ones_left_out(
     makers: FakeMakers, tmp_path: Path
 ) -> None:
-    results, _, _ = await check(makers, tmp_path, cap_usd=0.22)
+    results, _, _ = await check(makers, tmp_path, cap_usd=0.12)
+    assert results[rs.ENFORCE, "starter config"]["verdict"] == "passed"
     assert results[rc.HIDDEN, rc.SONNET]["verdict"] == "passed"
-    assert results[rc.HIDDEN, rc.OPUS]["verdict"] == "passed"
     assert results[rc.HELD_BACK, rc.HELIUM]["verdict"] == "passed"
     assert results[rc.FIRST, rc.ASTRA]["verdict"] == "skipped"
 

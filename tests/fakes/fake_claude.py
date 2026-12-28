@@ -141,7 +141,9 @@ class FakeClaude:
                 await send({"reasoning": text, "reasoning_details": [{**same, "text": text}]})
             await send({"reasoning_details": [{**same, "signature": block["signature"]}]})
         if message["content"] is not None:
-            await send({"content": message["content"]})
+            half = len(message["content"]) // 2
+            for piece in (message["content"][:half], message["content"][half:]):
+                await send({"content": piece})
         for number, made in enumerate(message.get("tool_calls") or []):
             await send({"tool_calls": [{"index": number, **made}]})
         await send({}, ending)
