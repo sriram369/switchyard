@@ -16,8 +16,13 @@ from copy import deepcopy
 from enum import Enum
 from typing import Any, Protocol
 
-# Fields that don't change what the model returns.
-_NON_SEMANTIC_FIELDS = frozenset({"user", "stream", "stream_options", "metadata", "model"})
+# Fields that don't change what the model returns. The second line is about the prompt cache.
+_NON_SEMANTIC_FIELDS = frozenset(
+    {
+        *("user", "stream", "stream_options", "metadata", "model"),
+        *("session_id", "cache_control", "prompt_cache_key", "prompt_cache_options"),
+    }
+)
 
 
 class CacheMode(Enum):

@@ -1,0 +1,19 @@
+# Step 2: a second model for this one feature. Other features keep their own list.
+auth:
+  required: true
+providers:
+  openrouter:
+    kind: openai
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+routes:
+  support:
+    targets:
+      - provider: openrouter
+        model: openai/gpt-6-luna
+        input_per_mtok: 0.10
+        output_per_mtok: 0.50
+      - provider: openrouter
+        model: anthropic/claude-haiku-5.5
+        input_per_mtok: 0.10
+        output_per_mtok: 0.50

@@ -1,12 +1,15 @@
-"""A deterministic in-process provider for tests, demos and load tests that spend nothing."""
+"""A deterministic in-process provider for tests, load tests and the no-key mode. Spends nothing."""
 
 from __future__ import annotations
 
 import asyncio
 import random
+import re
 import time
+from collections.abc import AsyncGenerator
 from typing import Any
 
+from switchyard.chunks import as_chunks
 from switchyard.providers.base import ChatResult, ProviderError, Usage, classify_status
 
 
@@ -59,6 +62,20 @@ class MockProvider:
             },
         }
         return ChatResult(body=body, usage=Usage(prompt_tokens, completion_tokens))
+
+    async def stream(
+        self, payload: dict[str, Any], *, model: str
+    ) -> AsyncGenerator[dict[str, Any]]:
+        body = (await self.chat(payload, model=model, timeout_s=0)).body
+        for chunk in as_chunks(body):
+            text = "".join(c["delta"].get("content") or "" for c in chunk["choices"])
+            if not text:
+                yield chunk
+                continue
+            for word in re.findall(r"\s*\S+", text):  # Word by word, as real models do.
+                delta = {"role": "assistant", "content": word}
+                yield {**chunk, "choices": [{**chunk["choices"][0], "delta": delta}]}
+                await asyncio.sleep(self.latency_ms / 1000 / 10)
 
     async def aclose(self) -> None:
         return None

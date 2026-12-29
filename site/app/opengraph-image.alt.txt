@@ -1,0 +1,1 @@
+Switchyard: when one AI model fails, your app still answers. A track from your app switches to the backup model, because the main model is frozen

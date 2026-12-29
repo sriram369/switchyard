@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
-      - run: uv venv -p 3.12 .venv && uv pip install -p .venv -e '.[dev]'
+      - run: uv sync -p 3.12 --locked --extra dev  # The versions in uv.lock, as `make setup`.
       - run: .venv/bin/ruff check .
       - run: .venv/bin/ruff format --check .
       - run: .venv/bin/mypy
@@ -49,8 +49,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
-      - run: uv venv -p 3.12 .venv && uv pip install -p .venv -e '.[dev]'
+      - run: uv sync -p 3.12 --locked --extra dev  # The versions in uv.lock, as `make setup`.
       - run: .venv/bin/python -m pytest --cov --cov-report=term
+      - name: The installed wheel, as a new user starts it
+        run: |
+          uv build --wheel -o dist
+          uv tool install -p 3.12 dist/*.whl
+          SWITCHYARD_BIN="$(uv tool dir --bin)/switchyard" .venv/bin/python -m pytest -q tests/e2e/test_start_process.py
       - name: Coverage badge and PR comment
         uses: py-cov-action/python-coverage-comment-action@v3
         with:
@@ -71,6 +76,7 @@ jobs:
           cache-dependency-path: site/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - run: npm test
       - run: npm run build
 
   docker:
@@ -92,7 +98,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
-      - run: uv venv -p 3.12 .venv && uv pip install -p .venv -e '.[dev]'
+      - run: uv sync -p 3.12 --locked --extra dev  # The versions in uv.lock, as `make setup`.
       - run: .venv/bin/python -m bench.run_all --quick --out .bench-quick
       - run: .venv/bin/python -m bench.check .bench-quick
       - uses: actions/upload-artifact@v7

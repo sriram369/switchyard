@@ -8,9 +8,12 @@ import path from "node:path";
  * Nothing here is a hand-typed result. A missing file becomes a "pending" state in the UI.
  */
 
+/** The public address, printed in prompts and metadata. Never the address the page is opened from. */
+export const SITE = (process.env.NEXT_PUBLIC_SITE_URL || "https://switchyard-llm.vercel.app").replace(/\/+$/, "");
 export const REPO = path.resolve(process.cwd(), "..");
 export const GITHUB = "https://github.com/sriram369/switchyard";
 export const CLAIMBENCH = "https://github.com/sriram369/claimbench";
+export const CLAIMBENCH_SITE = "https://claimbench-lake.vercel.app";
 export const blob = (rel: string) => `${GITHUB}/blob/main/${rel}`;
 export const tree = (rel: string) => `${GITHUB}/tree/main/${rel}`;
 
@@ -22,7 +25,7 @@ export function read(rel: string): string | null {
   }
 }
 
-function readJson<T>(rel: string): T | null {
+export function readJson<T>(rel: string): T | null {
   const text = read(rel);
   if (text == null) return null;
   try {
@@ -136,11 +139,21 @@ export type Chaos = { environment: Environment; upstream_latency_ms?: number; ru
 
 export type RouterEval = Record<string, unknown> & { environment?: Environment };
 
+type RuleScore = { sent_to_expensive: number; found: number; as_good: number; cost_usd: number; chance: number };
+
+/** evals/router_options.py: simple rules for picking a model, scored on prompts they had not seen. */
+export type RouterOptions = {
+  prompts: number;
+  need_expensive: { count: number };
+  options: Record<string, { label: string; held_back: RuleScore; on_its_own_prompts: RuleScore }>;
+};
+
 export const files = {
   overhead: "bench/results/overhead.json",
   cache: "bench/results/cache.json",
   chaos: "bench/results/chaos.json",
   router: "evals/results/router.json",
+  routerOptions: "evals/results/router-options.json",
 } as const;
 
 // Read once per build, at module scope, so every page sees the same numbers.
@@ -148,6 +161,7 @@ export const overhead = readJson<Overhead>(files.overhead);
 export const cache = readJson<CacheResult>(files.cache);
 export const chaos = readJson<Chaos>(files.chaos);
 export const routerEval = readJson<RouterEval>(files.router);
+export const routerOptions = readJson<RouterOptions>(files.routerOptions);
 
 /* ---------- Drill-down catalogue ---------- */
 
@@ -215,7 +229,8 @@ export const runHref = (suite: Suite, slug: string) => `/results/${suite}/${slug
 
 /* ---------- Gateway config (switchyard.yaml) ---------- */
 
-export type Target = { route: string; provider: string; model: string };
+/** Prices are US dollars for a million tokens. */
+export type Target = { route: string; provider: string; model: string; inputPrice: number | null; outputPrice: number | null };
 
 export function gatewayConfig() {
   const yaml = read("switchyard.yaml") ?? "";
@@ -229,7 +244,11 @@ export function gatewayConfig() {
     const r = line.match(/^ {2}(\w+):\s*$/);
     if (r) route = r[1];
     const t = line.match(/provider:\s*([\w-]+),\s*model:\s*([^,}]+)/);
-    if (t && route) targets.push({ route, provider: t[1], model: t[2].trim() });
+    const price = (key: string) => {
+      const m = line.match(new RegExp(`${key}:\\s*([\\d.]+)`));
+      return m ? Number(m[1]) : null;
+    };
+    if (t && route) targets.push({ route, provider: t[1], model: t[2].trim(), inputPrice: price("input_per_mtok"), outputPrice: price("output_per_mtok") });
   }
   const num = (key: string) => {
     const m = yaml.match(new RegExp(`^\\s+${key}:\\s*([\\d.]+)`, "m"));
@@ -237,7 +256,6 @@ export function gatewayConfig() {
   };
   return {
     targets,
-    threshold: num("threshold"),
     breakerThreshold: num("breaker_failure_threshold"),
     breakerResetS: num("breaker_reset_s"),
     attemptsPerTarget: num("attempts_per_target"),
@@ -246,16 +264,6 @@ export function gatewayConfig() {
     deadlineS: num("request_deadline_s"),
     cacheTtlS: num("ttl_s"),
   };
-}
-
-/* ---------- Auto-router weights (src/switchyard/router.py) ---------- */
-
-export function routerWeights(): Record<string, number> {
-  const src = read("src/switchyard/router.py") ?? "";
-  const block = src.match(/WEIGHTS\s*=\s*\{([\s\S]*?)\}/)?.[1] ?? "";
-  const out: Record<string, number> = {};
-  for (const m of block.matchAll(/"(\w+)":\s*([\d.]+)/g)) out[m[1]] = Number(m[2]);
-  return out;
 }
 
 /* ---------- Bench config and reproduce command ---------- */
@@ -278,51 +286,6 @@ export function hasMakeBench(): boolean {
 export function reproduceCommand(suite?: Suite): string {
   if (!suite) return hasMakeBench() ? "make bench" : "python -m bench.run_all";
   return `python -m bench.run_all --only ${suite}`;
-}
-
-/* ---------- Writing: DESIGN.md and ADRs ---------- */
-
-export type Doc = { title: string; date: string; path: string; href: string; summary: string | null };
-
-function docDate(text: string, rel: string): string {
-  const head = text.split("\n").slice(0, 15).join("\n");
-  const stamped = head.match(/\b(20\d\d-\d\d-\d\d)\b/)?.[1];
-  if (stamped) return stamped;
-  return fs.statSync(path.join(REPO, rel)).mtime.toISOString().slice(0, 10);
-}
-
-function firstParagraph(text: string): string | null {
-  const body = text
-    .split("\n")
-    .filter((l) => l.trim() && !l.startsWith("#") && !/^(status|date|deciders?)\s*:/i.test(l.trim()))
-    .slice(0, 3)
-    .join(" ")
-    .replace(/\*\*|`/g, "")
-    .trim();
-  if (!body) return null;
-  const sentence = body.match(/^.+?[.!?](\s|$)/)?.[0]?.trim() ?? body;
-  return sentence.length > 160 ? `${sentence.slice(0, 157).trimEnd()}...` : sentence;
-}
-
-export function docs(): Doc[] {
-  const out: Doc[] = [];
-  const design = read("DESIGN.md");
-  if (design) {
-    out.push({
-      title: "Switchyard design",
-      date: docDate(design, "DESIGN.md"),
-      path: "DESIGN.md",
-      href: blob("DESIGN.md"),
-      summary: "What the gateway does, why each decision was made, and what it deliberately does not do.",
-    });
-  }
-  for (const f of listDir("docs/adr").filter((f) => /^\d{4}-.*\.md$/.test(f))) {
-    const rel = `docs/adr/${f}`;
-    const text = read(rel) ?? "";
-    const title = text.match(/^#\s+(.+)$/m)?.[1]?.trim() ?? f.replace(/\.md$/, "");
-    out.push({ title, date: docDate(text, rel), path: rel, href: blob(rel), summary: firstParagraph(text) });
-  }
-  return out;
 }
 
 /* ---------- Engineering facts ---------- */

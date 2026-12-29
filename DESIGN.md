@@ -1,6 +1,6 @@
 # Switchyard design
 
-Status: implemented in v0.1. This document records what the gateway does, why each decision was
+Status: implemented in release 0.1.0 (v1). This document records what the gateway does, why each decision was
 made, and what it deliberately does not do.
 
 ## 1. Problem
@@ -32,12 +32,11 @@ Goals:
 - Behavior is explainable per request, in response headers, without reading logs.
 - Runs on a laptop with no dependencies, and on serverless with shared state.
 
-Non-goals for v0.1:
+Non-goals for 0.1.0:
 
-- **Streaming.** Rejected with a clear 400. Streaming changes failover semantics (you can't
-  fail over after the first token is sent) and deserves its own design.
+- **Streaming.** 0.1.0 rejected it with a clear 400. It was added later: section 4.10.
 - **Semantic caching.** Returning an answer for a *similar* prompt is a correctness risk that
-  needs an eval of its own. v0.1 caches exact matches only.
+  needs an eval of its own. 0.1.0 caches exact matches only.
 - **Prompt or response logging.** The gateway records tokens and cost, never content.
 
 ## 3. Architecture
@@ -45,7 +44,7 @@ Non-goals for v0.1:
 ```mermaid
 flowchart LR
     C[Client<br/>any OpenAI SDK] -->|Bearer key| A[Auth<br/>key to client name]
-    A --> R[Router<br/>named route or auto]
+    A --> R[Router<br/>by name]
     R --> K{Exact cache}
     K -->|hit, $0| C
     K -->|miss| E[Executor]
@@ -62,7 +61,7 @@ The request path lives in one function, `Engine.complete` (`src/switchyard/engin
 
 1. **Authenticate.** The bearer key maps to a client name. That name, not a header, is who the
    spend is charged to, so attribution can't be spoofed.
-2. **Route.** A request names a route (`fast`, `smart`) or asks for `auto`.
+2. **Route.** A request names a route (`fast`, `smart` or `best`).
 3. **Cache.** Deterministic requests are looked up by a hash of the semantic request.
 4. **Execute.** Targets are tried in order, each guarded by a circuit breaker, with retries,
    backoff and a deadline.
@@ -128,18 +127,65 @@ OpenRouter reports the billed cost of each request (`usage.cost`), which include
 prompt-caching credits that a price table can't know. The gateway uses it when present and
 falls back to `tokens * price` from config. The `x-switchyard-cost-source` header says which.
 
-### 4.7 Auto routing is rules, not a model call
+### 4.7 The app names its route
 
-`auto` scores the request on five transparent signals (long prompt, code, reasoning words,
-tools, long conversation) and sends it to `simple` or `complex` at a threshold. A second model
-call to decide would add latency and cost to every request, the two things routing exists to
-reduce. The score and signals are returned in `x-switchyard-route-reason`, and the router is
-evaluated on a labeled prompt set (`evals/`).
+v1 had a rule that guessed how hard a request is, `auto`. We compared it with four other simple rules
+on 58 saved outcomes. On prompts they had not seen, none clearly beat always using the cheap model. So
+`auto` is off in the shipped configs. The code stays, and an owner can turn it on
+([ADR 0013](docs/adr/0013-no-auto-router.md)).
 
 ### 4.8 The gateway never runs open
 
 The gateway spends real money, so client auth is on by default and the process refuses to start
 if auth is required and no keys are configured. Keys are compared in constant time.
+
+### 4.9 The claim check compares words with the tool record
+
+With `x-switchyard-verify: observe | enforce`, the gateway compares "I've sent the email" with the tool
+calls and results in the same request ([ADR 0008](docs/adr/0008-claim-check.md)). It lives in
+`src/switchyard/claims/`:
+
+| Module | Job |
+|---|---|
+| `record.py` | Joins tool calls to their results |
+| `results.py` | Reads whether a tool result reports success, failure or neither |
+| `extract.py`, `model_extractor.py` | List the claims in an answer, by word rules or with a small model. They never see tool results |
+| `decide.py` | Compares claims with the record. Plain code, no model |
+| `readback.py` | Finds writes that were not read back, or that read back differently |
+| `guard.py` | `observe` and `enforce`: labels, one retry, notice. Stops a retry that would repeat an action |
+| `offline.py` | The same check over saved conversations, for `switchyard check-claims` |
+| `words.py` | Small text and JSON helpers |
+
+With the header off, none of this runs. A test compares requests, responses and logs with a recording
+of the v0.1.0 release, byte for byte. An error inside the check is logged and the answer goes out
+marked `unverifiable`.
+
+### 4.10 Streaming: failover until the first piece
+
+With `stream: true` the executor waits for the first chunk with real content. Until then, retry,
+failover and breakers work as above, and a total failure is an ordinary HTTP error. After it, the
+model is never switched: if the stream breaks, the client gets a chunk with an `error` and no
+`[DONE]` ([ADR 0009](docs/adr/0009-streaming.md)).
+
+| Module | Job |
+|---|---|
+| `providers/sse.py` | Reads a provider's event stream and turns every kind of broken stream into a `ProviderError` |
+| `chunks.py` | Decides what counts as a first piece, puts chunks together into an answer, and the reverse |
+| `answer_stream.py` | One running answer: time limits, the error chunk, the claim check at the end |
+| `engine.py` | Opens the stream, then charges and saves the answer when it ends, also if the client hung up |
+
+### 4.11 `switchyard start`: one person, one computer
+
+`start` finds or asks for the provider key, writes the config and runs the same engine as `serve`
+([ADR 0010](docs/adr/0010-local-start.md)). It adds three things that `serve` doesn't have:
+
+| Module | Job |
+|---|---|
+| `start.py`, `keychain.py` | Setup, and the key in the system keychain or nowhere |
+| `spending.py` | The daily cap. The engine holds the highest cost of each upstream call before it, and settles after it |
+| `local.py`, `page/` | Refuses other `Host`, `Origin` and `Sec-Fetch-Site` values, serves the status page, and explains errors |
+
+`serve` runs without them: its purse has no limit and requests are not changed.
 
 ## 5. The serverless problem: state
 
@@ -185,39 +231,13 @@ the response is still returned, because the client already received the model's 
 
 `GET /v1/usage` returns only the caller's own rows; clients listed in `auth.admin_clients` see
 everyone's. `auth.client_limits` gives a client a per-minute rate and a daily spend cap, counted in
-Redis like the demo's limits, so a key handed to another system (ClaimBench's live demo) has a hard
-ceiling.
+Redis when state is shared, so a key handed to another app has a hard ceiling.
 
-### 5.2 The hosted demo runs without shared state
+### 5.2 There is no hosted gateway
 
-The public gateway at `switchyard-gateway.vercel.app` runs `deploy/vercel.yaml`: serverless with
-in-memory state, no Redis and no Postgres. That is a deliberate trade for a demo. It costs us
-these guarantees, and we say so instead of implying the production ones:
-
-| Feature | With shared state (`deploy/vercel-shared.yaml`) | Hosted demo (in-memory) |
-|---|---|---|
-| Cache | Shared by every instance | Per warm instance: a repeat request hits only if it lands on the instance that stored it |
-| Circuit breakers | One view of each model's health | Each instance learns about an outage on its own |
-| Rate limits and spend caps | Global | Per instance |
-| Ledger (`/v1/usage`) | Durable | Lost when an instance is recycled |
-| Retry, failover, fault injection, routing, cost per request | Same | Same: none of these need shared state |
-
-The site shows which instance served each demo request (`instance` in the response) and labels
-the state, so a cache hit it displays is one that really happened.
-
-**The spend guarantee that does hold.** Each instance enforces: 500-character prompts,
-`max_tokens` 300, 4 requests a minute per IP, 20 a minute in total, and a $0.25 daily budget.
-The budget is an admission threshold, not a reservation: a request is admitted while recorded
-spend is under $0.25 and charged its real cost when it finishes, so requests already in flight
-can carry an instance past it. One request costs at most about $0.004 (300 output tokens of the
-most expensive route target plus a 500-character prompt), and at most 20 are admitted a minute,
-so one instance spends at most about $0.33 a day. The total is that times the number of instances
-Vercel runs that day. That number is not ours to bound, so the hard global ceiling is the
-OpenRouter key's own spending limit, set outside this code. We do not claim a global daily cap
-for the hosted demo. ClaimBench's `claimbench-demo` key works the same way: $0.50 a day per
-instance, backed by ClaimBench's own per-IP and per-run limits.
-
-The benchmarks in the README measure the shared-state setup, reproducible with `make bench`.
+Switchyard is something you run, with your own provider key. The website calls no model: it replays
+requests recorded in this repository and labels each with its date, commit and whether the models
+were real or simulated ([ADR 0007](docs/adr/0007-no-hosted-demo.md)).
 
 ## 6. Observability
 
@@ -226,15 +246,19 @@ Every response carries:
 | Header | Example |
 |---|---|
 | `x-switchyard-route` | `smart` |
-| `x-switchyard-route-reason` | `auto score=0.60 (code+reasoning)` |
+| `x-switchyard-route-reason` | `requested` |
 | `x-switchyard-target` | `openrouter/anthropic/claude-sonnet-5.5` |
 | `x-switchyard-attempts` | `openrouter/nonexistent/model=error:400, openrouter/google/gemini-3.1-flash-lite=ok` |
 | `x-switchyard-cache` | `hit`, `miss` or `skip` |
 | `x-switchyard-cost-usd`, `x-switchyard-cost-source` | `0.00065934`, `provider` |
+| `x-switchyard-claim`, `-claim-reason`, `-claim-detail`, `-claim-extractor` | `conflict_found`, `tool_failed`, ..., `rules`, only with `x-switchyard-verify` |
 | `x-request-id` | echoed from the client or generated |
 
 `GET /v1/usage?group_by=user|feature|route|target` returns requests, cache hits, tokens, cost and
-savings per group.
+savings per group. For the providers' own prompt cache it adds `cached_tokens`, `cache_write_tokens` and
+`prompt_cache_saved_usd`, which are `null` if no provider reported them, and
+`prompt_tokens_with_cache_report`, the input that they are about
+([ADR 0012](docs/adr/0012-prompt-caching.md)).
 
 ## 7. Testing and measurement
 
@@ -248,7 +272,8 @@ savings per group.
 
 ## 8. Future work
 
-- Streaming with failover before the first token.
 - OpenTelemetry spans per attempt.
 - Semantic cache behind an eval gate.
-- Learned router trained on ClaimBench and production outcomes.
+- Cheap model first, and the expensive one only if a check fails
+  ([ADR 0013](docs/adr/0013-no-auto-router.md)). That needs a check that finds wrong work. Ours found 14 of 65
+  false claims ([ADR 0008](docs/adr/0008-claim-check.md#the-held-out-run)), so not now.

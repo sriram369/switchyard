@@ -1,0 +1,17 @@
+# Put Switchyard in front of a live app, step by step. Step 1: only the model that the app uses today.
+# Each next file only adds lines, so undoing a step means removing them. tests/test_rollout.py
+# checks that, and the website shows these files.
+auth:
+  required: true
+providers:
+  openrouter:
+    kind: openai
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+routes:
+  support:
+    targets:
+      - provider: openrouter
+        model: openai/gpt-6-luna
+        input_per_mtok: 0.10
+        output_per_mtok: 0.50

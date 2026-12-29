@@ -1,3 +1,5 @@
+from collections.abc import Mapping
+
 from switchyard.config import GatewayConfig
 from switchyard.providers.base import (
     ChatResult,
@@ -23,7 +25,11 @@ __all__ = [
 ]
 
 
-def build_providers(config: GatewayConfig) -> dict[str, Provider]:
+def build_providers(
+    config: GatewayConfig, keys: Mapping[str, str] | None = None
+) -> dict[str, Provider]:
+    """`keys` has API keys by provider name. For the others, the environment is read."""
+    keys = keys or {}
     providers: dict[str, Provider] = {}
     for name, spec in config.providers.items():
         if spec.kind == "mock":
@@ -35,6 +41,11 @@ def build_providers(config: GatewayConfig) -> dict[str, Provider]:
             )
         else:
             assert spec.base_url is not None  # Enforced by ProviderConfig validation.
+            if name in keys:
+                providers[name] = OpenAICompatProvider(
+                    name, base_url=spec.base_url, api_key=keys[name]
+                )
+                continue
             providers[name] = OpenAICompatProvider.from_env(
                 name, base_url=spec.base_url, api_key_env=spec.api_key_env
             )

@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- Source of site/app/opengraph-image.png, the link preview and GitHub social image. Open at a
+     1280x640 viewport and take a screenshot. Colors are the light tokens from app/globals.css. -->
+<meta charset="utf-8" />
+<title>Switchyard social card</title>
+<style>
+  @font-face { font-family: Geist; src: url(../node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2); font-weight: 100 900; }
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1280px; height: 640px; padding: 48px 72px 0; background: #fff; color: #0d1014; font: 500 26px/1.35 Geist; letter-spacing: -0.02em; }
+  .brand { display: flex; align-items: center; gap: 12px; font-size: 32px; }
+  h1 { margin: 28px 0 0 -4px; font: 500 100px/0.98 Geist; letter-spacing: -0.05em; white-space: nowrap; }
+  .track { display: block; margin-top: 34px; overflow: visible; }
+  text { fill: #0d1014; }
+</style>
+<div class="brand">
+  <svg width="48" height="32" viewBox="4 8 24 16" fill="none" stroke="#e8541c" stroke-width="3" stroke-linecap="square"><path d="M6 22h8l6-12h6M14 22h12" /></svg>
+  switchyard
+</div>
+<h1>When one AI model fails,<br />your app still answers.</h1>
+<!-- The switch from the homepage, in the moment when the backup answers. -->
+<svg class="track" width="1136" height="250" viewBox="0 0 1136 250" fill="none">
+  <g stroke="#e3e5e9" stroke-width="38" stroke-dasharray="6 16">
+    <path d="M18 184H1118" /><path d="M430 184l72 -144H1118" />
+  </g>
+  <path d="M430 184H1118" stroke="#cdd1d7" stroke-width="14" />
+  <path d="M18 184H430l72 -144H1118" stroke="#e8541c" stroke-width="14" />
+  <rect y="166" width="36" height="36" fill="#0d1014" />
+  <rect x="410" y="164" width="40" height="40" fill="#fff" stroke="#e8541c" stroke-width="8" />
+  <rect x="1100" y="22" width="36" height="36" fill="#0d1014" />
+  <rect x="1100" y="166" width="36" height="36" fill="#c2321f" />
+  <text y="238">Your app</text>
+  <text x="430" y="238" text-anchor="middle">Switchyard</text>
+  <text x="1136" y="94" text-anchor="end">Backup model</text>
+  <text x="1136" y="238" text-anchor="end" style="fill: #c2321f">Main model, frozen</text>
+</svg>

@@ -33,10 +33,6 @@ export function usd(v: number | null | undefined): string {
   return `$${v.toFixed(6).replace(/0+$/, "").replace(/\.$/, "")}`;
 }
 
-export function plural(n: number, one: string, many = `${one}s`): string {
-  return `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
-}
-
 export function date(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;

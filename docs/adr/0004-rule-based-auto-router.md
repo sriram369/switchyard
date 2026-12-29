@@ -1,6 +1,7 @@
 # 0004. A rule-based auto router, measured against outcomes
 
-Date: 2026-12-09. Status: accepted, with a known weakness.
+Date: 2026-12-09. Status: accepted, with a known weakness. Since
+2026-12-27 `auto` is off and no longer recommended ([0013](0013-no-auto-router.md)).
 
 ## Context
 

@@ -14,17 +14,57 @@ from switchyard.config import Target
 from switchyard.providers.base import Usage
 
 
-def request_cost_usd(target: Target, usage: Usage, body: dict[str, Any]) -> tuple[float, str]:
+def request_cost_usd(
+    target: Target, usage: Usage, body: dict[str, Any], *, long_cache: bool = False
+) -> tuple[float, str]:
     """Return (cost, source). Prefer the provider's billed cost (OpenRouter reports it) over our
-    price table, since providers can apply discounts, caching credits or price changes."""
+    price table, since providers can apply discounts or price changes. `long_cache`: the app asked
+    for the longer lifetime in the prompt cache."""
     reported = (body.get("usage") or {}).get("cost")
     if isinstance(reported, int | float) and not isinstance(reported, bool) and reported >= 0:
         return float(reported), "provider"
-    estimated = (
-        usage.prompt_tokens * target.input_per_mtok
-        + usage.completion_tokens * target.output_per_mtok
+    prices = target.prices(usage.prompt_tokens)
+    full_price = (
+        usage.prompt_tokens * prices.input_per_mtok
+        + usage.completion_tokens * prices.output_per_mtok
     ) / 1_000_000
-    return estimated, "price_table"
+    return full_price - prompt_cache_saving_usd(target, usage, long_cache=long_cache), "price_table"
+
+
+def prompt_cache_saving_usd(target: Target, usage: Usage, *, long_cache: bool = False) -> float:
+    """What the prompt cache took off the price of the input. Below zero if writing to it cost more
+    than reading from it saved, which is normal for the first request of a conversation."""
+    prices = target.prices(usage.prompt_tokens)
+    price = prices.input_per_mtok
+    read = min(usage.cached_tokens or 0, usage.prompt_tokens)
+    written = min(usage.cache_write_tokens or 0, usage.prompt_tokens - read)
+    read_price = _or(prices.cache_read_per_mtok, price)
+    write_price = _or(prices.cache_write_per_mtok, price)
+    if long_cache:
+        write_price = _or(prices.cache_write_long_per_mtok, write_price)
+    return (read * (price - read_price) - written * (write_price - price)) / 1_000_000
+
+
+def _or(price: float | None, otherwise: float) -> float:
+    return otherwise if price is None else price
+
+
+def estimated_usage(payload: dict[str, Any], body: dict[str, Any]) -> Usage:
+    """A rough count for a stream that ended before its token counts arrived: about four characters
+    per token. It is better than nothing: a request counted as free would get around a budget."""
+    asked = [payload.get("messages"), payload.get("tools")]
+    said = [choice.get("message") for choice in body.get("choices") or []]
+    return Usage(_characters(asked) // 4, _characters(said) // 4)
+
+
+def _characters(value: Any) -> int:
+    if isinstance(value, dict):
+        return sum(_characters(v) for v in value.values())
+    if isinstance(value, list):
+        return sum(map(_characters, value))
+    # A long text without a single space is a picture or a sound, not words.
+    is_text = isinstance(value, str) and (len(value) < 2000 or " " in value[:2000])
+    return len(value) if is_text else 0
 
 
 @dataclass(frozen=True)
@@ -37,6 +77,10 @@ class UsageRecord:
     completion_tokens: int
     cost_usd: float
     cache_hit: bool
+    # From the provider's prompt cache. None: the provider didn't say.
+    cached_tokens: int | None = None
+    cache_write_tokens: int | None = None
+    prompt_cache_saved_usd: float | None = None
 
 
 @dataclass
@@ -47,16 +91,35 @@ class UsageTotals:
     completion_tokens: int = 0
     cost_usd: float = 0.0
     saved_usd: float = 0.0  # What cache hits would have cost.
+    # The provider's prompt cache. None: no provider has said anything about it.
+    cached_tokens: int | None = None
+    cache_write_tokens: int | None = None
+    prompt_cache_saved_usd: float | None = None
+    # The part of `prompt_tokens` that `cached_tokens` is about.
+    prompt_tokens_with_cache_report: int = 0
 
     def add(self, record: UsageRecord, *, original_cost: float) -> None:
-        self.requests += 1
         if record.cache_hit:
-            self.cache_hits += 1
-            self.saved_usd += original_cost
-        else:
-            self.prompt_tokens += record.prompt_tokens
-            self.completion_tokens += record.completion_tokens
-            self.cost_usd += record.cost_usd
+            self.merge(UsageTotals(requests=1, cache_hits=1, saved_usd=original_cost))
+            return
+        reported = record.cached_tokens is not None
+        self.merge(
+            UsageTotals(
+                requests=1,
+                prompt_tokens=record.prompt_tokens,
+                completion_tokens=record.completion_tokens,
+                cost_usd=record.cost_usd,
+                cached_tokens=record.cached_tokens,
+                cache_write_tokens=record.cache_write_tokens,
+                prompt_cache_saved_usd=record.prompt_cache_saved_usd,
+                prompt_tokens_with_cache_report=record.prompt_tokens if reported else 0,
+            )
+        )
+
+    def merge(self, more: UsageTotals) -> None:
+        for name, value in vars(more).items():
+            if value is not None:
+                setattr(self, name, (getattr(self, name) or 0) + value)
 
 
 GROUPINGS = ("user", "feature", "route", "target")

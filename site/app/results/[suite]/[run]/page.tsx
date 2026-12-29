@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { ArrowLeft, ArrowUpRight } from "@phosphor-icons/react/dist/ssr";
-import { Frame, gutter } from "@/components/frame";
+import { Frame, wide } from "@/components/frame";
+import { figure, h1, h3, note, text } from "@/components/type";
 import { CodeBlock } from "@/components/ui/code-block";
 import { BarChart } from "@/components/benchmarks";
 import { LineChart, type LineSeries } from "@/components/timeline-chart";
@@ -26,7 +27,6 @@ import {
   type RunFiles,
   type TraceExample,
   type Summary,
-  type Suite,
 } from "@/lib/data";
 import { date, int, ms, pct, rps, usd } from "@/lib/format";
 import type { BarGroup } from "@/lib/bench-view";
@@ -49,8 +49,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const ref = find(suite, run);
   return { title: ref ? ref.title : "Benchmark run" };
 }
-
-const SUITE_NAME: Record<Suite, string> = { overhead: "Latency overhead", cache: "Cache savings", chaos: "Chaos and failover" };
 
 export default async function RunPage({ params }: Props) {
   const { suite, run } = await params;
@@ -92,29 +90,20 @@ export default async function RunPage({ params }: Props) {
 
   return (
     <Frame>
-      <article className={`pb-20 pt-10 sm:pt-14 ${gutter}`}>
-        <Link href="/#benchmarks" className="inline-flex items-center gap-1.5 text-[13px] text-muted hover:text-ink">
+      <article className={`pb-20 pt-9 sm:pb-28 sm:pt-12 ${wide}`}>
+        <Link href="/benchmarks" className="inline-flex items-center gap-1.5 text-[16px] text-ink-2 hover:text-ink">
           <ArrowLeft size={14} aria-hidden /> Benchmarks
         </Link>
-        <p className="mt-6 font-mono text-[12px] text-faint">
-          {SUITE_NAME[ref.suite]} / {ref.slug}
-        </p>
-        <h1 className="mt-2 font-serif text-[30px] font-normal leading-[1.15] tracking-[-0.02em] text-ink sm:text-[38px]">
-          {ref.title}
-        </h1>
+        <h1 className={`mt-6 max-w-[20ch] ${h1} lg:text-[64px]!`}>{ref.title}</h1>
 
         {body ?? (
-          <div className="mt-10 border border-dashed border-line-strong px-5 py-10 text-center">
-            <p className="text-[15px] text-ink">Pending</p>
-            <p className="mx-auto mt-2 max-w-[48ch] text-[13.5px] leading-6 text-muted">
-              This run is not in the published results yet. Its timeline, phase table and environment appear here when{" "}
-              <span className="font-mono">{file}</span> is regenerated.
-            </p>
-          </div>
+          <p className={`mt-8 max-w-[62ch] ${text}`}>
+            This run is not published yet. Its numbers appear here when <code className="font-mono text-[15px]">{file}</code> has them.
+          </p>
         )}
 
-        <Block title="Reproduce it">
-          <p className="mb-3 text-[14px] leading-6 text-muted">
+        <Block title="Repeat it">
+          <p className="mb-4 max-w-[70ch] text-[17px] leading-[27px] text-ink-2">
             From the repository root, with the dev dependencies installed. It starts the mock upstreams and the real
             gateway process, then writes <span className="font-mono text-ink-2">{file}</span>.
           </p>
@@ -122,8 +111,8 @@ export default async function RunPage({ params }: Props) {
         </Block>
 
         {env && (
-          <Block title="Environment">
-            <dl className="grid grid-cols-1 gap-px border border-line bg-line sm:grid-cols-3">
+          <Block title="Where it ran">
+            <dl className="grid grid-cols-2 gap-x-10 gap-y-7 lg:grid-cols-4">
               {[
                 ["Date", date(env.date)],
                 ["Commit", env.commit],
@@ -134,9 +123,9 @@ export default async function RunPage({ params }: Props) {
                 ...(overhead?.load_generator && ref.suite === "overhead" ? [["Load generator", overhead.load_generator]] : []),
                 ...(overhead && ref.suite === "overhead" ? [["Mock upstream latency", `${overhead.upstream_latency_ms} ms`]] : []),
               ].map(([k, v]) => (
-                <div key={k} className="bg-surface px-4 py-3">
-                  <dt className="text-[12px] text-muted">{k}</dt>
-                  <dd className="mt-0.5 font-mono text-[13px] text-ink">
+                <div key={k}>
+                  <dt className="text-[15px] leading-5 text-muted">{k}</dt>
+                  <dd className="mt-1 text-[17px] leading-6 text-ink [overflow-wrap:anywhere]">
                     {k === "Commit" ? (
                       <a href={`${GITHUB}/commit/${v}`} className="underline decoration-line-strong underline-offset-2 hover:decoration-ink">
                         {v}
@@ -148,14 +137,14 @@ export default async function RunPage({ params }: Props) {
                 </div>
               ))}
             </dl>
-            <p className="mt-3 text-[13px] text-muted">Note from the run: {env.note}.</p>
+            <p className={`mt-6 ${note}`}>Note from the run: {env.note}.</p>
           </Block>
         )}
 
-        <Block title="Gateway config">
+        <Block title="Switchyard’s settings">
           {configYaml && configPath ? (
             <>
-              <p className="mb-3 text-[14px] leading-6 text-muted">
+              <p className="mb-4 max-w-[70ch] text-[17px] leading-[27px] text-ink-2">
                 The exact config the gateway process ran with, saved by the run.
                 {ref.suite === "chaos" && " A breaker-off run sets the failure threshold so high that the circuit never opens."}
               </p>
@@ -163,7 +152,7 @@ export default async function RunPage({ params }: Props) {
             </>
           ) : benchConfigSource() ? (
             <>
-              <p className="mb-3 text-[14px] leading-6 text-muted">
+              <p className="mb-4 max-w-[70ch] text-[17px] leading-[27px] text-ink-2">
                 Every benchmark builds the gateway config with this function in{" "}
                 <span className="font-mono text-ink-2">bench/run_all.py</span>.
               </p>
@@ -181,11 +170,11 @@ export default async function RunPage({ params }: Props) {
             </li>
           </ul>
           {raw.length > 0 && (
-            <div className="mt-5 grid gap-px border border-line bg-line sm:grid-cols-2">
+            <div className="mt-8 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
               {raw.map((r) => (
-                <div key={r.label} className="bg-surface px-4 py-3">
-                  <p className="font-mono text-[12px] text-muted">{r.label}</p>
-                  <ul className="mt-1.5 space-y-1 text-[13px]">
+                <div key={r.label} className="min-w-0">
+                  <p className="text-[16px] font-medium leading-6 text-ink [overflow-wrap:anywhere]">{r.label}</p>
+                  <ul className="mt-2 space-y-2 text-[14px]">
                     {Object.entries(r.files).map(([k, path]) => (
                       <li key={k}>
                         <RawLink path={path} label={RAW_LABEL[k] ?? k} />
@@ -230,8 +219,8 @@ function RawLink({ path, label }: { path: string; label?: string }) {
 
 function Block({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="mt-14">
-      <h2 className="mb-4 text-[18px] font-medium tracking-[-0.02em] text-ink">{title}</h2>
+    <section className="mt-20">
+      <h2 className="mb-5 text-[28px] font-medium leading-[1.1] tracking-[-0.03em] text-ink sm:text-[36px]">{title}</h2>
       {children}
     </section>
   );
@@ -251,7 +240,7 @@ function SummaryTable({ rows, caption }: { rows: { name: string; s: Summary }[];
   ];
   return (
     <div className="overflow-x-auto border border-line" tabIndex={0} role="region" aria-label={caption}>
-      <table className="w-full min-w-[620px] border-collapse text-left text-[13px]">
+      <table className="w-full min-w-[680px] border-collapse text-left text-[15px]">
         <caption className="sr-only">{caption}</caption>
         <thead>
           <tr className="bg-tray">
@@ -272,7 +261,7 @@ function SummaryTable({ rows, caption }: { rows: { name: string; s: Summary }[];
                 {name}
               </th>
               {cols.map(([c, f]) => (
-                <td key={c} className="tabular px-3 py-2.5 font-mono text-[12.5px] text-ink-2">
+                <td key={c} className="tabular px-3 py-2.5 text-ink-2">
                   {f(s)}
                 </td>
               ))}
@@ -310,28 +299,28 @@ function ChaosBody({ run, all }: { run: ChaosRun; all: ChaosRun[] }) {
 
   return (
     <>
-      <p className="mt-4 max-w-[64ch] text-[15px] leading-6 text-ink">
+      <p className="mt-6 max-w-[70ch] text-[18px] leading-7 text-ink-2">
         Open-loop load at {int(run.rate_rps)} requests a second for{" "}
         {run.timeline.length ? `${run.timeline[run.timeline.length - 1].t + 1} seconds` : "the run"}.{" "}
-        <span className="text-muted">
+        <span>
           The primary upstream {run.shape === "hang" ? "stops answering but keeps connections open" : "process is killed"} at{" "}
           {fail ?? "n/a"}s and recovers at {recover ?? "n/a"}s. The circuit breaker is {run.breaker ? "on" : "off"}.
         </span>
       </p>
-      <dl className="mt-8 grid grid-cols-2 gap-px border border-line bg-line sm:grid-cols-4">
+      <dl className="mt-16 grid grid-cols-2 gap-x-10 gap-y-10 lg:grid-cols-4">
         {[
           ["p99 in the outage", ms(run.phases.outage.p99_ms)],
           ["errors in the outage", pct(run.phases.outage.error_rate, 2)],
           ["p99 before", ms(run.phases.before.p99_ms)],
           ["requests, total", int(run.overall.requests)],
         ].map(([k, v]) => (
-          <div key={k} className="bg-surface px-4 py-4">
-            <dt className="text-[12px] text-muted">{k}</dt>
-            <dd className="tabular mt-1 text-[22px] tracking-[-0.02em] text-ink">{v}</dd>
+          <div key={k} className="flex flex-col-reverse justify-end gap-3">
+            <dt className="text-[16px] leading-6 text-ink-2">{k}</dt>
+            <dd className={`text-[38px] sm:text-[56px] ${figure}`}>{v}</dd>
           </div>
         ))}
       </dl>
-      <div className="mt-12">
+      <div className="mt-16">
         <LineChart
           title={twin ? `p99 latency per second, breaker on vs off (${run.shape})` : "p99 latency per second"}
           series={latency}
@@ -340,11 +329,11 @@ function ChaosBody({ run, all }: { run: ChaosRun; all: ChaosRun[] }) {
           yLabel="p99 latency of successful requests"
         />
       </div>
-      <div className="mt-12">
+      <div className="mt-16">
         <LineChart title="Who answered, per second" series={served} window={shaded} format="count" yLabel="requests per second" />
       </div>
-      <div className="mt-12">
-        <h2 className="mb-3 text-[14px] font-medium text-ink">Phases</h2>
+      <div className="mt-16">
+        <h2 className={`mb-4 ${h3}`}>Phases</h2>
         <SummaryTable
           caption="Latency and errors before, during and after the outage"
           rows={[
@@ -357,7 +346,7 @@ function ChaosBody({ run, all }: { run: ChaosRun; all: ChaosRun[] }) {
       </div>
       {run.examples && run.examples.length > 0 && <Traces examples={run.examples} />}
       {run.events.length > 0 && (
-        <ul className="mt-6 space-y-1 font-mono text-[12.5px] text-muted">
+        <ul className="mt-6 space-y-1 font-mono text-[13px] text-muted">
           {run.events.map((e) => (
             <li key={`${e.t}-${e.event}`}>
               t={e.t}s <span className="text-ink-2">{e.event}</span>
@@ -372,12 +361,12 @@ function ChaosBody({ run, all }: { run: ChaosRun; all: ChaosRun[] }) {
 /** Representative requests from the run with their OpenTelemetry spans, as a small waterfall */
 function Traces({ examples }: { examples: TraceExample[] }) {
   return (
-    <div className="mt-12">
-      <h2 className="text-[14px] font-medium text-ink">Single requests, traced</h2>
-      <p className="mt-1 text-[13px] leading-5 text-muted">
+    <div className="mt-16">
+      <h2 className={h3}>Single requests, traced</h2>
+      <p className={`mt-1 max-w-[70ch] ${text}`}>
         Real requests from this run, picked by what happened to them, with their spans: one per request and one per upstream attempt.
       </p>
-      <div className="mt-4 space-y-4">
+      <div className="mt-10 grid gap-x-16 gap-y-12 lg:grid-cols-2">
         {examples.map((ex) => {
           const spans = ex.spans.map((sp) => ({
             ...sp,
@@ -386,9 +375,9 @@ function Traces({ examples }: { examples: TraceExample[] }) {
           const total = Math.max(...spans.map((sp) => sp.offset_ms + sp.dur), 1);
           const attempts = typeof ex.access_log?.attempts === "string" ? ex.access_log.attempts : null;
           return (
-            <figure key={ex.label} className="m-0 border border-line bg-surface p-4">
-              <figcaption className="text-[13.5px] text-ink">{ex.label}</figcaption>
-              {attempts && <p className="mt-1 break-all font-mono text-[11.5px] text-muted">attempts: {attempts}</p>}
+            <figure key={ex.label} className="m-0 min-w-0">
+              <figcaption className="text-[17px] font-medium leading-6 text-ink">{ex.label}</figcaption>
+              {attempts && <p className="mt-1 break-all font-mono text-[12.5px] leading-5 text-muted">attempts: {attempts}</p>}
               <ul className="mt-3 space-y-1.5" aria-label="Spans">
                 {spans.map((sp, i) => {
                   const target = sp.attributes?.["switchyard.target"];
@@ -443,7 +432,7 @@ function OverheadBody({ slug }: { slug: string }) {
     const d = rows.find((r) => r.variant === "direct" && r.concurrency === c);
     const g = rows.find((r) => r.variant === variant && r.concurrency === c);
     return {
-      title: `${c} concurrent ${c === 1 ? "client" : "clients"}`,
+      title: `${c === 1 ? "One question at a time" : `${c} questions at once`}`,
       bars: (["p50_ms", "p99_ms"] as const).flatMap((m) => [
         ...(d ? [{ label: `${m.slice(0, 3)} direct`, value: d[m] ?? 0, display: ms(d[m]), series: "base" as const, href: "#table" }] : []),
         ...(g ? [{ label: `${m.slice(0, 3)} ${shortVariant(variant)}`, value: g[m] ?? 0, display: ms(g[m]), series: "subject" as const, href: "#table" }] : []),
@@ -452,18 +441,18 @@ function OverheadBody({ slug }: { slug: string }) {
   });
   return (
     <>
-      <p className="mt-4 max-w-[64ch] text-[15px] leading-6 text-ink">
+      <p className="mt-6 max-w-[70ch] text-[18px] leading-7 text-ink-2">
         Closed-loop load: N clients send back to back, first straight to a mock upstream that answers in{" "}
         {overhead!.upstream_latency_ms} ms, then through the gateway in front of the same upstream.{" "}
-        <span className="text-muted">The difference is what the gateway adds: auth, routing, the cache lookup, the breaker check and the ledger write.</span>
+        <span>The difference is what the gateway adds: auth, routing, the cache lookup, the breaker check and the ledger write.</span>
       </p>
-      <div className="mt-10 flex flex-col gap-10">
+      <div className="mt-14 grid gap-x-12 gap-y-12 lg:grid-cols-3">
         {groups.map((g) => (
           <BarChart key={g.title} group={g} />
         ))}
       </div>
-      <div id="table" className="mt-12 scroll-mt-20">
-        <h2 className="mb-3 text-[14px] font-medium text-ink">Every row</h2>
+      <div id="table" className="mt-16 scroll-mt-20">
+        <h2 className={`mb-4 ${h3}`}>Every row</h2>
         <SummaryTable
           caption="Overhead results per variant and concurrency"
           rows={rows
@@ -481,26 +470,26 @@ function CacheBody() {
   const c = cache!;
   return (
     <>
-      <p className="mt-4 max-w-[64ch] text-[15px] leading-6 text-ink">
-        {c.workload}. <span className="text-muted">Popular prompts repeat and the long tail never does, which is what deterministic production traffic looks like.</span>
+      <p className="mt-6 max-w-[70ch] text-[18px] leading-7 text-ink-2">
+        {c.workload}. <span>Popular prompts repeat and the long tail never does, which is what deterministic production traffic looks like.</span>
       </p>
-      <dl className="mt-8 grid grid-cols-2 gap-px border border-line bg-line sm:grid-cols-4">
+      <dl className="mt-16 grid grid-cols-2 gap-x-10 gap-y-10 lg:grid-cols-4">
         {[
           ["hit rate", pct(c.hit_rate)],
           ["spend saved", pct(c.saved_fraction)],
           ["upstream calls", int(c.upstream_calls)],
           ["distinct prompts", int(c.distinct_prompts)],
         ].map(([k, v]) => (
-          <div key={k} className="bg-surface px-4 py-4">
-            <dt className="text-[12px] text-muted">{k}</dt>
-            <dd className="tabular mt-1 text-[22px] tracking-[-0.02em] text-ink">{v}</dd>
+          <div key={k} className="flex flex-col-reverse justify-end gap-3">
+            <dt className="text-[16px] leading-6 text-ink-2">{k}</dt>
+            <dd className={`text-[38px] sm:text-[56px] ${figure}`}>{v}</dd>
           </div>
         ))}
       </dl>
-      <div className="mt-10 flex flex-col gap-10">
+      <div className="mt-14 grid gap-x-12 gap-y-12 lg:grid-cols-3">
         <BarChart
           group={{
-            title: "Spend for the whole workload",
+            title: "Simulated spend for the whole workload",
             bars: [
               { label: "without cache", value: c.cost_without_cache_usd, display: usd(c.cost_without_cache_usd), series: "base", href: "#table" },
               { label: "with cache", value: c.cost_with_cache_usd, display: usd(c.cost_with_cache_usd), series: "subject", href: "#table" },
@@ -508,8 +497,8 @@ function CacheBody() {
           }}
         />
       </div>
-      <div id="table" className="mt-12 scroll-mt-20">
-        <h2 className="mb-3 text-[14px] font-medium text-ink">Latency by cache status</h2>
+      <div id="table" className="mt-16 scroll-mt-20">
+        <h2 className={`mb-4 ${h3}`}>Latency by cache status</h2>
         <SummaryTable
           caption="Latency for cache hits, misses and all requests"
           rows={[

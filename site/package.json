@@ -8,13 +8,12 @@
     "prebuild": "node scripts/sync-agent-docs.mjs",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node --test lib/claim-results.test.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/source-serif-4": "5.3.2",
     "@phosphor-icons/react": "2.1.10",
     "geist": "1.9.2",
-    "motion": "15.0.2",
     "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"

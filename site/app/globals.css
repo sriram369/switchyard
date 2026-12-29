@@ -12,7 +12,6 @@
 :root {
   color-scheme: light;
   --page: #ffffff;
-  --outside: #f5f6f7;
   --surface: #ffffff;
   --tray: #f4f5f7;
   --ink: #0d1014;
@@ -38,7 +37,6 @@
   :root:not([data-theme="light"]) {
     color-scheme: dark;
     --page: #0c0e11;
-    --outside: #08090b;
     --surface: #13161a;
     --tray: #171a1f;
     --ink: #eceef1;
@@ -63,7 +61,6 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
   --page: #0c0e11;
-  --outside: #08090b;
   --surface: #13161a;
   --tray: #171a1f;
   --ink: #eceef1;
@@ -87,7 +84,6 @@
 
 @theme inline {
   --color-page: var(--page);
-  --color-outside: var(--outside);
   --color-surface: var(--surface);
   --color-tray: var(--tray);
   --color-ink: var(--ink);
@@ -104,7 +100,6 @@
   --color-bad: var(--bad);
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
-  --font-serif: var(--font-serif-display), "Iowan Old Style", Georgia, serif;
   --shadow-card: var(--shadow-card);
 }
 
@@ -129,7 +124,6 @@
 /* Square corners everywhere, including the parts AffectUI rounds with fixed values */
 :root .ui-sw__track,
 :root .ui-sw__thumb,
-:root .ui-bdg,
 :root .ui-seg,
 :root .ui-seg__pill,
 :root .ui-seg__opt,
@@ -142,40 +136,13 @@
   border-radius: 0;
 }
 
-/* Neutral badges sit on trays and cards alike, so they carry their own edge, not a fill change */
-:root .ui-bdg[data-tone="neutral"] {
-  --bg: var(--surface);
-  --fg: var(--ink-2);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
-}
-
-/* Primary button: the one accent, flat and square */
-:root .ui-button[data-variant="primary"] {
-  background: var(--accent-fill);
-  color: var(--accent-on);
-  box-shadow: none;
-  border-color: transparent;
-}
-:root .ui-button[data-variant="primary"]:hover:not(:disabled) {
-  background: var(--accent-fill-hover);
-}
-:root .ui-button[data-variant="secondary"] {
-  background: var(--surface);
-  border-color: var(--line-strong);
-  color: var(--ink);
-  box-shadow: none;
-}
-:root .ui-button[data-variant="secondary"]:hover:not(:disabled) {
-  background: var(--tray);
-}
-
 html {
-  background: var(--outside);
+  background: var(--page);
   -webkit-text-size-adjust: 100%;
   scroll-padding-top: 72px;
 }
 body {
-  background: var(--outside);
+  background: var(--page);
   color: var(--ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -192,20 +159,7 @@ body {
   outline-offset: 2px;
 }
 
-/* Request-path diagram: packets travel along the wires; still under reduced motion */
-@keyframes sy-flow {
-  to {
-    stroke-dashoffset: -28;
-  }
-}
-.sy-wire-live {
-  stroke-dasharray: 3 11;
-  animation: sy-flow 1.4s linear infinite;
-}
 @media (prefers-reduced-motion: reduce) {
-  .sy-wire-live {
-    animation: none;
-  }
   html {
     scroll-behavior: auto;
   }
@@ -216,23 +170,19 @@ body {
   }
 }
 
-.tabular {
-  font-variant-numeric: tabular-nums;
+/* Recorded-request bars grow left to right, each starting when the one before it ended */
+@keyframes sy-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sy-replay-bar {
+    transform-origin: left;
+    animation: sy-grow linear both;
+  }
 }
 
-/* Dither inks, darkest last. The canvas is upscaled without smoothing so cells stay square. */
-.sy-dither {
-  --dither-0: #eef0f3;
-  --dither-1: #ccd2d9;
-  --dither-2: #98a2ae;
-  --dither-3: #e8541c;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
-  background: linear-gradient(135deg, var(--dither-0), var(--dither-1) 45%, var(--dither-2) 80%, var(--dither-3));
-}
-[data-theme="dark"] .sy-dither {
-  --dither-0: #0e1115;
-  --dither-1: #1c2128;
-  --dither-2: #343c47;
-  --dither-3: #e8541c;
+.tabular {
+  font-variant-numeric: tabular-nums;
 }

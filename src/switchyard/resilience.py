@@ -138,6 +138,16 @@ class CircuitBreaker:
         except Exception:
             log.exception("breaker store unavailable for %s", self._key)
 
+    async def record_stream_success(self) -> None:
+        """A stream can run for minutes. If the circuit opened in the meantime, newer requests
+        failed, and this old success must not close it."""
+        try:
+            is_open, _ = await self._store.snapshot(self._key)
+            if not is_open:
+                await self._store.reset(self._key)
+        except Exception:
+            log.exception("breaker store unavailable for %s", self._key)
+
     async def record_failure(self) -> None:
         try:
             failures = await self._store.add_failure(self._key, self._fail_ttl)

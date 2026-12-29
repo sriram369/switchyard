@@ -19,11 +19,22 @@ from switchyard.providers import (
 )
 
 
-def test_check_prints_each_route_chain(capsys: pytest.CaptureFixture[str]) -> None:
-    assert main(["check", "--config", "examples/mock.yaml"]) == 0
+def test_check_prints_each_route_chain(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    with_auto = tmp_path / "auto.yaml"
+    with_auto.write_text(
+        Path("examples/mock.yaml").read_text() + "auto: {simple: fast, complex: smart}\n"
+    )
+    assert main(["check", "--config", str(with_auto)]) == 0
     out = capsys.readouterr().out
     assert "fast: flaky/tiny -> steady/tiny-backup" in out
     assert "auto: fast | smart at 0.5" in out
+
+
+@pytest.mark.parametrize(
+    "path", ["switchyard.yaml", "examples/mock.yaml", "deploy/vercel-shared.yaml"]
+)
+def test_auto_is_off_until_it_works(path: str) -> None:
+    assert load_config(path).auto is None  # ADR 0013
 
 
 def test_check_reports_invalid_config(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -75,7 +86,7 @@ def test_init_writes_a_valid_config(tmp_path: Path, mock: bool) -> None:
     args = ["init", "--config", str(target)] + (["--mock"] if mock else [])
     assert main(args) == 0
     config = load_config(target)
-    assert set(config.routes) == {"fast", "smart"}
+    assert set(config.routes) == {"fast", "smart"} | (set() if mock else {"best"})
     assert config.auth.required is not mock
 
 

@@ -4,14 +4,13 @@ TEST_ENV := SWITCHYARD_TEST_REDIS_URL=redis://localhost:6379/15 \
             SWITCHYARD_TEST_DATABASE_URL=postgresql://switchyard:switchyard@localhost:5432/switchyard
 
 .PHONY: help setup up down serve demo test test-unit test-e2e lint format typecheck check \
-        bench bench-overhead bench-cache bench-chaos bench-quick eval-router changelog clean
+        bench bench-overhead bench-cache bench-chaos bench-streaming bench-quick eval-router changelog clean
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-16s %s\n", $$1, $$2}'
 
 setup: ## Create .venv and install with dev tools and pre-commit hooks
-	uv venv -q -p 3.12 .venv
-	uv pip install -q -p .venv -e '.[dev]'
+	uv sync -q -p 3.12 --locked --extra dev
 	.venv/bin/pre-commit install
 	@test -f .env || cp .env.example .env
 	@echo "ready: edit .env, then 'make serve' (real models) or 'make demo' (no keys)"
@@ -64,6 +63,9 @@ bench-cache: ## Cache hit rate and savings on a Zipf workload
 
 bench-chaos: ## Hung and killed upstream, breaker on and off
 	$(PY) -m bench.run_all --only chaos
+
+bench-streaming: ## Delay of the first piece of a streamed answer (about 40 seconds)
+	$(PY) -m bench.streaming
 
 bench-quick: ## The CI regression gate (about 2 minutes)
 	$(PY) -m bench.run_all --quick --out .bench-quick

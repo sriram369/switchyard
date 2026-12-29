@@ -1,8 +1,9 @@
 """Decides which route serves a request.
 
-A named model goes to that route. Model "auto" is scored for difficulty with transparent rules,
-not a second model call: routing must be cheap, deterministic and explainable in a response
-header, or it eats the savings it exists to create.
+A named model goes to that route. If the config has an `auto` section, model "auto" is scored for
+difficulty with fixed rules. That experiment did not work out: of the 3 prompts that needed the
+expensive model it found 1, and random picks do that in 1 of 5 tries (ADR 0013). It is off unless
+the owner turns it on.
 """
 
 from __future__ import annotations

@@ -1,8 +1,8 @@
 # Switchyard
 
-> An OpenAI-compatible LLM gateway: routing across models and vendors, an exact-match cache, retry and failover, per-model circuit breakers, and cost per client key and feature. Python 3.12, MIT licensed. Install with `pip install "git+https://github.com/sriram369/switchyard"` (or try it with `uvx --from git+https://github.com/sriram369/switchyard switchyard serve --mock`); point any OpenAI client's base_url at it.
+> A small server between an app and AI models: when one model fails, it asks another. An OpenAI-compatible LLM gateway with routing across models and vendors, an exact-match cache, retry and failover, per-model circuit breakers, and cost per client key and feature. Python 3.12, MIT licensed. Install with `pip install "git+https://github.com/sriram369/switchyard"` (or try it with `uvx --from git+https://github.com/sriram369/switchyard switchyard start --mock`); on your own computer, `switchyard start` asks for an OpenRouter key, keeps it in the system keychain and stops at $1.00 a day; point any OpenAI client's base_url at it.
 
-Model names sent to Switchyard are routes (`fast`, `smart`, `auto`), not provider model IDs. Every response carries `x-switchyard-*` headers that explain the route, every upstream attempt, cache status and cost.
+Model names sent to Switchyard are routes (`fast`, `smart`, `best`), not provider model IDs. Every response carries `x-switchyard-*` headers that explain the route, every upstream attempt, cache status and cost.
 
 ## Setup
 
@@ -13,13 +13,17 @@ Model names sent to Switchyard are routes (`fast`, `smart`, `auto`), not provide
 
 - [DESIGN.md](https://github.com/sriram369/switchyard/blob/main/DESIGN.md): architecture, failure classes, serverless state
 - [Architecture decision records](https://github.com/sriram369/switchyard/tree/main/docs/adr)
+- [All the ways to run it](https://github.com/sriram369/switchyard/blob/main/docs/running.md): server, shared state, models, spending cap
+- [How it works](https://github.com/sriram369/switchyard/blob/main/docs/how-it-works.md): the parts and what happens on each kind of error
+- [Claim check](https://github.com/sriram369/switchyard/blob/main/docs/claim-check.md): experimental, settings and what is known so far
+- [How to spend less](https://github.com/sriram369/switchyard/blob/main/docs/spend-less.md): what is automatic and what the user can choose
 - [Example config](https://github.com/sriram369/switchyard/blob/main/switchyard.yaml)
 
 ## Results
 
-- [Benchmarks](https://switchyard-llm.vercel.app/#benchmarks): gateway overhead, cache savings, chaos tests, with raw data
+- [Benchmarks](https://switchyard-llm.vercel.app/benchmarks): gateway overhead, cache savings, chaos tests, with raw data ([as text](https://github.com/sriram369/switchyard/blob/main/docs/benchmarks.md))
 - [Router eval](https://github.com/sriram369/switchyard/blob/main/evals/results/router.json)
 
 ## Optional
 
-- [ClaimBench](https://github.com/sriram369/claimbench): sibling project that benchmarks whether agents falsely claim they finished a task
+- [ClaimBench](https://github.com/sriram369/claimbench): sibling project that tests whether AI agents really did what they say they did

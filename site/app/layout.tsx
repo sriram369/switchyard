@@ -1,36 +1,28 @@
 import type { Metadata, Viewport } from "next";
-import localFont from "next/font/local";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import "./globals.css";
 
-// Self-hosted from npm, so the build never waits on a font CDN.
-const serif = localFont({
-  src: "../node_modules/@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2",
-  variable: "--font-serif-display",
-  weight: "200 900",
-  display: "swap",
-});
-
 export const metadata: Metadata = {
-  metadataBase: new URL("https://switchyard.vercel.app"),
+  metadataBase: new URL("https://switchyard-llm.vercel.app"),
   title: {
-    default: "Switchyard - an OpenAI-compatible LLM gateway",
+    default: "Switchyard - when one AI model fails, your app still answers",
     template: "%s - Switchyard",
   },
   description:
-    "One endpoint in front of every model: routing, an exact cache, retries and failover behind circuit breakers, and the real cost of every call per client and feature.",
+    "A small server that sits between your app and AI models such as Claude and GPT. If one model fails, it asks another, and it records what every answer cost.",
   openGraph: {
     title: "Switchyard",
-    description: "An OpenAI-compatible LLM gateway: routing, exact cache, failover, circuit breakers and cost per client.",
+    description: "When one AI model fails, your app still answers. A small open source server between your app and the AI models.",
     type: "website",
   },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f5f6f7" },
-    { media: "(prefers-color-scheme: dark)", color: "#08090b" },
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0c0e11" },
   ],
 };
 
@@ -43,7 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${GeistSans.variable} ${GeistMono.variable} ${serif.variable}`}
+      className={`${GeistSans.variable} ${GeistMono.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />

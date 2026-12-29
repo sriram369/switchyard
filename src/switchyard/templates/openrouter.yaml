@@ -1,14 +1,22 @@
 # Switchyard config: real models through OpenRouter. Docs: https://github.com/sriram369/switchyard
+# Model list 2 (2026-12-27). `switchyard start` says when a newer list exists. It never changes
+# this file.
 #
-# Needs two environment variables (never put their values in this file):
+# `switchyard start` asks for your OpenRouter key and needs nothing else.
+# `switchyard serve` needs two environment variables (never put their values in this file):
 #   OPENROUTER_API_KEY   your OpenRouter key, https://openrouter.ai/keys
 #   SWITCHYARD_API_KEYS  keys your apps use to call this gateway, "name:key,name2:key2";
 #                        the name is who spend is charged to. Make one: openssl rand -hex 16
 #
-# Prices are USD per million tokens (OpenRouter /models, 2026-12-09). When OpenRouter reports
-# the billed cost of a request, the gateway uses that instead.
+# Prices are USD per million tokens (OpenRouter /models, 2026-12-27). When OpenRouter reports
+# the billed cost of a request, the gateway uses that instead. `switchyard start` needs the prices
+# to know the highest cost of a request before it is sent, so keep them up to date.
+# cache_read and cache_write are for the providers' prompt cache: input that a provider still knows
+# from the last request is much cheaper, and input that it now remembers costs a little more. The two
+# newest Gemini models charge for writing from 2027-01-12. "long" is a longer lifetime, which only an
+# app can ask for. Docs: docs/adr/0012-prompt-caching.md
 auth:
-  required: true
+  required: true   # `switchyard start` asks for client keys only if SWITCHYARD_API_KEYS is set.
   keys_env: SWITCHYARD_API_KEYS
 
 providers:
@@ -16,27 +24,58 @@ providers:
     kind: openai
     base_url: https://openrouter.ai/api/v1
     api_key_env: OPENROUTER_API_KEY
-    timeout_s: 25
+    # How long to wait for an answer, or for the next piece of a streamed answer. These models
+    # think before they answer. An answer that isn't streamed must be complete in this time, and
+    # 45 s is enough for about 7,000 tokens from Claude Haiku, thinking included. `smart` and `best`
+    # have their own limits below.
+    # A model that is too slow counts as failed, may be billed anyway, and the next one is paid too.
+    # Raise this for more thinking ("reasoning": {"effort": "high"}), long answers, or when you
+    # compare models. Lower it to leave a frozen model sooner. It must be under half of
+    # request_deadline_s.
+    timeout_s: 45
+    # In requests with tools or earlier answers, Switchyard turns on Claude's prompt cache, unless the
+    # app has set its own cache marks. To turn that off:
+    # claude_cache_marks: false
 
 # Routes are the model names your app sends. Targets are tried in order: the first is
 # preferred, the rest are fallbacks (ideally from different vendors).
+# These models ignore `temperature`, except Gemini. The Claude models here can't be forced to call a
+# tool (`tool_choice: required`), the others can.
 routes:
   fast:
     targets:
-      - {provider: openrouter, model: anthropic/claude-haiku-5.5, input_per_mtok: 0.10, output_per_mtok: 0.50}
-      - {provider: openrouter, model: google/gemini-3.1-flash-lite, input_per_mtok: 0.25, output_per_mtok: 1.50}
-      - {provider: openrouter, model: deepseek/deepseek-v3.2, input_per_mtok: 0.28, output_per_mtok: 0.42}
+      - {provider: openrouter, model: anthropic/claude-haiku-5.5, input_per_mtok: 0.10, output_per_mtok: 0.50,
+         cache_read_per_mtok: 0.01, cache_write_per_mtok: 0.125, cache_write_long_per_mtok: 0.20,
+         long_prompt: {from_tokens: 100000, input_per_mtok: 0.50, output_per_mtok: 2.50,
+                       cache_read_per_mtok: 0.05, cache_write_per_mtok: 0.625, cache_write_long_per_mtok: 1.00}}
+      - {provider: openrouter, model: openai/gpt-6-luna, input_per_mtok: 0.10, output_per_mtok: 0.50,
+         cache_read_per_mtok: 0.01, cache_write_per_mtok: 0.125, cache_write_long_per_mtok: 0.25,
+         long_prompt: {from_tokens: 272000, input_per_mtok: 0.20, output_per_mtok: 0.75,
+                       cache_read_per_mtok: 0.02, cache_write_per_mtok: 0.25, cache_write_long_per_mtok: 0.50}}
+      - {provider: openrouter, model: google/gemini-3.5-flash-lite, input_per_mtok: 0.30, output_per_mtok: 2.50,
+         cache_read_per_mtok: 0.03, cache_write_per_mtok: 0.3834}
   smart:
+    timeout_s: 150   # Enough for 16,000 tokens from Claude or Gemini, and 9,500 from GPT.
     targets:
-      - {provider: openrouter, model: anthropic/claude-sonnet-5.5, input_per_mtok: 2.00, output_per_mtok: 10.00}
-      - {provider: openrouter, model: openai/gpt-4.1, input_per_mtok: 2.00, output_per_mtok: 8.00}
-      - {provider: openrouter, model: google/gemini-3.8-flash, input_per_mtok: 0.825, output_per_mtok: 4.125}
-
-# model: "auto" scores each request (code, reasoning words, tools, length) and picks a route.
-auto:
-  simple: fast
-  complex: smart
-  threshold: 0.5
+      - {provider: openrouter, model: anthropic/claude-sonnet-5.6, input_per_mtok: 2.00, output_per_mtok: 10.00,
+         cache_read_per_mtok: 0.10, cache_write_per_mtok: 2.50, cache_write_long_per_mtok: 4.00}
+      - {provider: openrouter, model: openai/gpt-6.2-sol, input_per_mtok: 2.00, output_per_mtok: 10.00,
+         cache_read_per_mtok: 0.10, cache_write_per_mtok: 2.50, cache_write_long_per_mtok: 5.00,
+         long_prompt: {from_tokens: 272000, input_per_mtok: 4.00, output_per_mtok: 15.00,
+                       cache_read_per_mtok: 0.20, cache_write_per_mtok: 5.00, cache_write_long_per_mtok: 10.00}}
+      - {provider: openrouter, model: google/gemini-helium, input_per_mtok: 1.50, output_per_mtok: 7.50,
+         cache_read_per_mtok: 0.075, cache_write_per_mtok: 1.875}
+  best:   # The strongest models, for hard work. One answer can cost up to $0.32, or $0.64 with GPT.
+    timeout_s: 240
+    targets:
+      - {provider: openrouter, model: anthropic/claude-opus-5.6, input_per_mtok: 4.00, output_per_mtok: 20.00,
+         cache_read_per_mtok: 0.20, cache_write_per_mtok: 5.00, cache_write_long_per_mtok: 8.00}
+      - {provider: openrouter, model: google/gemini-4-carbon, input_per_mtok: 4.00, output_per_mtok: 20.00,
+         cache_read_per_mtok: 0.20, cache_write_per_mtok: 5.00}
+      - {provider: openrouter, model: openai/gpt-6.3-astra, input_per_mtok: 8.00, output_per_mtok: 40.00,
+         cache_read_per_mtok: 0.40, cache_write_per_mtok: 10.00, cache_write_long_per_mtok: 20.00,
+         long_prompt: {from_tokens: 272000, input_per_mtok: 16.00, output_per_mtok: 60.00,
+                       cache_read_per_mtok: 0.80, cache_write_per_mtok: 20.00, cache_write_long_per_mtok: 40.00}}
 
 # Exact-match cache for temperature-0 requests. Override per request with the header
 # x-switchyard-cache: force | bypass.
@@ -52,4 +91,4 @@ resilience:
   backoff_max_s: 2.0
   breaker_failure_threshold: 5
   breaker_reset_s: 30
-  request_deadline_s: 60
+  request_deadline_s: 540   # Over all models that are tried. Under the 10 minutes that OpenAI's library waits.

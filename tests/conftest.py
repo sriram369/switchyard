@@ -1,21 +1,37 @@
 from __future__ import annotations
 
+import sys
 from collections import deque
+from collections.abc import AsyncGenerator
+from pathlib import Path
 from typing import Any
 
 import pytest
 
 from switchyard.accounting import MemoryLedger
 from switchyard.cache import MemoryCache
+from switchyard.chunks import as_chunks
 from switchyard.config import GatewayConfig
 from switchyard.engine import Engine
 from switchyard.providers.base import (
     ChatResult,
     Disposition,
     ProviderError,
-    Usage,
     classify_status,
+    usage_from_body,
 )
+
+sys.path.insert(0, str(Path(__file__).parent / "fakes"))
+
+
+@pytest.fixture(autouse=True)
+def _nothing_of_the_user(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """No test may open the real keychain, the real spending record or a real key."""
+    monkeypatch.setenv("PYTHON_KEYRING_BACKEND", "fake_keychain.Keyring")
+    monkeypatch.setenv("FAKE_KEYCHAIN_FILE", str(tmp_path / "keychain.json"))
+    monkeypatch.setenv("SWITCHYARD_HOME", str(tmp_path / "home"))
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    monkeypatch.delenv("SWITCHYARD_API_KEYS", raising=False)
 
 
 class FakeClock:
@@ -31,7 +47,8 @@ class FakeClock:
 
 class ScriptedProvider:
     """Plays back a script per model: an int is an HTTP error status, "timeout" is a timeout,
-    a dict is extra usage fields for a success. An empty script means success."""
+    a dict is extra usage fields for a success, plus an optional "message" that replaces the
+    assistant message. An empty script means success."""
 
     def __init__(self, name: str, clock: FakeClock | None = None, latency_s: float = 0.0) -> None:
         self.name = name
@@ -57,18 +74,25 @@ class ScriptedProvider:
                 f"{self.name}: HTTP {step}", status=step, disposition=classify_status(step)
             )
         usage: dict[str, Any] = {"prompt_tokens": 1000, "completion_tokens": 500}
+        message: dict[str, Any] = {"role": "assistant", "content": "hi"}
         if isinstance(step, dict):
+            step = dict(step)
+            message = step.pop("message", message)
             usage.update(step)
         body = {
             "id": f"{model}-{len(self.calls)}",
             "object": "chat.completion",
             "model": model,
-            "choices": [{"index": 0, "message": {"role": "assistant", "content": "hi"}}],
+            "choices": [{"index": 0, "message": message}],
             "usage": usage,
         }
-        return ChatResult(
-            body=body, usage=Usage(usage["prompt_tokens"], usage["completion_tokens"])
-        )
+        return ChatResult(body=body, usage=usage_from_body(body))
+
+    async def stream(
+        self, payload: dict[str, Any], *, model: str
+    ) -> AsyncGenerator[dict[str, Any]]:
+        for chunk in as_chunks((await self.chat(payload, model=model, timeout_s=0)).body):
+            yield chunk
 
     async def aclose(self) -> None:
         return None

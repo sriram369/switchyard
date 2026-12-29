@@ -1,4 +1,4 @@
-// Copies the agent-facing docs from the repo into public/ before every build, so docs/ stays the
+// Copies the agent-facing docs and the v1/v2 pictures from the repo into public/ before every build, so docs/ stays the
 // single source. A missing file is reported, not invented: its URL simply 404s until it exists.
 import { copyFileSync, existsSync, mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -16,4 +16,9 @@ for (const name of ["agents.md", "llms.txt"]) {
   } else {
     console.warn(`sync-agent-docs: docs/${name} not found, /${name} will not be served`);
   }
+}
+
+for (const version of ["v1", "v2"]) {
+  mkdirSync(resolve(site, "public/story"), { recursive: true });
+  copyFileSync(resolve(repo, "docs/images", version, "first-screen.png"), resolve(site, "public/story", `${version}.png`));
 }

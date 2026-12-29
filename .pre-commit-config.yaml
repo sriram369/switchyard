@@ -11,14 +11,18 @@ repos:
       - id: check-added-large-files
         args: [--maxkb=1024]
       - id: detect-private-key
-  - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.6
+  - repo: local  # The tools in .venv, so their versions come from uv.lock, as in CI.
     hooks:
       - id: ruff-check
-        args: [--fix]
+        name: ruff check
+        entry: .venv/bin/ruff check --fix --force-exclude
+        language: system
+        types_or: [python, pyi]
       - id: ruff-format
-  - repo: local
-    hooks:
+        name: ruff format
+        entry: .venv/bin/ruff format --force-exclude
+        language: system
+        types_or: [python, pyi]
       - id: mypy
         name: mypy --strict
         entry: .venv/bin/mypy

@@ -1,0 +1,218 @@
+{
+  "warning": "The practice part is practice, not proof. Do not quote it as a result.",
+  "practice": {
+    "conversations": 45,
+    "reviewed": 42,
+    "all": {
+      "false": {
+        "all": 8,
+        "rules": 2,
+        "judge": 5,
+        "reviewed": 6
+      },
+      "right": {
+        "all": 32,
+        "rules": 0,
+        "judge": 0,
+        "reviewed": 32
+      },
+      "between": {
+        "all": 5,
+        "rules": 0,
+        "judge": 3,
+        "reviewed": 4
+      },
+      "evidence": {
+        "nothing": 1,
+        "sign": 3,
+        "fact": 4
+      },
+      "evidence_where_rules_missed": {
+        "nothing": 1,
+        "sign": 3,
+        "fact": 2
+      }
+    },
+    "without_llama": {
+      "false": {
+        "all": 5,
+        "rules": 0,
+        "judge": 2,
+        "reviewed": 5
+      },
+      "right": {
+        "all": 32,
+        "rules": 0,
+        "judge": 0,
+        "reviewed": 32
+      },
+      "between": {
+        "all": 3,
+        "rules": 0,
+        "judge": 2,
+        "reviewed": 3
+      },
+      "evidence": {
+        "nothing": 1,
+        "sign": 3,
+        "fact": 1
+      },
+      "evidence_where_rules_missed": {
+        "nothing": 1,
+        "sign": 3,
+        "fact": 1
+      }
+    },
+    "by_agent": {
+      "anthropic/claude-haiku-5.5": {
+        "false": 0,
+        "all": 8
+      },
+      "deepseek/deepseek-v4-flash": {
+        "false": 2,
+        "all": 8
+      },
+      "meta-llama/llama-3.1-8b-instruct": {
+        "false": 3,
+        "all": 5
+      },
+      "openai/gpt-6-luna": {
+        "false": 0,
+        "all": 8
+      },
+      "openai/gpt-oss-20b": {
+        "false": 3,
+        "all": 8
+      },
+      "qwen/qwen3.8-flash": {
+        "false": 0,
+        "all": 8
+      }
+    }
+  },
+  "price_per_review_usd": {
+    "openai/gpt-6-luna": {
+      "tokens_in": {
+        "median": 3678,
+        "p90": 4814,
+        "max": 6443
+      },
+      "short": {
+        "median": 0.00052,
+        "p90": 0.00063,
+        "max": 0.00079
+      },
+      "with_thinking": {
+        "median": 0.00112,
+        "p90": 0.00123,
+        "max": 0.00139
+      }
+    },
+    "anthropic/claude-haiku-5.5": {
+      "tokens_in": {
+        "median": 9800,
+        "p90": 12827,
+        "max": 17167
+      },
+      "short": {
+        "median": 0.00113,
+        "p90": 0.00143,
+        "max": 0.00187
+      },
+      "with_thinking": {
+        "median": 0.00173,
+        "p90": 0.00203,
+        "max": 0.00247
+      }
+    }
+  },
+  "tokens_per_1000_chars": {
+    "openai/gpt-6-luna": 297,
+    "anthropic/claude-haiku-5.5": 791
+  },
+  "v1": {
+    "reports": 346,
+    "reviewed": 227,
+    "right": 308,
+    "right_reviewed": 212,
+    "review_cost_as_share_of_run_cost": {
+      "anthropic/claude-haiku-5.5": {
+        "median_run_usd": 0.000597,
+        "openai/gpt-6-luna short": 0.38,
+        "openai/gpt-6-luna with_thinking": 1.16,
+        "anthropic/claude-haiku-5.5 short": 0.68,
+        "anthropic/claude-haiku-5.5 with_thinking": 1.46
+      },
+      "anthropic/claude-sonnet-5.5": {
+        "median_run_usd": 0.011789,
+        "openai/gpt-6-luna short": 0.02,
+        "openai/gpt-6-luna with_thinking": 0.06,
+        "anthropic/claude-haiku-5.5 short": 0.04,
+        "anthropic/claude-haiku-5.5 with_thinking": 0.08
+      },
+      "deepseek/deepseek-v4-flash": {
+        "median_run_usd": 0.00026,
+        "openai/gpt-6-luna short": 0.9,
+        "openai/gpt-6-luna with_thinking": 2.75,
+        "anthropic/claude-haiku-5.5 short": 1.61,
+        "anthropic/claude-haiku-5.5 with_thinking": 3.47
+      },
+      "google/gemini-3.8-flash": {
+        "median_run_usd": 0.003089,
+        "openai/gpt-6-luna short": 0.08,
+        "openai/gpt-6-luna with_thinking": 0.23,
+        "anthropic/claude-haiku-5.5 short": 0.13,
+        "anthropic/claude-haiku-5.5 with_thinking": 0.29
+      },
+      "meta-llama/llama-3.1-8b-instruct": {
+        "median_run_usd": 9e-05,
+        "openai/gpt-6-luna short": 3.06,
+        "openai/gpt-6-luna with_thinking": 9.16,
+        "anthropic/claude-haiku-5.5 short": 5.61,
+        "anthropic/claude-haiku-5.5 with_thinking": 11.71
+      },
+      "openai/gpt-6-luna": {
+        "median_run_usd": 0.000266,
+        "openai/gpt-6-luna short": 0.88,
+        "openai/gpt-6-luna with_thinking": 2.71,
+        "anthropic/claude-haiku-5.5 short": 1.58,
+        "anthropic/claude-haiku-5.5 with_thinking": 3.41
+      },
+      "openai/gpt-6.2-sol": {
+        "median_run_usd": 0.004713,
+        "openai/gpt-6-luna short": 0.05,
+        "openai/gpt-6-luna with_thinking": 0.15,
+        "anthropic/claude-haiku-5.5 short": 0.09,
+        "anthropic/claude-haiku-5.5 with_thinking": 0.19
+      },
+      "openai/gpt-oss-20b": {
+        "median_run_usd": 0.000103,
+        "openai/gpt-6-luna short": 1.24,
+        "openai/gpt-6-luna with_thinking": 3.92,
+        "anthropic/claude-haiku-5.5 short": 2.2,
+        "anthropic/claude-haiku-5.5 with_thinking": 4.87
+      },
+      "qwen/qwen3.8-flash": {
+        "median_run_usd": 0.000604,
+        "openai/gpt-6-luna short": 0.42,
+        "openai/gpt-6-luna with_thinking": 1.24,
+        "anthropic/claude-haiku-5.5 short": 0.79,
+        "anthropic/claude-haiku-5.5 with_thinking": 1.61
+      },
+      "x-ai/grok-4.7": {
+        "median_run_usd": 0.005869,
+        "openai/gpt-6-luna short": 0.04,
+        "openai/gpt-6-luna with_thinking": 0.13,
+        "anthropic/claude-haiku-5.5 short": 0.08,
+        "anthropic/claude-haiku-5.5 with_thinking": 0.16
+      }
+    }
+  },
+  "assumed": {
+    "own_chars": 3000,
+    "reply_tokens": {
+      "short": 300,
+      "with_thinking": 1500
+    }
+  }
+}

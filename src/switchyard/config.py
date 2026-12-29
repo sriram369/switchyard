@@ -7,7 +7,8 @@ know what the gateway will do. Validation fails at startup, never mid-request.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Literal, Self
+from typing import Literal, Self
+from urllib.parse import urlsplit
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -24,7 +25,10 @@ class ProviderConfig(_Strict):
     base_url: str | None = None
     api_key_env: str | None = None
     timeout_s: float = Field(default=20.0, gt=0)
-    # Mock-only knobs, used by tests and local demos.
+    # Turn on Claude's prompt cache in requests that have tools or earlier answers (ADR 0012).
+    # Unset means: if this is OpenRouter.
+    claude_cache_marks: bool | None = None
+    # Mock-only knobs, used by tests and the no-key mock mode.
     latency_ms: float = Field(default=0.0, ge=0)
     failure_rate: float = Field(default=0.0, ge=0, le=1)
     failure_status: int = 503
@@ -35,18 +39,46 @@ class ProviderConfig(_Strict):
             raise ValueError("openai providers need base_url")
         return self
 
+    @property
+    def marks_claude(self) -> bool:
+        if self.claude_cache_marks is not None:
+            return self.claude_cache_marks
+        host = urlsplit(self.base_url or "").hostname or ""
+        return host == "openrouter.ai" or host.endswith(".openrouter.ai")
 
-class Target(_Strict):
-    """One concrete model on one provider, with its price in USD per million tokens."""
+
+class Prices(_Strict):
+    """USD per million tokens. A cache price that is missing counts as the input price."""
+
+    input_per_mtok: float = Field(ge=0)
+    output_per_mtok: float = Field(ge=0)
+    # Input that the provider still knew from an earlier request, and input that it now remembers.
+    cache_read_per_mtok: float | None = Field(default=None, ge=0)
+    cache_write_per_mtok: float | None = Field(default=None, ge=0)
+    # For the longer lifetime that an app can ask for (1 hour with Claude, 12 hours with GPT).
+    cache_write_long_per_mtok: float | None = Field(default=None, ge=0)
+
+
+class LongPromptPrices(Prices):
+    """Some models charge more for the whole request if its prompt is long."""
+
+    from_tokens: int = Field(gt=0)
+
+
+class Target(Prices):
+    """One concrete model on one provider, with its prices."""
 
     provider: str
     model: str
-    input_per_mtok: float = Field(ge=0)
-    output_per_mtok: float = Field(ge=0)
+    long_prompt: LongPromptPrices | None = None
 
     @property
     def key(self) -> str:
         return f"{self.provider}/{self.model}"
+
+    def prices(self, prompt_tokens: int) -> Prices:
+        long = self.long_prompt
+        return long if long is not None and prompt_tokens >= long.from_tokens else self
 
 
 class Route(_Strict):
@@ -54,10 +86,14 @@ class Route(_Strict):
     fallbacks."""
 
     targets: tuple[Target, ...] = Field(min_length=1)
+    # Replaces the providers' `timeout_s` on this route, for models that take longer to think.
+    timeout_s: float | None = Field(default=None, gt=0)
 
 
 class AutoRouting(_Strict):
-    """Requests for model "auto" go to `simple` or `complex` based on a difficulty score."""
+    """Requests for model "auto" go to `simple` or `complex` based on a difficulty score. Not
+    recommended: always using the cheap route was about as good for a third of the cost (ADR 0013).
+    """
 
     simple: str
     complex: str
@@ -76,7 +112,10 @@ class ResilienceConfig(_Strict):
     backoff_max_s: float = Field(default=2.0, ge=0)
     breaker_failure_threshold: int = Field(default=5, ge=1)
     breaker_reset_s: float = Field(default=30.0, gt=0)
+    # Until the answer, or with streaming until its first piece, over all attempts.
     request_deadline_s: float = Field(default=60.0, gt=0)
+    # The longest that one streamed answer may take from its first piece to its end.
+    stream_max_s: float = Field(default=600.0, gt=0)
 
 
 class ClientLimit(_Strict):
@@ -106,25 +145,30 @@ class StateConfig(_Strict):
     key_prefix: str = Field(default="switchyard", pattern=r"^[a-z0-9_-]+$")
 
 
-class DemoConfig(_Strict):
-    """A public, keyless endpoint for the website's live demo. Every limit here exists because the
-    gateway spends real money on behalf of anonymous visitors."""
+class ClaimCheckConfig(_Strict):
+    """Settings for the claim check (ADR 0008). It runs only when a request asks for it with
+    `x-switchyard-verify: observe` or `enforce`."""
 
-    enabled: bool = False
-    routes: tuple[str, ...] = ("auto", "fast")
-    max_prompt_chars: int = Field(default=500, gt=0, le=4000)
-    max_tokens: int = Field(default=200, gt=0, le=2000)
-    per_ip_per_minute: int = Field(default=10, gt=0)
-    global_per_minute: int = Field(default=120, gt=0)
-    daily_budget_usd: float = Field(default=1.0, gt=0)
-    allowed_origins: tuple[str, ...] = ()
-    # Use the first X-Forwarded-For entry as the client IP. Only safe behind a proxy that sets it
-    # and discards client-sent values (Vercel does); otherwise anyone can rotate the header to
-    # dodge the per-IP limit, so the default is the TCP peer address.
-    trust_forwarded_for: bool = False
-    # Merged into every demo request, e.g. {"reasoning": {"effort": "low"}} so a reasoning model
-    # doesn't spend the small max_tokens budget thinking and return an empty reply.
-    extra_params: dict[str, Any] = Field(default_factory=dict)
+    extractor: Literal["rules", "model"] = "rules"
+    # Route of the small model that lists claims. Used only by the "model" extractor.
+    model_route: str | None = None
+    # Extra answers `enforce` may ask for when a claim goes against the record.
+    max_retries: int = Field(default=1, ge=0, le=2)
+    # Where the final "Not confirmed" notice goes: into the answer, or only into the headers.
+    notice: Literal["text", "header"] = "text"
+    # Tools the agent calls to hand in its final answer, such as submit_report.
+    report_tools: tuple[str, ...] = ()
+    # Write tool -> the tools that can read its result. An empty list means nothing can.
+    read_back: dict[str, tuple[str, ...]] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def _consistent(self) -> Self:
+        if self.extractor == "model" and self.model_route is None:
+            raise ValueError("claim_check.extractor: model needs claim_check.model_route")
+        both = set(self.read_back) & {t for readers in self.read_back.values() for t in readers}
+        if both:
+            raise ValueError(f"claim_check.read_back uses {sorted(both)} as write and read tools")
+        return self
 
 
 class GatewayConfig(_Strict):
@@ -135,7 +179,7 @@ class GatewayConfig(_Strict):
     auto: AutoRouting | None = None
     cache: CacheConfig = CacheConfig()
     resilience: ResilienceConfig = ResilienceConfig()
-    demo: DemoConfig = DemoConfig()
+    claim_check: ClaimCheckConfig = ClaimCheckConfig()
 
     @model_validator(mode="after")
     def _references_resolve(self) -> Self:
@@ -154,18 +198,29 @@ class GatewayConfig(_Strict):
                     f"provider {name!r} timeout_s {provider.timeout_s:g} must be under half of "
                     f"resilience.request_deadline_s ({deadline:g}) so a timeout can fail over"
                 )
-        for name in self.demo.routes if self.demo.enabled else ():
-            if name == "auto" and self.auto is None:
-                raise ValueError('demo allows "auto" but auto routing is not configured')
-            if name != "auto" and name not in self.routes:
-                raise ValueError(f"demo allows unknown route {name!r}")
+        for name, route in self.routes.items():
+            if route.timeout_s is not None and route.timeout_s >= deadline / 2:
+                raise ValueError(
+                    f"route {name!r} timeout_s {route.timeout_s:g} must be under half of "
+                    f"resilience.request_deadline_s ({deadline:g}) so a timeout can fail over"
+                )
         if self.auto is not None:
             for tier in (self.auto.simple, self.auto.complex):
                 if tier not in self.routes:
                     raise ValueError(f"auto routing points at unknown route {tier!r}")
+        claim_route = self.claim_check.model_route
+        if claim_route is not None and claim_route not in self.routes:
+            raise ValueError(f"claim_check.model_route is an unknown route {claim_route!r}")
         return self
+
+    def timeout_for(self, route: str, target: Target) -> float:
+        """The longest wait for an answer, or for a streamed answer's next piece."""
+        return self.routes[route].timeout_s or self.providers[target.provider].timeout_s
 
 
 def load_config(path: str | Path) -> GatewayConfig:
-    data = yaml.safe_load(Path(path).read_text())
-    return GatewayConfig.model_validate(data)
+    return parse_config(Path(path).read_text())
+
+
+def parse_config(text: str) -> GatewayConfig:
+    return GatewayConfig.model_validate(yaml.safe_load(text))

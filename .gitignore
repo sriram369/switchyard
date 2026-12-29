@@ -11,3 +11,4 @@ dist/
 .vercel/
 .bench-quick/
 .coverage
+.real-check/

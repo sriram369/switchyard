@@ -41,5 +41,6 @@ yarn-error.log*
 next-env.d.ts
 
 # copied from ../docs at build time (scripts/sync-agent-docs.mjs)
+/public/story/
 /public/agents.md
 /public/llms.txt
