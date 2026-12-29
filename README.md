@@ -2,25 +2,35 @@
 
 [Full report](https://htmlpreview.github.io/?https://github.com/sriram369/switchyard/blob/python-coverage-comment-action-data/htmlcov/index.html)
 
-| Name                                       |    Stmts |     Miss |   Branch |   BrPart |   Cover |   Missing |
-|------------------------------------------- | -------: | -------: | -------: | -------: | ------: | --------: |
-| src/switchyard/accounting.py               |       56 |        1 |       10 |        1 |     97% |        91 |
-| src/switchyard/app.py                      |      172 |       14 |       20 |        4 |     90% |48-49, 63, 75-78, 173-174, 225, 276-277, 321-322 |
-| src/switchyard/auth.py                     |       41 |        3 |       20 |        3 |     90% |40, 46, 56 |
-| src/switchyard/cache.py                    |       56 |        1 |       12 |        0 |     99% |        88 |
-| src/switchyard/cli.py                      |       61 |        1 |       16 |        2 |     96% |51-\>53, 88 |
-| src/switchyard/config.py                   |      103 |        3 |       26 |        3 |     95% |35, 159, 165 |
-| src/switchyard/engine.py                   |      178 |        2 |       32 |        1 |     99% |   83, 333 |
-| src/switchyard/limits.py                   |       73 |        0 |       14 |        2 |     98% |92-\>101, 101-\>exit |
-| src/switchyard/providers/mock.py           |       38 |        1 |       12 |        0 |     98% |        64 |
-| src/switchyard/providers/openai\_compat.py |       62 |        0 |       14 |        2 |     97% |43-\>51, 94-\>exit |
-| src/switchyard/resilience.py               |       96 |        6 |       18 |        1 |     94% |58-59, 138-139, 155-156 |
-| src/switchyard/router.py                   |       53 |        7 |       20 |        5 |     81% |50, 56, 58, 71, 87-89 |
-| src/switchyard/state.py                    |      127 |        6 |       16 |        1 |     92% |89, 132-\>142, 211-215 |
-| src/switchyard/telemetry.py                |       52 |       16 |        8 |        2 |     63% |40-57, 93-94 |
-| **TOTAL**                                  | **1282** |   **61** |  **260** |   **27** | **94%** |           |
+| Name                              |    Stmts |     Miss |   Branch |   BrPart |   Cover |   Missing |
+|---------------------------------- | -------: | -------: | -------: | -------: | ------: | --------: |
+| src/switchyard/accounting.py      |       89 |        1 |       20 |        1 |     98% |       154 |
+| src/switchyard/app.py             |      221 |       10 |       32 |        3 |     95% |63-64, 87, 195-196, 288, 311-312, 440-441 |
+| src/switchyard/auth.py            |       41 |        2 |       20 |        2 |     93% |    40, 56 |
+| src/switchyard/cache.py           |       56 |        1 |       12 |        0 |     99% |        93 |
+| src/switchyard/chunks.py          |      127 |        1 |       64 |        2 |     98% |115-\>98, 139 |
+| src/switchyard/claims/decide.py   |      218 |        3 |      104 |        4 |     98% |184-\>181, 254, 289, 319 |
+| src/switchyard/claims/extract.py  |      270 |        1 |      110 |        3 |     99% |307-\>309, 409-\>407, 492 |
+| src/switchyard/claims/guard.py    |      244 |        4 |       68 |        1 |     98% |345-346, 362-\>358, 392-393 |
+| src/switchyard/claims/offline.py  |       87 |        5 |       26 |        1 |     95% |97-98, 121-122, 162 |
+| src/switchyard/claims/readback.py |      155 |        7 |       70 |        3 |     96% |176, 192, 195, 236-237, 252-253 |
+| src/switchyard/claims/results.py  |      109 |        1 |       60 |        1 |     99% |       106 |
+| src/switchyard/cli.py             |      130 |        4 |       32 |        2 |     96% |81-\>83, 107-109, 185 |
+| src/switchyard/config.py          |      131 |        2 |       32 |        2 |     98% |   39, 210 |
+| src/switchyard/engine.py          |      364 |        2 |       70 |        2 |     99% |  165, 564 |
+| src/switchyard/keychain.py        |       48 |        4 |        8 |        0 |     93% |51-52, 60-61 |
+| src/switchyard/limits.py          |       73 |        0 |       14 |        1 |     99% |  92-\>101 |
+| src/switchyard/local.py           |      121 |        2 |       34 |        2 |     97% |  102, 193 |
+| src/switchyard/prompt\_cache.py   |       39 |        0 |       24 |        1 |     98% |   70-\>67 |
+| src/switchyard/providers/mock.py  |       52 |        9 |       18 |        0 |     79% |     70-78 |
+| src/switchyard/resilience.py      |      103 |        8 |       20 |        2 |     92% |58-59, 138-139, 146-\>exit, 148-149, 165-166 |
+| src/switchyard/router.py          |       53 |        4 |       20 |        4 |     89% |51, 59, 72, 89 |
+| src/switchyard/start.py           |      337 |       44 |       88 |       12 |     87% |60-61, 89-93, 94-\>98, 99-101, 108-\>110, 121, 128, 143, 220-236, 282, 307, 309-\>312, 346, 382-384, 400-402, 437, 444-445, 472-473, 479, 485-\>481, 492-493, 511, 513 |
+| src/switchyard/state.py           |      133 |        6 |       18 |        1 |     93% |89, 144-\>160, 240-244 |
+| src/switchyard/telemetry.py       |       52 |       14 |        8 |        1 |     68% |     40-57 |
+| **TOTAL**                         | **3955** |  **135** | **1130** |   **51** | **96%** |           |
 
-5 files skipped due to complete coverage.
+13 files skipped due to complete coverage.
 
 
 ## Setup coverage badge
