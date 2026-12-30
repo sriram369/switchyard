@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 from collections.abc import AsyncIterator
@@ -25,6 +26,12 @@ from switchyard.spending import SpendBook, SpendingRefused
 KEY = "sk-or-secret-key-for-this-test"
 TARGETS = rc.Bench("", "", None, "", Path()).targets  # type: ignore[arg-type]
 RIGHT = {"title": "Budget review", **rc.RIGHT}
+# How many bytes of thinking came with the first tool call in the run of 2026-12-29. It goes back
+# with the next request, so it counts for what that can cost.
+THOUGHT_SIZES = {
+    **{rc.OPUS: 1466, rc.SONNET: 1313, rc.HAIKU: 1815, rc.LUNA: 4230, rc.ASTRA: 3165},
+    **{rc.HELIUM: 4292, rc.FLASH: 5441, rc.CARBON: 1615},
+}
 
 
 class FakeMakers(FakeClaude):
@@ -51,6 +58,9 @@ class FakeMakers(FakeClaude):
     def format(self, model: str) -> str:
         return FORMAT if model.startswith("anthropic/") else f"{model.partition('/')[0]}-v1"
 
+    def thought_size(self, model: str) -> int:
+        return THOUGHT_SIZES.get(model, 0)
+
     def _is_valid(self, body: dict[str, Any]) -> bool:
         last = body["messages"][-1]
         if self.refuses_our_question and last.get("content") == rc.COMPARE:
@@ -68,6 +78,8 @@ class FakeMakers(FakeClaude):
         if self.longest:  # One token for every byte that the model reads.
             prompt = len(json.dumps(body, separators=(",", ":"))) * 4 // 5
             answer = body["max_tokens"]
+        if body.get("tools") and body["model"].startswith("anthropic/"):
+            prompt += 286  # Claude's own text about tools.
         cached = prompt * 3 // 4 if self.caches and len(body["messages"]) > 2 else 0
         read = target.cache_read_per_mtok or 0
         cost = (prompt - cached) * target.input_per_mtok + cached * read
@@ -345,7 +357,7 @@ async def test_it_says_if_the_products_cap_sets_too_little_aside(
     _, usual, _ = await check(makers, tmp_path / "a")
     makers.longest = True
     _, dense, _ = await check(makers, tmp_path / "b")
-    assert max(usual["prompt_sizes"].values()) < 1 < min(dense["prompt_sizes"].values())
+    assert max(usual["prompt_sizes"].values()) < 1 < dense["prompt_sizes"][rc.SONNET]
     assert "sets too little aside" in rc.show(dense)
     assert "sets too little aside" not in rc.show(usual)
 
@@ -411,6 +423,14 @@ async def test_a_rehearsal_of_the_whole_command(
     assert makers.keys == {f"Bearer {KEY}"}
     texts = [p.read_bytes() for p in folder.iterdir()]
     assert not any(KEY.encode() in t for t in [*texts, capsys.readouterr().out.encode()])
+
+
+def test_the_published_result_has_nothing_private() -> None:
+    text = rc.OUT.read_text()
+    assert [r["code"] for r in json.loads(text)["runs"]]
+    # Keys, accounts, the numbers of single answers and tool calls, addresses, folders.
+    private = r"sk-|user_[A-Za-z0-9]|org[-_][A-Za-z0-9]|gen-|toolu_|[\w.]+@[\w.]+|/Users/|/home/"
+    assert re.findall(private, text) == []
 
 
 def test_what_was_really_sent_stays_out_of_git() -> None:

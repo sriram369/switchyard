@@ -50,6 +50,10 @@ class FakeClaude:
     def format(self, model: str) -> str:
         return FORMAT
 
+    def thought_size(self, model: str) -> int:
+        """How many bytes of encrypted thinking come with a block."""
+        return 0
+
     @staticmethod
     def _signature(
         body: dict[str, Any], before: int, message: dict[str, Any], number: int, previous: str
@@ -105,6 +109,7 @@ class FakeClaude:
             previous = self._signature(body, place, message, number, previous)
             text = f"Thought {len(self.requests)}.{number}"
             block = {"type": "reasoning.text", "text": text, "signature": previous}
+            block |= {"data": "x" * self.thought_size(body["model"])}
             blocks.append({**block, "format": self.format(body["model"]), "index": number})
         if blocks:
             message["reasoning"] = "".join(b["text"] for b in blocks)

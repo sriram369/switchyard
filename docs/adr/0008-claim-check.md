@@ -229,12 +229,18 @@ the system text, the tools and every earlier message. If any of that has changed
 
 `enforce` can write an answer after messages that the app never sees: our question, or the first
 answer and what was wrong with it. The thinking of that answer doesn't fit the history that the app
-has. Until 2026-12-27 we passed it on, and the app's next request would have failed on Claude Opus 5.6
-and Sonnet 5.6, and possibly on others. We found this in the documentation, and showed it with a fake
-model that checks its signatures in the same way. We have never seen the error from a real Claude.
-Since the fix, Claude Haiku 5.5 has gone through `enforce` in 18 of ClaimBench's real runs. Its thinking
-was removed 18 times, and no request got a 400. That shows that the fix does no harm. It doesn't show that
-Haiku would have refused without it, and Opus 5.6 and Sonnet 5.6 are not tried yet.
+has. Until 2026-12-27 we passed it on. By the documentation, the app's next request would then fail on
+Claude Opus 5.6 and Sonnet 5.6, and possibly on others. We showed it with a fake model that checks its
+signatures in the same way. **We have never seen the error from a real Claude:**
+
+- Since the fix, Claude Haiku 5.5 has gone through `enforce` in 18 of ClaimBench's real runs. Its thinking
+  was removed 18 times, and no request got a 400.
+- On 2026-12-29 we tried one conversation with Sonnet 5.6, through OpenRouter
+  ([result](../../evals/results/real-check.json)). With the fix, it accepted the app's next request. We
+  then put the removed thinking back and sent the request again, and it accepted that too.
+
+So the fix does no harm, but we can't show that it is needed. We keep it, because the documentation
+says that such a request can be refused. Opus 5.6 is not tried yet.
 
 - **An answer written after hidden messages is delivered without its thinking.** The newest thinking
   may be left out, but none in between. All later thinking is then tied to the history that the app

@@ -69,7 +69,9 @@ SOL, CARBON, ASTRA = "openai/gpt-6.2-sol", "google/gemini-4-carbon", "openai/gpt
 class Plan:
     question: str
     model: str
-    share_usd: float  # The most that it may use.
+    # The most that it may use. Its last call has to fit too, for which all the earlier thinking is
+    # sent again. In the run of 2026-12-29, Carbon and Astra had too little for that.
+    share_usd: float
     # A guess, for the plan only: requests, tokens in and tokens out of each.
     calls: int
     tokens_in: int
@@ -83,22 +85,22 @@ HELD_BACK = "Does it accept the conversation after Switchyard held back its firs
 TAKES_OVER = "Can it go on with another maker's conversation, thinking included?"
 FIRST = "Does an ordinary tool call work?"
 WAVES: tuple[tuple[Plan, ...], ...] = (
-    (Plan(NEW_USER, HAIKU, 0.045, 10, 150, 100),),
+    (Plan(NEW_USER, HAIKU, 0.02, 10, 150, 100),),
     (
         Plan(f"{HIDDEN} {CACHE}", SONNET, 0.12, 6, 4_500, 300),
         Plan(HELD_BACK, HELIUM, 0.05, 6, 1_000, 400),
-        Plan(HELD_BACK, FLASH, 0.02, 6, 1_000, 400),
+        Plan(HELD_BACK, FLASH, 0.015, 6, 1_000, 400),
     ),
     (
-        Plan(TAKES_OVER, LUNA, 0.01, 1, 4_500, 300),
+        Plan(TAKES_OVER, LUNA, 0.005, 1, 4_500, 300),
         Plan(TAKES_OVER, FLASH, 0.015, 1, 4_500, 300),
-        Plan(TAKES_OVER, HAIKU, 0.01, 1, 2_000, 300),
+        Plan(TAKES_OVER, HAIKU, 0.005, 1, 2_000, 300),
     ),
     (
-        Plan(FIRST, SOL, 0.025, 2, 800, 200),
-        Plan(FIRST, OPUS, 0.045, 2, 800, 200),
-        Plan(FIRST, CARBON, 0.04, 2, 800, 200),
-        Plan(FIRST, ASTRA, 0.07, 2, 800, 200),
+        Plan(FIRST, SOL, 0.02, 2, 800, 200),
+        Plan(FIRST, OPUS, 0.05, 2, 800, 200),
+        Plan(FIRST, CARBON, 0.05, 2, 800, 200),
+        Plan(FIRST, ASTRA, 0.10, 2, 800, 200),
     ),
 )
 
@@ -431,7 +433,7 @@ async def take_over(bench: Bench, model: str, before: Office | None) -> Result:
 async def ordinary(bench: Bench, model: str) -> Result:
     recorder, http = bench.gateway(FIRST, model)
     office = Office(http, model, SYSTEM, [CREATE], "observe")
-    office.answer_tokens = 1_000  # These are the dearest models.
+    office.answer_tokens = 600  # These are the dearest models. They used 276 at most.
     result = Result(FIRST, model, "passed", "It called the tool with the right date and time.")
     async with http:
         try:
