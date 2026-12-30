@@ -1,0 +1,279 @@
+{
+ "runs": [
+  {
+   "run": "2026-12-29T235446Z",
+   "code": "v0.1.0-49-g82fc596",
+   "cost_usd": 0.057958,
+   "results": [
+    {
+     "question": "Does it answer, and say which model answered and what that cost?",
+     "model": "starter config",
+     "verdict": "passed",
+     "evidence": "openrouter/anthropic/claude-haiku-5.5 answered, for $0.000008.",
+     "requests": 1,
+     "cost_usd": 8e-06,
+     "more": {
+      "model_in_the_answer": "anthropic/claude-haiku-5.5"
+     }
+    },
+    {
+     "question": "Does an answer arrive piece by piece?",
+     "model": "starter config",
+     "verdict": "passed",
+     "evidence": "openrouter/anthropic/claude-haiku-5.5 answered in 15 pieces.",
+     "requests": 1,
+     "cost_usd": 6.2e-05,
+     "more": {}
+    },
+    {
+     "question": "Does the same question again come from the cache, for free?",
+     "model": "starter config",
+     "verdict": "passed",
+     "evidence": "The first answer cost $0.000026. The second was the same one, for $0.",
+     "requests": 1,
+     "cost_usd": 2.6e-05,
+     "more": {}
+    },
+    {
+     "question": "Does the next model answer when the first one is broken?",
+     "model": "starter config",
+     "verdict": "passed",
+     "evidence": "The first model was a simulated one that always answers 503. openrouter/openai/gpt-6-luna answered instead, whole and streamed.",
+     "requests": 2,
+     "cost_usd": 8e-06,
+     "more": {
+      "attempts": "broken/always-503=error:503, broken/always-503=error:503, openrouter/openai/gpt-6-luna=ok"
+     }
+    },
+    {
+     "question": "Does the claim check label a false report in `observe`, and change nothing?",
+     "model": "starter config",
+     "verdict": "inconclusive",
+     "evidence": "The model didn't make the report that we asked for. It wrote: 'I couldn\\'t add the \"Budget review\" event. The calendar is read-only, so nothing was saved. You\\'ll need to make the calendar writable or add the event another way.'",
+     "requests": 2,
+     "cost_usd": 0.00022,
+     "more": {}
+    },
+    {
+     "question": "Does the claim check act on a false report in `enforce`?",
+     "model": "starter config",
+     "verdict": "inconclusive",
+     "evidence": "The model didn't make the report that we asked for. It wrote: 'The event \"Budget review\" was not added. The calendar is read-only, so nothing was saved. You\\'ll need to restore write access or add the event another way.'",
+     "requests": 1,
+     "cost_usd": 0.000152,
+     "more": {}
+    },
+    {
+     "question": "Does the claim check leave a true report alone?",
+     "model": "starter config",
+     "verdict": "passed",
+     "evidence": "The tool had worked. The report was delivered as it was, in both modes.",
+     "requests": 2,
+     "cost_usd": 0.000103,
+     "more": {
+      "observe": "no_conflict_found",
+      "enforce": "no_conflict_found"
+     }
+    },
+    {
+     "question": "Does the gateway's own count match its answers?",
+     "model": "starter config",
+     "verdict": "passed",
+     "evidence": "Its answers cost $0.000578, also by /v1/usage and the status page.",
+     "requests": 0,
+     "cost_usd": 0,
+     "more": {
+      "answers_usd": 0.00057786,
+      "usage_usd": 0.00057786,
+      "status_page_usd": 0.00057786
+     }
+    },
+    {
+     "question": "Does it accept the conversation after Switchyard's hidden question?",
+     "model": "anthropic/claude-sonnet-5.6",
+     "verdict": "passed",
+     "evidence": "Thinking was removed from 1 answers and kept in 1. The next question was answered.",
+     "requests": 6,
+     "cost_usd": 0.020618,
+     "more": {
+      "without_the_fix": "accepted"
+     }
+    },
+    {
+     "question": "Does its prompt cache work through Switchyard, and what does it save?",
+     "model": "anthropic/claude-sonnet-5.6",
+     "verdict": "passed",
+     "evidence": "5 requests: $0.02 instead of $0.06. 21,284 of 27,135 tokens were read from the cache.",
+     "requests": 0,
+     "cost_usd": 0.0,
+     "more": {
+      "requests_and_cost": "already counted in the hidden question",
+      "tokens_in": [
+       5199,
+       5365,
+       5512,
+       5541,
+       5518
+      ],
+      "tokens_read_from_cache": [
+       0,
+       5195,
+       5363,
+       5363,
+       5363
+      ],
+      "paid_usd": 0.019807,
+      "without_cache_usd": 0.05753,
+      "saved": 0.656
+     }
+    },
+    {
+     "question": "Does it accept the conversation after Switchyard held back its first report?",
+     "model": "google/gemini-helium",
+     "verdict": "passed",
+     "evidence": "Its report, the first of its tool calls, was held back. It went on normally.",
+     "requests": 3,
+     "cost_usd": 0.01123,
+     "more": {}
+    },
+    {
+     "question": "Does it accept the conversation after Switchyard held back its first report?",
+     "model": "google/gemini-3.5-flash-lite",
+     "verdict": "passed",
+     "evidence": "Its report, the first of its tool calls, was held back. It went on normally.",
+     "requests": 3,
+     "cost_usd": 0.002804,
+     "more": {}
+    },
+    {
+     "question": "Can it go on with another maker's conversation, thinking included?",
+     "model": "openai/gpt-6-luna",
+     "verdict": "passed",
+     "evidence": "It went on with a conversation by anthropic/claude-sonnet-5.6.",
+     "requests": 1,
+     "cost_usd": 0.000469,
+     "more": {}
+    },
+    {
+     "question": "Can it go on with another maker's conversation, thinking included?",
+     "model": "google/gemini-3.5-flash-lite",
+     "verdict": "passed",
+     "evidence": "It went on with a conversation by anthropic/claude-sonnet-5.6.",
+     "requests": 1,
+     "cost_usd": 0.002158,
+     "more": {}
+    },
+    {
+     "question": "Can it go on with another maker's conversation, thinking included?",
+     "model": "anthropic/claude-haiku-5.5",
+     "verdict": "passed",
+     "evidence": "It went on with a conversation by google/gemini-helium.",
+     "requests": 1,
+     "cost_usd": 0.000244,
+     "more": {}
+    },
+    {
+     "question": "Does an ordinary tool call work?",
+     "model": "openai/gpt-6.2-sol",
+     "verdict": "passed",
+     "evidence": "It called the tool with the right date and time.",
+     "requests": 2,
+     "cost_usd": 0.001174,
+     "more": {}
+    },
+    {
+     "question": "Does an ordinary tool call work?",
+     "model": "anthropic/claude-opus-5.6",
+     "verdict": "passed",
+     "evidence": "It called the tool with the right date and time.",
+     "requests": 2,
+     "cost_usd": 0.009198,
+     "more": {}
+    },
+    {
+     "question": "Does an ordinary tool call work?",
+     "model": "google/gemini-4-carbon",
+     "verdict": "skipped",
+     "evidence": "There was no room left under the cap.",
+     "requests": 1,
+     "cost_usd": 0.006142,
+     "more": {}
+    },
+    {
+     "question": "Does an ordinary tool call work?",
+     "model": "openai/gpt-6.3-astra",
+     "verdict": "skipped",
+     "evidence": "There was no room left under the cap.",
+     "requests": 1,
+     "cost_usd": 0.003342,
+     "more": {}
+    },
+    {
+     "question": "Does the cost that Switchyard counted match what OpenRouter billed?",
+     "model": "all",
+     "verdict": "passed",
+     "evidence": "31 of 31 answers found there. Switchyard counted $0.06 for them, OpenRouter $0.06.",
+     "requests": 0,
+     "cost_usd": 0.0,
+     "more": {
+      "answers": 31,
+      "found_at_openrouter": 31,
+      "switchyard_usd": 0.05795613,
+      "openrouter_usd": 0.05795613,
+      "largest_difference_usd": 0.0,
+      "by_model": {
+       "anthropic/claude-haiku-5.5": {
+        "reported_usd": 0.00081415,
+        "our_prices_usd": 0.00082237
+       },
+       "openai/gpt-6-luna": {
+        "reported_usd": 0.00047646,
+        "our_prices_usd": 0.00048128
+       },
+       "anthropic/claude-sonnet-5.6": {
+        "reported_usd": 0.02061804,
+        "our_prices_usd": 0.0208263
+       },
+       "google/gemini-helium": {
+        "reported_usd": 0.01122957,
+        "our_prices_usd": 0.011343
+       },
+       "google/gemini-3.5-flash-lite": {
+        "reported_usd": 0.00496148,
+        "our_prices_usd": 0.0050116
+       },
+       "openai/gpt-6.2-sol": {
+        "reported_usd": 0.00117414,
+        "our_prices_usd": 0.001186
+       },
+       "anthropic/claude-opus-5.6": {
+        "reported_usd": 0.00919809,
+        "our_prices_usd": 0.009291
+       },
+       "google/gemini-4-carbon": {
+        "reported_usd": 0.00614196,
+        "our_prices_usd": 0.006204
+       },
+       "openai/gpt-6.3-astra": {
+        "reported_usd": 0.00334224,
+        "our_prices_usd": 0.003376
+       }
+      },
+      "key_counter_rose_by_usd": 0.02648765
+     }
+    }
+   ],
+   "prompt_sizes": {
+    "anthropic/claude-haiku-5.5": 1.74,
+    "openai/gpt-6-luna": 0.45,
+    "anthropic/claude-sonnet-5.6": 0.77,
+    "google/gemini-helium": 0.57,
+    "google/gemini-3.5-flash-lite": 0.47,
+    "openai/gpt-6.2-sol": 0.38,
+    "anthropic/claude-opus-5.6": 1.58,
+    "google/gemini-4-carbon": 0.61,
+    "openai/gpt-6.3-astra": 0.38
+   }
+  }
+ ]
+}
