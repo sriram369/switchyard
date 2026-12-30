@@ -29,6 +29,11 @@ DEFAULT_CAP_USD = 1.00
 MAX_ANSWER_TOKENS = 16_000
 # A picture or a file. Its size in bytes says little about its tokens.
 ATTACHMENT_TOKENS = 5_000
+# As soon as a request has tools, the maker of the model adds a text of its own to the prompt. For
+# Claude that is 285 tokens with Opus 5.6, and 804 at most (Opus 4.7, when a tool call is forced):
+# https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview#pricing
+# Other makers don't say how much they add, so this counts for every model.
+TOOL_PROMPT_TOKENS = 1_000
 # Writing to a provider's prompt cache costs more than ordinary input, and GPT does it unasked. For
 # a model without these prices in the config: the most that any maker charges (ADR 0012).
 CACHE_WRITE_FACTOR, LONG_CACHE_WRITE_FACTOR = 1.25, 2.5
@@ -316,4 +321,5 @@ def prompt_ceiling(payload: dict[str, Any]) -> int:
             return sum(map(size, value))
         return len(str(value).encode(errors="replace")) + 2
 
-    return size(payload) // 2
+    added = TOOL_PROMPT_TOKENS if payload.get("tools") or payload.get("functions") else 0
+    return math.ceil(size(payload) / 2) + added

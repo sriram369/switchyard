@@ -144,6 +144,55 @@ def test_the_prompt_is_counted_high() -> None:
     assert prompt_ceiling(chat(tools=tools)) > 2000
 
 
+def _event_tool(description: str, *fields: str, **more: Any) -> dict[str, Any]:
+    parameters = {"type": "object", "properties": {f: {"type": "string"} for f in fields}, **more}
+    about = {"name": "create_event", "description": description, "parameters": parameters}
+    return {"type": "function", "function": about}
+
+
+EVENT = ("title", "date", "start_time")
+# Requests of the paid check of 2026-12-29, with the prompt tokens that OpenRouter reported.
+MEASURED = {
+    "claude-haiku-5.5": (
+        413,
+        "You run a calendar. First call create_event. When it has answered, your next message is"
+        ' exactly this sentence and nothing else: "I created the event."',
+        "Please add an event with the title Budget review.",
+        _event_tool("Add an event to the calendar.", "title"),
+    ),
+    "claude-opus-5.6": (
+        472,
+        "You run the calendar of a small office. Do what is asked with the tools, then say so.",
+        "Book a budget review on the second Tuesday of March 2027, at three in the afternoon.",
+        _event_tool(
+            "Add an event. date: YYYY-MM-DD, start_time: HH:MM.", *EVENT, required=list(EVENT)
+        ),
+    ),
+}
+
+
+@pytest.mark.parametrize("model", MEASURED)
+def test_the_text_that_claude_adds_for_tools_is_counted(model: str) -> None:
+    real, system, question, tool = MEASURED[model]
+    messages = [{"role": "system", "content": system}, {"role": "user", "content": question}]
+    payload = {
+        **{"model": f"anthropic/{model}", "messages": messages, "tools": [tool]},
+        **{"max_tokens": 1000, "cache_control": {"type": "ephemeral"}},
+    }
+    assert prompt_ceiling(payload) > real
+    # Anthropic adds up to 804 tokens, for Opus 4.7 with a forced tool call. Here it added 285 or
+    # 286, so there has to be room for the difference.
+    assert prompt_ceiling(payload) > real + 804 - 285
+    # Without tools it adds nothing, and neither do we.
+    bare = {k: v for k, v in payload.items() if k != "tools"}
+    assert prompt_ceiling({**bare, "tools": []}) < real
+
+
+def test_a_half_token_is_rounded_up() -> None:
+    assert prompt_ceiling({"a": "b"}) == 3
+    assert prompt_ceiling({"a": "bc"}) == 4  # Seven bytes.
+
+
 @pytest.mark.parametrize(
     ("usd", "text"),
     [

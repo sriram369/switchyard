@@ -63,9 +63,10 @@ can all pass. It also forgets everything on a restart. The cap works differently
 3. **Unknown stays at the highest cost.** If a call times out, the client hangs up or the program is
    killed, the provider may still bill it. The amount on hold then stays counted.
 
-The highest cost is the prompt (one token for every 2 bytes, about double the usual) plus the longest
-answer allowed. An answer has a longest length only if `max_tokens` is set, so `start` sets it to
-16,000 when the app didn't. Without this, one long answer could cost over a dollar.
+The highest cost is the prompt (one token for every 2 bytes, about double the usual, and 1,000 more if
+the request has tools) plus the longest answer allowed. An answer has a longest length only if
+`max_tokens` is set, so `start` sets it to 16,000 when the app didn't. Without this, one long answer
+could cost over a dollar.
 
 The numbers are in an SQLite file in `~/.switchyard`, so a restart doesn't reset them, and several
 gateways on one computer share them. If the file can't be written, nothing is sent. The day ends at
@@ -79,14 +80,38 @@ between the highest cost we calculated and the real one:
 
 - the price in the config file is lower than the real price. (Higher prices for long prompts and for
   writing to a prompt cache are part of the highest cost since [ADR 0012](0012-prompt-caching.md));
-- a prompt with more than one token for every 2 bytes. Newer Claude models may cut some text that finely.
-  We only have a rough sign of it, and `evals/real_check.py` will measure it;
+- a prompt with more than one token for every 2 bytes. We measured it on 2026-12-29, with nine models
+  and 31 requests ([below](#measured-with-real-models)). Leaving out the text that Claude adds for tools,
+  the highest was 72% of that. Text that is unusually hard to cut, such as long random codes, is not tested;
 - pictures and files, which are counted as 5,000 tokens each;
-- OpenRouter extras that the app asks for, such as web search or another list of models;
+- OpenRouter extras that the app asks for, such as web search or another list of models, and ready-made
+  tools of the model's maker, which can add thousands of tokens;
 - a provider that ignores `max_tokens`.
 
 The cap sees only what goes through this computer's Switchyard. The firm limit is the one that
 OpenRouter lets you set [on the key itself](https://openrouter.ai/keys).
+
+### Measured with real models
+
+`evals/real_check.py` compares the real size of every prompt with the size that the cap assumed
+([result](../../evals/results/real-check.json), 2026-12-29). For two models, the cap had assumed too
+little. `prompt_sizes` in the result is the real size as a share of the assumed one, at its highest:
+
+| Model | Share | Real tokens | Assumed then | Assumed now |
+| --- | ---: | ---: | ---: | ---: |
+| Claude Haiku 5.5 | 1.74 | 413 | 238 | 1,238 |
+| Claude Opus 5.6 | 1.58 | 472 | 298 | 1,298 |
+| The other seven | 0.38 to 0.77 | | | |
+
+Both were short requests with a tool. As soon as a request has tools, Anthropic [adds a text of its
+own](https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview#pricing): 285 tokens for
+Opus 5.6, 286 for Haiku 5.5, and at most 804 for any model listed there (Opus 4.7, when a tool call is
+forced). So the cap now adds 1,000 tokens to every request with tools. That is for every model, because
+the other makers don't say how much they add.
+
+No call in that run cost more than was set aside; the highest reached 64% of it, because no answer used its
+full length. If one had, the old cap could have been passed by up to $0.0009 with Opus and $0.00002 with Haiku
+for each call.
 
 ## Time limits in the starter config
 
